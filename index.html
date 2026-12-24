@@ -77,7 +77,7 @@
           <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-xs bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-1 rounded-full">P(S) = 10 + 0.1 × S</span>
+       
           <button onclick="refreshAll()" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">↻ Làm mới</button>
         </div>
       </div>
@@ -350,38 +350,84 @@
     </section>
 
     <!-- TAB 6: LEGAL / OPT-IN -->
-    <section id="tab-legal" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+       <!-- TAB 6: LEGAL / OPT-IN & HƯỚNG DẪN -->
+    <section id="tab-legal" class="tab-panel hidden space-y-6">
+      <!-- Game Mechanics & New Player Guide -->
       <div class="glass rounded-2xl p-5 space-y-4">
-        <h3 class="font-bold text-base">Nguyên tắc đồng thuận (Opt-in 100%)</h3>
-        <p class="text-xs text-slate-400">Tuân thủ Luật BVDLCN 91/2025: tách riêng 2 checkbox đồng thuận khi đăng ký hồ sơ trên bảng xếp hạng.</p>
-
-        <div class="space-y-3 text-xs text-slate-300">
-          <label class="flex items-start gap-2.5 cursor-pointer">
-            <input id="optInProfile" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
-            <span><strong>Checkbox 1:</strong> Tôi đồng ý hiển thị hồ sơ mã định danh của mình trên bảng xếp hạng mô phỏng ScoutX.</span>
-          </label>
-          <label class="flex items-start gap-2.5 cursor-pointer">
-            <input id="optInCard" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
-            <span><strong>Checkbox 2:</strong> Tôi đồng ý cho phép hệ thống tạo <em>Share Card</em> từ thứ hạng mô phỏng của hồ sơ này.</span>
-          </label>
+        <div>
+          <h3 class="font-bold text-base text-white">Hướng dẫn &amp; Cơ chế trò chơi (Dành cho người chơi mới)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">ScoutX là nền tảng mô phỏng tín nhiệm trong cộng đồng sinh viên UEH — nơi bạn "đặt niềm tin" vào các hồ sơ nổi bật và theo dõi hiệu suất danh mục của mình.</p>
         </div>
 
-        <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-800">
-          Để rút hồ sơ và xóa toàn bộ dữ liệu cá nhân trong giai đoạn MVP, liên hệ ban quản trị CLB hoặc gửi yêu cầu từ đúng email đã đăng ký.
-        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-emerald-400 text-sm">1. Vốn khởi điểm</div>
+            <p>Mỗi tài khoản xác thực bằng email sinh viên (<strong>.edu / .edu.vn</strong>) sẽ được cấp <strong>1.000 credit mô phỏng</strong> để bắt đầu phân bổ vào các mã hồ sơ.</p>
+          </div>
+
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-cyan-400 text-sm">2. Cơ chế giá &amp; điểm xếp hạng</div>
+            <p>Giá của mỗi mã thay đổi tự động theo <strong>tổng số đơn vị đang lưu hành</strong>: càng nhiều người tin tưởng sớm thì giá càng tăng. Điểm xếp hạng toàn sàn được phân bổ dựa trên tổng quỹ dự trữ của từng mã.</p>
+          </div>
+
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-amber-400 text-sm">3. Quy tắc phân bổ an toàn</div>
+            <ul class="list-disc pl-4 space-y-1">
+              <li><strong>Trần 40% mỗi ví:</strong> Tối đa 40% tổng tài sản ví được đặt vào 1 mã để tránh dồn tất cả vào một hồ sơ.</li>
+              <li><strong>Chính chủ 0%:</strong> Không được tự phân bổ vào mã định danh của chính mình.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-white text-sm">4. Theo dõi lời / lỗ</div>
+            <p>Vào tab <strong>Danh mục của tôi</strong> để xem số lượng đang giữ, giá vốn trung bình, giá hiện tại và mức lời/lỗ tạm tính. Bảng xếp hạng hiệu suất <strong>Top 10 tuần</strong> chốt vào <strong>Chủ nhật 21:00</strong>.</p>
+          </div>
+
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-purple-300 text-sm">5. Đăng ký niêm yết hồ sơ</div>
+            <p>Muốn mã của chính mình xuất hiện trên bảng xếp hạng? Vào tab <strong>Tổng quan</strong> → mục <strong>Đăng ký niêm yết hồ sơ</strong> để điền thông tin và danh sách thành tích cho admin duyệt.</p>
+          </div>
+
+          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-pink-300 text-sm">6. Share Card &amp; Cộng đồng</div>
+            <p>Khi nhìn đúng người sớm, bạn có thể xuất <strong>Share Card (.png)</strong> có gắn logo ScoutX ở tab <strong>Share Card</strong> để chia sẻ lên Threads / Facebook.</p>
+          </div>
+        </div>
       </div>
 
-      <div class="glass rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-relaxed">
-        <h3 class="font-bold text-base text-white">Nguyên tắc an toàn &amp; Từ vựng MVP</h3>
-        <ul class="list-disc pl-5 space-y-1.5">
-          <li><strong>100% không tiền thật:</strong> Không nạp, không rút tiền mặt, không đổi điểm ra voucher/hiện vật trực tiếp.</li>
-          <li><strong>100% User ↔ Hệ thống:</strong> Không có sổ lệnh P2P, không chuyển/tặng credit hay mã giữa các tài khoản.</li>
-          <li><strong>Không chat / comment trong app:</strong> Mọi thảo luận diễn ra ngoài đời thực (Threads, Facebook, Zalo).</li>
-          <li><strong>Từ vựng chuẩn:</strong> Nền tảng mô phỏng tín nhiệm · Mã định danh/Hồ sơ · Credit mô phỏng · Phân bổ/Rút phân bổ · Biến động giảm/Thay đổi thứ hạng.</li>
-        </ul>
+      <!-- Existing Opt-in & Legal Panels -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <h3 class="font-bold text-base">Nguyên tắc đồng thuận (Opt-in 100%)</h3>
+          <p class="text-xs text-slate-400">Tuân thủ Luật BVDLCN 91/2025: tách riêng 2 checkbox đồng thuận khi đăng ký hồ sơ trên bảng xếp hạng.</p>
+
+          <div class="space-y-3 text-xs text-slate-300">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="optInProfile" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
+              <span><strong>Checkbox 1:</strong> Tôi đồng ý hiển thị hồ sơ mã định danh của mình trên bảng xếp hạng mô phỏng ScoutX.</span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="optInCard" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
+              <span><strong>Checkbox 2:</strong> Tôi đồng ý cho phép hệ thống tạo <em>Share Card</em> từ thứ hạng mô phỏng của hồ sơ này.</span>
+            </label>
+          </div>
+
+          <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-800">
+            Để rút hồ sơ và xóa toàn bộ dữ liệu cá nhân trong giai đoạn MVP, liên hệ ban quản trị CLB hoặc gửi yêu cầu từ đúng email đã đăng ký.
+          </p>
+        </div>
+
+        <div class="glass rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-relaxed">
+          <h3 class="font-bold text-base text-white">Nguyên tắc an toàn &amp; Từ vựng MVP</h3>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>100% không tiền thật:</strong> Không nạp, không rút tiền mặt, không đổi điểm ra voucher/hiện vật trực tiếp.</li>
+            <li><strong>100% User ↔ Hệ thống:</strong> Không có sổ lệnh P2P, không chuyển/tặng credit hay mã giữa các tài khoản.</li>
+            <li><strong>Không chat / comment trong app:</strong> Mọi thảo luận diễn ra ngoài đời thực (Threads, Facebook, Zalo).</li>
+            <li><strong>Từ vựng chuẩn:</strong> Nền tảng mô phỏng tín nhiệm · Mã định danh/Hồ sơ · Credit mô phỏng · Phân bổ/Rút phân bổ · Biến động giảm/Thay đổi thứ hạng.</li>
+          </ul>
+        </div>
       </div>
     </section>
-
   </main>
 
   <!-- AUTH MODAL -->
@@ -706,17 +752,19 @@
 
       personalBox.innerHTML = `
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                  <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
-            <label for="avatarFileInput" class="relative w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 cursor-pointer group" title="Bấm để đổi ảnh đại diện">
+                        <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center">
               ${session.user.user_metadata?.avatar_url
                 ? `<img src="${session.user.user_metadata.avatar_url}" alt="Avatar" class="w-full h-full object-cover" />`
-                : `<div class="w-full h-full flex items-center justify-center text-sm font-bold text-emerald-400">${(session.user.email || 'U')[0].toUpperCase()}</div>`}
-              <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[9px] text-white font-semibold transition">Đổi ảnh</div>
-            </label>
-            <input id="avatarFileInput" type="file" accept="image/*" class="hidden" onchange="uploadAvatar(event)" />
-            <div class="min-w-0">
+                : `<span class="text-sm font-bold text-emerald-400">${(session.user.email || 'U')[0].toUpperCase()}</span>`}
+            </div>
+            <div class="min-w-0 flex-1">
               <div class="text-slate-400">Email sinh viên</div>
-              <div class="font-semibold text-white mt-0.5 truncate" title="${session.user.email}">${session.user.email}</div>
+              <div class="font-semibold text-white truncate" title="${session.user.email}">${session.user.email}</div>
+              <label for="avatarFileInput" class="inline-block mt-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 cursor-pointer transition">
+                📷 Tải ảnh đại diện
+              </label>
+              <input id="avatarFileInput" type="file" accept="image/*" class="hidden" onchange="uploadAvatar(event)" />
             </div>
           </div>
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5">
