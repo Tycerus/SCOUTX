@@ -798,8 +798,9 @@
             </div>
           </div>
         </div>
-      `;
+         `;
     }).join('');
+    }
     function renderOverview(loggedIn, totalEquity) {
       const todayStr = new Date().toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
       document.getElementById('todayDateLabel').textContent = todayStr;
@@ -899,8 +900,7 @@
     }
 
     function renderProfileList(totalRes) {
-      if (!selectedProfileId) return;
-      const list = document.getElementById('profileList');
+           const list = document.getElementById('profileList');
       if (!profiles.length) {
         list.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">Chưa có hồ sơ nào trên bảng xếp hạng.</div>';
         return;
@@ -1583,20 +1583,22 @@
         return;
       }
       const rows = (data || []).reverse();
-      box.innerHTML = rows.length ? rows.map(m => {
+           box.innerHTML = rows.length ? rows.map(m => {
         const time = new Date(m.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        const badge = m.owner_code ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 ml-1">${m.owner_code}</span>` : '';
+        const nameText = (m.sender_label || '').includes('@')
+          ? (m.owner_code || 'Thành viên')
+          : (m.sender_label || 'Thành viên');
+        const badge = m.owner_code
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 ml-1">${m.owner_code}</span>`
+          : '';
         return `<div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
           <div class="flex justify-between text-[11px] text-slate-400">
-            <span><strong class="text-white">const nameText = (m.sender_label || '').includes('@') ? (m.owner_code || 'Thành viên') : m.sender_label;
-</strong>${badge}</span>
+            <span><strong class="text-white">${nameText}</strong>${badge}</span>
             <span>${time}</span>
           </div>
           <div class="text-slate-200 mt-1 break-words">${m.body}</div>
         </div>`;
       }).join('') : '<div class="text-slate-500 text-center py-8">Chưa có tin nhắn nào.</div>';
-      box.scrollTop = box.scrollHeight;
-    }
 
     async function sendCommunityMessage(e) {
       e.preventDefault();
