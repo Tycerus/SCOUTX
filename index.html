@@ -78,39 +78,38 @@
 
       <!-- Auth & Wallet -->
       <div class="flex flex-wrap items-center gap-3">
-        <div id="walletBox" class="hidden flex-col items-end gap-1">
-          <div class="flex items-center gap-3.5 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-emerald-950/50 border border-emerald-500/30 rounded-xl px-4 py-2 shadow-[0_0_24px_rgba(16,185,129,0.12)] backdrop-blur-md">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xs">💰</span>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400">Credit khả dụng</div>
-                <div id="walletGold" class="font-black text-amber-400 text-sm leading-tight tabular-nums">0.00</div>
+             <div id="walletBox" class="hidden items-start gap-2.5">
+          <!-- Cụm 2 khung ví + dòng note canh giữa ngay bên dưới -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="flex items-center gap-3.5 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-emerald-950/50 border border-emerald-500/30 rounded-xl px-4 py-2 shadow-[0_0_24px_rgba(16,185,129,0.12)] backdrop-blur-md">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xs">💰</span>
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-slate-400">Credit khả dụng</div>
+                  <div id="walletGold" class="font-black text-amber-400 text-sm leading-tight tabular-nums">0.00</div>
+                </div>
+              </div>
+              <div class="w-px h-7 bg-slate-700/80"></div>
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs">📈</span>
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-slate-400">Tổng tài sản mô phỏng</div>
+                  <div id="totalEquity" class="font-black text-emerald-400 text-sm leading-tight tabular-nums">0.00</div>
+                </div>
               </div>
             </div>
-            <div class="w-px h-7 bg-slate-700/80"></div>
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs">📈</span>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-slate-400">Tổng tài sản mô phỏng</div>
-                <div id="totalEquity" class="font-black text-emerald-400 text-sm leading-tight tabular-nums">0.00</div>
-              </div>
-            </div>
-            <div class="w-px h-7 bg-slate-700/80"></div>
-            <button onclick="signOut()" id="logoutBtn" class="hidden text-xs px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-semibold transition">
-              Đăng xuất
+            <button type="button" onclick="openListing()"
+              class="text-[11px] text-slate-400 hover:text-emerald-300 transition flex items-center gap-1">
+              <span>Muốn có điểm BXH?</span>
+              <span class="text-emerald-400 font-semibold">Niêm yết ngay →</span>
             </button>
           </div>
-          <button type="button" onclick="openListing()" class="text-[11px] text-slate-400 hover:text-emerald-300 transition pr-1 flex items-center gap-1">
-            <span>ℹ️</span>
-            <span><strong class="text-emerald-400 underline underline-offset-2">Niêm yết hồ sơ</strong> để có điểm BXH</span>
+
+          <!-- Nút Đăng xuất nằm tách gọn bên phải, canh giữa theo chiều cao khung ví -->
+          <button onclick="signOut()" id="logoutBtn" class="hidden self-start mt-2 text-xs px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-semibold transition">
+            Đăng xuất
           </button>
         </div>
-
-        <button onclick="openAuthModal()" id="authBtn" class="text-xs px-3.5 py-2 rounded-lg font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-          Đăng nhập / Đăng ký
-        </button>
-      </div>
-    </div>
 
     <!-- Navigation Tabs -->
     <nav class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto text-sm">
@@ -199,7 +198,9 @@
                    <div class="flex flex-wrap items-center gap-2 mb-3">
             <div class="relative flex-1 min-w-[180px] max-w-xs">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
-              <input id="priceBoardSearch" type="text" autocomplete="off" placeholder="Tìm mã hoặc tên (VD: DTT, Tùng)..."
+              <input id="priceBoardSearch" type="search" name="board_search_q" autocomplete="off"
+                readonly onfocus="this.removeAttribute('readonly');"
+                placeholder="Tìm mã hoặc tên (VD: DTT, Tùng)..."
                 oninput="renderPriceBoard()"
                 class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400 transition" />
               <button type="button" id="clearSearchBtn"
@@ -1076,8 +1077,7 @@
       document.getElementById('logoutBtn')?.classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox')?.classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox')?.classList.toggle('flex', loggedIn);
-      document.getElementById('walletBox')?.classList.toggle('flex-col', loggedIn);
-      const statusEl = document.getElementById('userStatusLabel');
+           const statusEl = document.getElementById('userStatusLabel');
       if (statusEl) {
         statusEl.textContent = loggedIn
           ? `Đã đăng nhập: ${session.user.email}`
@@ -1334,11 +1334,10 @@
             <div class="text-slate-400">Tổng tài sản mô phỏng</div>
             <div class="font-bold text-emerald-400 text-base mt-0.5">${fmt(totalEquity)}</div>
           </div>
-
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5">
             <div class="text-slate-400">Lời / Lỗ · Đang giữ</div>
-            <div class="font-bold ${pnlClass} text-base mt-0.5">${sign}${fmt(pnl)} <span class="text-xs font-medium">(${sign}${pnlPct.toFixed(1)}%)</span></div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${activeCodes} mã đang nắm giữ</div>
+            <div class="font-bold ${pnlClass} text-base mt-0.5 tabular-nums">${sign}${fmt(pnl)} <span class="text-xs font-semibold text-amber-300">credit</span></div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${activeCodes} mã đang giữ · <span class="${pnlClass} font-medium">${sign}${pnlPct.toFixed(1)}%</span></div>
           </div>
         </div>`;
     }
