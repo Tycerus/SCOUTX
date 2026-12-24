@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ScoutX — Nền tảng Mô phỏng & Xếp hạng Tín nhiệm UEH</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { background: #0b0f19; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
     .glass { background: rgba(17, 24, 39, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(10px); }
@@ -24,36 +25,31 @@
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center font-black text-slate-950 text-lg">SX</div>
         <div>
-          <div class="font-bold text-lg leading-tight tracking-tight">ScoutX <span class="text-xs font-medium text-emerald-400 ml-1">MVP v1</span></div>
+          <div class="font-bold text-lg leading-tight tracking-tight">ScoutX <span class="text-xs font-medium text-emerald-400 ml-1">Live Backend</span></div>
           <div class="text-[11px] text-slate-400">Chốt bảng tuần: Chủ nhật 21:00</div>
         </div>
       </div>
 
-      <!-- Account Switcher & Wallet -->
+      <!-- Auth & Wallet -->
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
-          <span class="text-slate-400">Tài khoản test:</span>
-          <select id="userSwitcher" class="bg-transparent font-semibold text-white outline-none cursor-pointer">
-            <option value="student_ueh" class="bg-slate-900">SV UEH (Khách)</option>
-            <option value="DTT" class="bg-slate-900">Chính chủ mã DTT</option>
-            <option value="MNH" class="bg-slate-900">Chính chủ mã MNH</option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-4 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
+        <div id="walletBox" class="hidden items-center gap-4 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
           <div>
             <div class="text-[10px] text-slate-400">Credit khả dụng</div>
-            <div id="walletGold" class="font-bold text-amber-400 text-sm">100.00</div>
+            <div id="walletGold" class="font-bold text-amber-400 text-sm">0.00</div>
           </div>
           <div class="w-px h-6 bg-slate-700"></div>
           <div>
             <div class="text-[10px] text-slate-400">Tổng tài sản mô phỏng</div>
-            <div id="totalEquity" class="font-bold text-emerald-400 text-sm">100.00</div>
+            <div id="totalEquity" class="font-bold text-emerald-400 text-sm">0.00</div>
           </div>
         </div>
 
-        <button onclick="resetDemo()" class="text-xs px-3 py-2 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 transition">
-          Reset Demo
+        <button onclick="openAuthModal()" id="authBtn" class="text-xs px-3.5 py-2 rounded-lg font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Đăng nhập / Đăng ký
+        </button>
+
+        <button onclick="signOut()" id="logoutBtn" class="hidden text-xs px-3 py-2 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 transition">
+          Đăng xuất
         </button>
       </div>
     </div>
@@ -71,15 +67,19 @@
   <!-- Main Content -->
   <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
+    <!-- Status Bar -->
+    <div id="globalToast" class="hidden text-xs rounded-xl px-4 py-2.5 border"></div>
+
     <!-- 1,000,000 Fixed Pie Bar -->
     <section class="glass rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-semibold text-sm">Chiếc bánh xếp hạng toàn sàn (Khóa cứng 1.000.000 điểm)</h2>
-          <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Điểm từng mã tự pha loãng khi dòng credit dịch chuyển.</p>
+          <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
         </div>
-        <div class="text-xs bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-          Bonding Curve: P(S) = 10 + 0.1 × S
+        <div class="flex items-center gap-2">
+          <span class="text-xs bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-2.5 py-1 rounded-full">P(S) = 10 + 0.1 × S</span>
+          <button onclick="refreshAll()" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">↻ Làm mới</button>
         </div>
       </div>
       <div id="pieBar" class="w-full h-4 rounded-full overflow-hidden flex bg-slate-800"></div>
@@ -91,9 +91,11 @@
       <div class="lg:col-span-2 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-base">Danh sách mã định danh / Hồ sơ UEH</h3>
-          <span class="text-xs text-slate-400">Chạm vào một mã để đặt niềm tin</span>
+          <span id="userStatusLabel" class="text-xs text-slate-400">Chưa đăng nhập (chế độ xem)</span>
         </div>
-        <div id="profileList" class="space-y-3"></div>
+        <div id="profileList" class="space-y-3">
+          <div class="text-xs text-slate-400 py-8 text-center">Đang tải dữ liệu từ Supabase...</div>
+        </div>
       </div>
 
       <!-- Allocation Panel -->
@@ -101,12 +103,12 @@
         <div class="glass rounded-2xl p-5 sticky top-36 space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <div id="selCode" class="text-xl font-black text-white">DTT</div>
-              <div id="selName" class="text-xs text-slate-400">Đoàn Thanh Tùng</div>
+              <div id="selCode" class="text-xl font-black text-white">---</div>
+              <div id="selName" class="text-xs text-slate-400">Chọn một hồ sơ</div>
             </div>
             <div class="text-right">
               <div class="text-[11px] text-slate-400">Giá hiện tại</div>
-              <div id="selPrice" class="text-lg font-bold text-emerald-400">10.00</div>
+              <div id="selPrice" class="text-lg font-bold text-emerald-400">0.00</div>
             </div>
           </div>
 
@@ -134,7 +136,7 @@
           <div class="space-y-2">
             <label class="text-xs text-slate-300 flex justify-between">
               <span>Số đơn vị</span>
-              <span id="maxHint" class="text-slate-400">Trần 40% ví</span>
+              <span class="text-slate-400">Trần 40% ví</span>
             </label>
             <input id="tradeQty" type="number" min="1" step="1" value="1"
               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-semibold outline-none focus:border-emerald-400" />
@@ -156,18 +158,18 @@
             </div>
             <div class="flex justify-between">
               <span class="text-slate-400">Chốt 40% ví tối đa:</span>
-              <span id="estCap" class="font-semibold text-slate-300">40.00 credit</span>
+              <span id="estCap" class="font-semibold text-slate-300">0.00 credit</span>
             </div>
           </div>
 
           <div id="tradeWarning" class="hidden text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300"></div>
 
-          <button id="tradeBtn" onclick="executeTrade()" class="w-full py-2.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          <button id="tradeBtn" onclick="executeTrade()" class="w-full py-2.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-40">
             Xác nhận đặt niềm tin
           </button>
 
           <p class="text-[11px] text-slate-400 leading-relaxed">
-            Luật MVP: <strong>Trần 40% mỗi ví / 1 mã</strong> để ngăn tất tay &amp; <strong>Cấm chính chủ tự bảo chứng (0%)</strong>. Giao dịch 100% giữa bạn và hệ thống.
+            Luật MVP kiểm tra trực tiếp trên server: <strong>Trần 40% mỗi ví / 1 mã</strong> &amp; <strong>Cấm chính chủ tự bảo chứng (0%)</strong>.
           </p>
         </div>
       </aside>
@@ -177,7 +179,7 @@
     <section id="tab-portfolio" class="tab-panel hidden space-y-4">
       <div class="glass rounded-2xl p-5">
         <h3 class="font-bold text-base mb-1">Danh mục phân bổ hiện tại</h3>
-        <p class="text-xs text-slate-400 mb-4">Hiển thị các mã bạn đang đặt niềm tin và giá trị rút ước tính theo đường cong Bonding Curve.</p>
+        <p class="text-xs text-slate-400 mb-4">Dữ liệu thật của tài khoản đang đăng nhập trên Supabase.</p>
         <div id="portfolioTable" class="overflow-x-auto"></div>
       </div>
 
@@ -230,20 +232,10 @@
     <!-- TAB: LEGAL / OPT-IN -->
     <section id="tab-legal" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6">
       <div class="glass rounded-2xl p-5 space-y-4">
-        <h3 class="font-bold text-base">Đăng ký / Xác thực hồ sơ (Opt-in 100%)</h3>
-        <p class="text-xs text-slate-400">Tuân thủ Luật BVDLCN 91/2025: tách riêng 2 checkbox đồng thuận và hỗ trợ rút hồ sơ, xóa dữ liệu bất cứ lúc nào.</p>
+        <h3 class="font-bold text-base">Nguyên tắc đồng thuận (Opt-in 100%)</h3>
+        <p class="text-xs text-slate-400">Tuân thủ Luật BVDLCN 91/2025: tách riêng 2 checkbox đồng thuận khi đăng ký hồ sơ trên bảng xếp hạng.</p>
 
-        <div class="space-y-2 text-xs">
-          <label class="block text-slate-300">Email trường UEH (chống clone):</label>
-          <div class="flex gap-2">
-            <input id="uehEmail" type="email" placeholder="ten.mssv@st.ueh.edu.vn"
-              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-            <button onclick="verifyEmail()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold hover:bg-emerald-400">Xác thực</button>
-          </div>
-          <div id="emailStatus" class="text-[11px] text-slate-400">Chưa xác thực email trong phiên demo này.</div>
-        </div>
-
-        <div class="space-y-3 pt-2 border-t border-slate-800 text-xs text-slate-300">
+        <div class="space-y-3 text-xs text-slate-300">
           <label class="flex items-start gap-2.5 cursor-pointer">
             <input id="optInProfile" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
             <span><strong>Checkbox 1:</strong> Tôi đồng ý hiển thị hồ sơ mã định danh của mình trên bảng xếp hạng mô phỏng ScoutX.</span>
@@ -254,12 +246,9 @@
           </label>
         </div>
 
-        <div class="pt-3 border-t border-slate-800 flex flex-wrap gap-3">
-          <button onclick="deleteMyProfile()" class="px-4 py-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs font-semibold hover:bg-rose-500/20">
-            Rút hồ sơ &amp; xóa dữ liệu
-          </button>
-          <span id="legalToast" class="text-xs text-emerald-400 self-center"></span>
-        </div>
+        <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-800">
+          Để rút hồ sơ và xóa toàn bộ dữ liệu cá nhân trong giai đoạn MVP, liên hệ ban quản trị CLB hoặc gửi yêu cầu từ đúng email đã đăng ký.
+        </p>
       </div>
 
       <div class="glass rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-relaxed">
@@ -275,36 +264,56 @@
 
   </main>
 
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-white">Tài khoản ScoutX</h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl text-sm">
+        <button id="authTabLogin" onclick="setAuthMode('login')" class="py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950">Đăng nhập</button>
+        <button id="authTabSignup" onclick="setAuthMode('signup')" class="py-1.5 rounded-lg font-semibold text-slate-400">Đăng ký mới</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Email (khuyến nghị email @st.ueh.edu.vn)</label>
+          <input id="authEmail" type="email" placeholder="ten.mssv@st.ueh.edu.vn"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+          <input id="authPassword" type="password" placeholder="••••••"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        </div>
+      </div>
+
+      <div id="authMsg" class="hidden text-xs rounded-xl p-2.5 border"></div>
+
+      <button id="authSubmitBtn" onclick="submitAuth()" class="w-full py-2.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+        Đăng nhập
+      </button>
+    </div>
+  </div>
+
   <footer class="border-t border-slate-800 py-4 text-center text-[11px] text-slate-500">
     ScoutX MVP v1 · Xếp hạng cộng đồng mô phỏng — không quy đổi tiền mặt
   </footer>
 
   <script>
+    // =====================================
+    // KẾT NỐI SUPABASE (ĐÃ GẮN SẴN KEY CỦA BẠN)
+    // =====================================
+    const SUPABASE_URL = 'https://fkfujbqsioorcyfifauw.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_t9EKA5sjInKjSacBdEro0A_uMCeM_aw';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
     const P0 = 10;
     const K = 0.1;
     const TOTAL_PIE = 1000000;
     const MAX_WALLET_RATIO = 0.40;
-    const STORAGE_KEY = 'scoutx_ueh_mvp_v1';
-
-    const DEFAULT_STATE = {
-      currentUser: 'student_ueh',
-      verifiedEmail: '',
-      profiles: [
-        { code: 'DTT', name: 'Đoàn Thanh Tùng', tag: 'CLB Khởi nghiệp UEH', color: '#10b981', supply: 8, reserve: 82.8, change: '+4.2%' },
-        { code: 'MNH', name: 'Minh Nhật Hoàng', tag: 'Top 100 Startup Wheel', color: '#06b6d4', supply: 6, reserve: 61.5, change: '+2.8%' },
-        { code: 'LVA', name: 'Lê Vân Anh', tag: 'Creator Threads UEH', color: '#f59e0b', supply: 5, reserve: 51.0, change: '+1.5%' },
-        { code: 'QKT', name: 'Quang Khải Trần', tag: 'Case Competition', color: '#a855f7', supply: 4, reserve: 40.6, change: '-0.9%' },
-        { code: 'TNP', name: 'Thảo Nguyên Phạm', tag: 'Media Ambassador', color: '#ec4899', supply: 3, reserve: 30.3, change: '+0.4%' }
-      ],
-      wallets: {
-        student_ueh: { gold: 100, holdings: {} },
-        DTT: { gold: 100, holdings: {} },
-        MNH: { gold: 100, holdings: {} }
-      },
-      txLog: [
-        { time: 'Khởi tạo', text: 'Hệ thống cấp sẵn 100 credit mô phỏng cho mỗi tài khoản thử nghiệm.' }
-      ]
-    };
 
     const SQUADS = [
       { rank: 1, name: 'UEH Early Scouts', members: 8, roi: '+14.6%' },
@@ -313,76 +322,104 @@
       { rank: 4, name: 'Campus Alpha', members: 5, roi: '+6.1%' }
     ];
 
-    let state = loadState();
-    let selectedCode = state.profiles[0]?.code || 'DTT';
+    let session = null;
+    let profiles = [];
+    let wallet = { gold: 0, owner_code: null };
+    let holdings = {};
+    let txLog = [];
+    let selectedCode = null;
     let tradeMode = 'buy';
+    let authMode = 'login';
+    let isBusy = false;
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : structuredClone(DEFAULT_STATE);
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
+    function spotPrice(S) { return P0 + K * Number(S); }
+    function buyCost(S, n) { return n * P0 + K * n * S + K * (n * (n - 1)) / 2; }
+    function sellPayout(S, m) { return m * P0 + K * m * S - K * (m * (m + 1)) / 2; }
+    function fmt(n) { return Number(n || 0).toFixed(2); }
+
+    function showToast(msg, type = 'ok') {
+      const el = document.getElementById('globalToast');
+      el.textContent = msg;
+      el.className = type === 'err'
+        ? 'text-xs rounded-xl px-4 py-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300'
+        : 'text-xs rounded-xl px-4 py-2.5 border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4500);
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function spotPrice(S) {
-      return P0 + K * S;
-    }
-
-    // Buy n units starting from supply S
-    function buyCost(S, n) {
-      return n * P0 + K * n * S + K * (n * (n - 1)) / 2;
-    }
-
-    // Sell m units starting from supply S
-    function sellPayout(S, m) {
-      return m * P0 + K * m * S - K * (m * (m + 1)) / 2;
-    }
-
-    function getUserWallet() {
-      if (!state.wallets[state.currentUser]) {
-        state.wallets[state.currentUser] = { gold: 100, holdings: {} };
-      }
-      return state.wallets[state.currentUser];
-    }
-
-    function getHoldingValue(profile, qty) {
-      if (!qty || qty <= 0) return 0;
-      return sellPayout(profile.supply, Math.min(qty, profile.supply));
+    function getHoldingValue(p, qty) {
+      if (!p || !qty || qty <= 0) return 0;
+      return sellPayout(Number(p.supply), Math.min(qty, Number(p.supply)));
     }
 
     function getTotalEquity() {
-      const w = getUserWallet();
-      let holdingsVal = 0;
-      for (const p of state.profiles) {
-        holdingsVal += getHoldingValue(p, w.holdings[p.code] || 0);
+      let sum = Number(wallet.gold || 0);
+      for (const p of profiles) {
+        sum += getHoldingValue(p, holdings[p.code] || 0);
       }
-      return w.gold + holdingsVal;
+      return sum;
     }
 
-    function fmt(num) {
-      return Number(num || 0).toFixed(2);
+    async function refreshAll() {
+      const { data: profData, error: profErr } = await sb
+        .from('profiles')
+        .select('*')
+        .order('reserve', { ascending: false });
+
+      if (profErr) {
+        showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
+        return;
+      }
+
+      profiles = profData || [];
+      if (!selectedCode && profiles.length) selectedCode = profiles[0].code;
+
+      const { data: { session: s } } = await sb.auth.getSession();
+      session = s;
+
+      if (session?.user) {
+        const uid = session.user.id;
+        const [wRes, hRes, tRes] = await Promise.all([
+          sb.from('wallets').select('*').eq('user_id', uid).maybeSingle(),
+          sb.from('holdings').select('*').eq('user_id', uid),
+          sb.from('transactions').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(15)
+        ]);
+
+        wallet = wRes.data || { gold: 100, owner_code: null };
+        holdings = {};
+        (hRes.data || []).forEach(r => { holdings[r.profile_code] = Number(r.qty); });
+        txLog = tRes.data || [];
+      } else {
+        wallet = { gold: 0, owner_code: null };
+        holdings = {};
+        txLog = [];
+      }
+
+      renderAll();
     }
 
     function renderAll() {
-      const w = getUserWallet();
-      const totalEquity = getTotalEquity();
-      const totalRes = state.profiles.reduce((s, p) => s + p.reserve, 0);
+      const loggedIn = Boolean(session?.user);
+      document.getElementById('authBtn').classList.toggle('hidden', loggedIn);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !loggedIn);
+      document.getElementById('walletBox').classList.toggle('hidden', !loggedIn);
+      document.getElementById('walletBox').classList.toggle('flex', loggedIn);
 
-      document.getElementById('userSwitcher').value = state.currentUser;
-      document.getElementById('walletGold').textContent = fmt(w.gold);
+      document.getElementById('userStatusLabel').textContent = loggedIn
+        ? `Đã đăng nhập: ${session.user.email}`
+        : 'Chưa đăng nhập (chế độ xem)';
+
+      const totalEquity = getTotalEquity();
+      const totalRes = profiles.reduce((s, p) => s + Number(p.reserve || 0), 0);
+
+      document.getElementById('walletGold').textContent = fmt(wallet.gold);
       document.getElementById('totalEquity').textContent = fmt(totalEquity);
       document.getElementById('totalReserve').textContent = fmt(totalRes);
 
       renderPieBar(totalRes);
-      renderProfileList(totalRes, w);
-      renderTradePanel(totalRes, w, totalEquity);
-      renderPortfolio(w);
+      renderProfileList(totalRes);
+      renderTradePanel(totalRes, totalEquity, loggedIn);
+      renderPortfolio(loggedIn);
       renderSquads();
       populateCardSelect();
       renderShareCard();
@@ -394,51 +431,56 @@
       bar.innerHTML = '';
       legend.innerHTML = '';
 
-      state.profiles.forEach(p => {
-        const pct = totalRes > 0 ? (p.reserve / totalRes) * 100 : 0;
-        const pts = totalRes > 0 ? Math.round((p.reserve / totalRes) * TOTAL_PIE) : 0;
+      profiles.forEach(p => {
+        const res = Number(p.reserve || 0);
+        const pct = totalRes > 0 ? (res / totalRes) * 100 : 0;
+        const pts = totalRes > 0 ? Math.round((res / totalRes) * TOTAL_PIE) : 0;
 
         const seg = document.createElement('div');
         seg.className = 'bar-seg h-full';
         seg.style.width = `${pct}%`;
-        seg.style.background = p.color;
+        seg.style.background = p.color || '#10b981';
         seg.title = `${p.code}: ${pts.toLocaleString()} điểm (${pct.toFixed(1)}%)`;
         bar.appendChild(seg);
 
         const item = document.createElement('div');
         item.className = 'flex items-center gap-1.5';
-        item.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span>
+        item.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${p.color || '#10b981'}"></span>
           <span class="font-semibold text-white">${p.code}</span>
           <span class="text-slate-400">${pts.toLocaleString()} điểm (${pct.toFixed(1)}%)</span>`;
         legend.appendChild(item);
       });
     }
 
-    function renderProfileList(totalRes, w) {
+    function renderProfileList(totalRes) {
       const list = document.getElementById('profileList');
-      const sorted = [...state.profiles].sort((a, b) => b.reserve - a.reserve);
+      if (!profiles.length) {
+        list.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">Chưa có hồ sơ nào trên bảng xếp hạng.</div>';
+        return;
+      }
 
-      list.innerHTML = sorted.map((p, idx) => {
-        const pts = totalRes > 0 ? Math.round((p.reserve / totalRes) * TOTAL_PIE) : 0;
-        const pct = totalRes > 0 ? ((p.reserve / totalRes) * 100).toFixed(1) : '0.0';
+      list.innerHTML = profiles.map((p, idx) => {
+        const res = Number(p.reserve || 0);
+        const pts = totalRes > 0 ? Math.round((res / totalRes) * TOTAL_PIE) : 0;
+        const pct = totalRes > 0 ? ((res / totalRes) * 100).toFixed(1) : '0.0';
         const price = spotPrice(p.supply);
-        const owned = w.holdings[p.code] || 0;
+        const owned = holdings[p.code] || 0;
         const isSel = p.code === selectedCode;
-        const isSelf = state.currentUser === p.code;
+        const isSelf = wallet.owner_code === p.code || (session?.user && p.owner_user_id === session.user.id);
 
         return `
           <div onclick="selectProfile('${p.code}')"
             class="glass rounded-2xl p-4 cursor-pointer transition border ${isSel ? 'border-emerald-400 bg-slate-800/80' : 'border-slate-800 hover:border-slate-600'}">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-slate-950" style="background:${p.color}">#${idx + 1}</div>
+                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-slate-950" style="background:${p.color || '#10b981'}">#${idx + 1}</div>
                 <div>
                   <div class="flex items-center gap-2">
                     <span class="font-bold text-white">${p.code}</span>
                     <span class="text-sm text-slate-200">${p.name}</span>
                     ${isSelf ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Chính chủ (0%)</span>' : ''}
                   </div>
-                  <div class="text-xs text-slate-400">${p.tag} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong></div>
+                  <div class="text-xs text-slate-400">${p.tag || ''} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong></div>
                 </div>
               </div>
               <div class="text-right">
@@ -450,12 +492,12 @@
       }).join('');
     }
 
-    function renderTradePanel(totalRes, w, totalEquity) {
-      const p = state.profiles.find(x => x.code === selectedCode);
+    function renderTradePanel(totalRes, totalEquity, loggedIn) {
+      const p = profiles.find(x => x.code === selectedCode);
       if (!p) return;
 
-      const pts = totalRes > 0 ? Math.round((p.reserve / totalRes) * TOTAL_PIE) : 0;
-      const owned = w.holdings[p.code] || 0;
+      const pts = totalRes > 0 ? Math.round((Number(p.reserve) / totalRes) * TOTAL_PIE) : 0;
+      const owned = holdings[p.code] || 0;
       const qty = Math.max(1, Math.floor(Number(document.getElementById('tradeQty').value) || 1));
 
       document.getElementById('selCode').textContent = p.code;
@@ -476,38 +518,33 @@
       estCap.textContent = `${fmt(capAmount)} credit`;
 
       let warningMsg = '';
+      const isSelf = loggedIn && (wallet.owner_code === p.code || p.owner_user_id === session.user.id);
 
       if (tradeMode === 'buy') {
         estLabel.textContent = 'Tổng credit cần trả:';
-        const cost = buyCost(p.supply, qty);
+        const cost = buyCost(Number(p.supply), qty);
         estTotal.textContent = fmt(cost);
+        const projected = getHoldingValue(p, owned) + cost;
+        estRatio.textContent = `${totalEquity > 0 ? ((projected / totalEquity) * 100).toFixed(1) : 0}%`;
 
-        const currentVal = getHoldingValue(p, owned);
-        const projectedVal = currentVal + cost;
-        const ratioPct = totalEquity > 0 ? (projectedVal / totalEquity) * 100 : 0;
-        estRatio.textContent = `${ratioPct.toFixed(1)}%`;
+        if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để bắt đầu phân bổ credit.';
+        else if (isSelf) warningMsg = 'Luật MVP: Chính chủ không được tự phân bổ vào mã của chính mình (0%).';
+        else if (cost > Number(wallet.gold)) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(cost)}, hiện có ${fmt(wallet.gold)}).`;
+        else if (projected > capAmount + 0.001) warningMsg = `Vượt trần 40% mỗi ví / 1 mã (Tối đa ${fmt(capAmount)} credit cho mã ${p.code}).`;
 
-        if (state.currentUser === p.code) {
-          warningMsg = 'Bị chặn bởi luật MVP: Chính chủ không được tự phân bổ vào mã của chính mình (0%).';
-        } else if (cost > w.gold) {
-          warningMsg = `Không đủ credit khả dụng (Cần ${fmt(cost)}, hiện có ${fmt(w.gold)}).`;
-        } else if (projectedVal > capAmount + 0.001) {
-          warningMsg = `Vượt trần 40% mỗi ví / 1 mã (Tối đa ${fmt(capAmount)} credit cho hồ sơ ${p.code}).`;
-        }
-        btn.textContent = 'Xác nhận đặt niềm tin';
+        btn.textContent = isBusy ? 'Đang xử lý...' : 'Xác nhận đặt niềm tin';
         btn.className = 'w-full py-2.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-40';
       } else {
         estLabel.textContent = 'Tổng credit nhận về:';
-        const payout = qty <= owned && qty <= p.supply ? sellPayout(p.supply, qty) : 0;
+        const payout = qty <= owned && qty <= Number(p.supply) ? sellPayout(Number(p.supply), qty) : 0;
         estTotal.textContent = fmt(payout);
-        const remainingVal = qty < owned ? getHoldingValue(p, owned - qty) : 0;
-        const ratioPct = totalEquity > 0 ? (remainingVal / totalEquity) * 100 : 0;
-        estRatio.textContent = `${ratioPct.toFixed(1)}%`;
+        const remaining = qty < owned ? getHoldingValue(p, owned - qty) : 0;
+        estRatio.textContent = `${totalEquity > 0 ? ((remaining / totalEquity) * 100).toFixed(1) : 0}%`;
 
-        if (qty > owned) {
-          warningMsg = `Bạn chỉ đang giữ ${owned} đơn vị mã ${p.code}.`;
-        }
-        btn.textContent = 'Xác nhận rút phân bổ';
+        if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để rút phân bổ.';
+        else if (qty > owned) warningMsg = `Bạn chỉ đang giữ ${owned} đơn vị mã ${p.code}.`;
+
+        btn.textContent = isBusy ? 'Đang xử lý...' : 'Xác nhận rút phân bổ';
         btn.className = 'w-full py-2.5 rounded-xl font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-40';
       }
 
@@ -517,84 +554,78 @@
         btn.disabled = true;
       } else {
         warn.classList.add('hidden');
-        btn.disabled = false;
+        btn.disabled = isBusy;
       }
     }
 
-    function executeTrade() {
-      const p = state.profiles.find(x => x.code === selectedCode);
-      const w = getUserWallet();
+    async function executeTrade() {
+      if (!session?.user) { openAuthModal(); return; }
+      const p = profiles.find(x => x.code === selectedCode);
+      if (!p || isBusy) return;
       const qty = Math.max(1, Math.floor(Number(document.getElementById('tradeQty').value) || 1));
-      const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
-      if (tradeMode === 'buy') {
-        if (state.currentUser === p.code) return;
-        const cost = buyCost(p.supply, qty);
-        if (cost > w.gold) return;
-        const totalEquity = getTotalEquity();
-        const projected = getHoldingValue(p, w.holdings[p.code] || 0) + cost;
-        if (projected > totalEquity * MAX_WALLET_RATIO + 0.001) return;
-
-        w.gold -= cost;
-        w.holdings[p.code] = (w.holdings[p.code] || 0) + qty;
-        p.supply += qty;
-        p.reserve += cost;
-        state.txLog.unshift({ time: now, text: `[${state.currentUser}] Phân bổ +${qty} đơn vị mã ${p.code} với ${fmt(cost)} credit.` });
-      } else {
-        const owned = w.holdings[p.code] || 0;
-        if (qty > owned || qty > p.supply) return;
-        const payout = sellPayout(p.supply, qty);
-
-        w.gold += payout;
-        w.holdings[p.code] = owned - qty;
-        if (w.holdings[p.code] === 0) delete w.holdings[p.code];
-        p.supply -= qty;
-        p.reserve = Math.max(0, p.reserve - payout);
-        state.txLog.unshift({ time: now, text: `[${state.currentUser}] Rút phân bổ -${qty} đơn vị mã ${p.code}, nhận ${fmt(payout)} credit.` });
-      }
-
-      saveState();
+      isBusy = true;
       renderAll();
+
+      const { data, error } = await sb.rpc('execute_trade', {
+        p_code: p.code,
+        p_action: tradeMode,
+        p_qty: qty
+      });
+
+      isBusy = false;
+
+      if (error) {
+        showToast(error.message, 'err');
+      } else {
+        const label = tradeMode === 'buy' ? 'Phân bổ' : 'Rút phân bổ';
+        showToast(`${label} thành công ${qty} đơn vị mã ${p.code} (${fmt(data.amount)} credit).`, 'ok');
+      }
+      await refreshAll();
     }
 
-    function renderPortfolio(w) {
-      const entries = Object.entries(w.holdings).filter(([, q]) => q > 0);
+    function renderPortfolio(loggedIn) {
       const container = document.getElementById('portfolioTable');
+      const logEl = document.getElementById('txLog');
 
+      if (!loggedIn) {
+        container.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">Vui lòng <strong>đăng nhập</strong> để xem danh mục của bạn.</div>`;
+        logEl.innerHTML = '';
+        return;
+      }
+
+      const entries = Object.entries(holdings).filter(([, q]) => q > 0);
       if (!entries.length) {
-        container.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">Bạn chưa phân bổ vào hồ sơ nào. Hãy quay lại tab <strong>Bảng xếp hạng &amp; Hồ sơ</strong> để bắt đầu.</div>`;
+        container.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">Bạn chưa phân bổ vào hồ sơ nào.</div>`;
       } else {
         const rows = entries.map(([code, qty]) => {
-          const p = state.profiles.find(x => x.code === code);
-          const val = p ? getHoldingValue(p, qty) : 0;
+          const p = profiles.find(x => x.code === code);
           return `<tr class="border-b border-slate-800 text-xs">
             <td class="py-2.5 font-bold text-white">${code}</td>
             <td class="py-2.5 text-slate-300">${p ? p.name : ''}</td>
             <td class="py-2.5 text-right text-cyan-400 font-semibold">${qty}</td>
-            <td class="py-2.5 text-right text-emerald-400 font-semibold">${fmt(val)} credit</td>
+            <td class="py-2.5 text-right text-emerald-400 font-semibold">${fmt(getHoldingValue(p, qty))} credit</td>
           </tr>`;
         }).join('');
-        container.innerHTML = `
-          <table class="w-full text-left">
-            <thead>
-              <tr class="text-[11px] text-slate-400 border-b border-slate-800">
-                <th class="py-2">Mã</th>
-                <th class="py-2">Hồ sơ</th>
-                <th class="py-2 text-right">Số đơn vị</th>
-                <th class="py-2 text-right">Giá trị rút ước tính</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>`;
+        container.innerHTML = `<table class="w-full text-left">
+          <thead><tr class="text-[11px] text-slate-400 border-b border-slate-800">
+            <th class="py-2">Mã</th><th class="py-2">Hồ sơ</th>
+            <th class="py-2 text-right">Số đơn vị</th><th class="py-2 text-right">Giá trị rút ước tính</th>
+          </tr></thead><tbody>${rows}</tbody></table>`;
       }
 
-      const logEl = document.getElementById('txLog');
-      logEl.innerHTML = state.txLog.slice(0, 12).map(item =>
-        `<div class="flex gap-3 bg-slate-900/70 rounded-lg px-3 py-2 border border-slate-800">
-          <span class="text-slate-500 font-mono">${item.time}</span>
-          <span>${item.text}</span>
-        </div>`
-      ).join('');
+      if (!txLog.length) {
+        logEl.innerHTML = '<div class="text-slate-400">Chưa có giao dịch nào.</div>';
+      } else {
+        logEl.innerHTML = txLog.map(t => {
+          const time = new Date(t.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+          const act = t.action === 'buy' ? 'Phân bổ' : 'Rút phân bổ';
+          return `<div class="flex justify-between gap-3 bg-slate-900/70 rounded-lg px-3 py-2 border border-slate-800">
+            <span><strong>${act}</strong> ${t.qty} đơn vị mã <strong>${t.profile_code}</strong> (${fmt(t.amount)} credit)</span>
+            <span class="text-slate-500 font-mono whitespace-nowrap">${time}</span>
+          </div>`;
+        }).join('');
+      }
     }
 
     function renderSquads() {
@@ -608,34 +639,32 @@
             </div>
           </div>
           <div class="font-bold text-emerald-400">${s.roi}</div>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
       const prev = sel.value || selectedCode;
-      sel.innerHTML = state.profiles.map(p => `<option value="${p.code}" class="bg-slate-900">${p.code} — ${p.name}</option>`).join('');
-      if (state.profiles.some(p => p.code === prev)) sel.value = prev;
+      sel.innerHTML = profiles.map(p => `<option value="${p.code}" class="bg-slate-900">${p.code} — ${p.name}</option>`).join('');
+      if (profiles.some(p => p.code === prev)) sel.value = prev;
     }
 
     function renderShareCard() {
       const canvas = document.getElementById('shareCanvas');
       const ctx = canvas.getContext('2d');
       const code = document.getElementById('cardProfileSelect').value || selectedCode;
-      const p = state.profiles.find(x => x.code === code) || state.profiles[0];
-      const consent = document.getElementById('cardConsentCheck').checked;
-      const totalRes = state.profiles.reduce((s, x) => s + x.reserve, 0);
-      const pts = totalRes > 0 ? Math.round((p.reserve / totalRes) * TOTAL_PIE) : 0;
+      const p = profiles.find(x => x.code === code) || profiles[0];
+      if (!p) return;
 
-      // Background
+      const consent = document.getElementById('cardConsentCheck').checked;
+      const totalRes = profiles.reduce((s, x) => s + Number(x.reserve || 0), 0);
+      const pts = totalRes > 0 ? Math.round((Number(p.reserve) / totalRes) * TOTAL_PIE) : 0;
+
       const grad = ctx.createLinearGradient(0, 0, 600, 360);
       grad.addColorStop(0, '#0f172a');
       grad.addColorStop(1, '#064e3b');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 600, 360);
-
-      // Decorative border
       ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
       ctx.lineWidth = 3;
       ctx.strokeRect(18, 18, 564, 324);
@@ -647,45 +676,27 @@
         return;
       }
 
-      ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.fillStyle = '#34d399'; ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.fillText('SCOUTX · EARLY BELIEVER CARD', 44, 58);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 46px system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px system-ui, sans-serif';
       ctx.fillText(p.code, 44, 125);
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '600 22px system-ui, sans-serif';
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '600 22px system-ui, sans-serif';
       ctx.fillText(p.name, 44, 160);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '15px system-ui, sans-serif';
+      ctx.fillText(p.tag || '', 44, 188);
 
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(p.tag, 44, 188);
-
-      // Stats box
       ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
       ctx.fillRect(44, 218, 512, 72);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.font = '12px system-ui, sans-serif';
       ctx.fillText('ĐIỂM XẾP HẠNG', 64, 244);
       ctx.fillText('GIÁ MÔ PHỎNG', 250, 244);
       ctx.fillText('TỔNG LƯU HÀNH', 420, 244);
 
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = 'bold 22px system-ui, sans-serif';
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 22px system-ui, sans-serif';
       ctx.fillText(pts.toLocaleString(), 64, 274);
-
-      ctx.fillStyle = '#34d399';
-      ctx.fillText(`${fmt(spotPrice(p.supply))} credit`, 250, 274);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`${p.supply} đơn vị`, 420, 274);
-
-      // Mandatory watermark
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
-      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = '#34d399'; ctx.fillText(`${fmt(spotPrice(p.supply))} credit`, 250, 274);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(`${p.supply} đơn vị`, 420, 274);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.65)'; ctx.font = '12px system-ui, sans-serif';
       ctx.fillText('Xếp hạng cộng đồng mô phỏng — không quy đổi tiền mặt', 44, 322);
     }
 
@@ -697,10 +708,8 @@
       link.click();
     }
 
-    function selectProfile(code) {
-      selectedCode = code;
-      renderAll();
-    }
+    function selectProfile(code) { selectedCode = code; renderAll(); }
+    function setQty(n) { document.getElementById('tradeQty').value = n; renderAll(); }
 
     function setTradeMode(mode) {
       tradeMode = mode;
@@ -713,51 +722,65 @@
       renderAll();
     }
 
-    function setQty(n) {
-      document.getElementById('tradeQty').value = n;
-      renderAll();
+    // AUTH MODAL
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('authTabLogin').className = mode === 'login'
+        ? 'py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950'
+        : 'py-1.5 rounded-lg font-semibold text-slate-400';
+      document.getElementById('authTabSignup').className = mode === 'signup'
+        ? 'py-1.5 rounded-lg font-semibold bg-emerald-500 text-slate-950'
+        : 'py-1.5 rounded-lg font-semibold text-slate-400';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Đăng nhập' : 'Đăng ký tài khoản';
+      document.getElementById('authMsg').classList.add('hidden');
     }
 
-    function verifyEmail() {
-      const val = document.getElementById('uehEmail').value.trim();
-      const status = document.getElementById('emailStatus');
-      if (val.endsWith('@st.ueh.edu.vn') || val.endsWith('@ueh.edu.vn')) {
-        state.verifiedEmail = val;
-        saveState();
-        status.textContent = `Đã xác thực mô phỏng: ${val}`;
-        status.className = 'text-[11px] text-emerald-400';
-      } else {
-        status.textContent = 'Vui lòng nhập email trường UEH (@st.ueh.edu.vn hoặc @ueh.edu.vn).';
-        status.className = 'text-[11px] text-rose-400';
+    async function submitAuth() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const msgEl = document.getElementById('authMsg');
+
+      if (!email || password.length < 6) {
+        msgEl.textContent = 'Nhập email hợp lệ và mật khẩu tối thiểu 6 ký tự.';
+        msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
+        msgEl.classList.remove('hidden');
+        return;
       }
+
+      const res = authMode === 'login'
+        ? await sb.auth.signInWithPassword({ email, password })
+        : await sb.auth.signUp({ email, password });
+
+      if (res.error) {
+        msgEl.textContent = res.error.message;
+        msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      if (authMode === 'signup' && !res.data.session) {
+        msgEl.textContent = 'Đăng ký thành công! Vui lòng mở email để bấm link xác nhận rồi quay lại đăng nhập.';
+        msgEl.className = 'text-xs rounded-xl p-2.5 border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      closeAuthModal();
+      showToast(authMode === 'login' ? 'Đăng nhập thành công!' : 'Đăng ký thành công! Đã cấp 100 credit mô phỏng.', 'ok');
+      await refreshAll();
     }
 
-    function deleteMyProfile() {
-      const toast = document.getElementById('legalToast');
-      state.wallets[state.currentUser] = { gold: 100, holdings: {} };
-      state.verifiedEmail = '';
-      saveState();
-      renderAll();
-      toast.textContent = 'Đã rút dữ liệu cá nhân & đặt lại tài khoản demo.';
-      setTimeout(() => toast.textContent = '', 3000);
+    async function signOut() {
+      await sb.auth.signOut();
+      showToast('Đã đăng xuất.', 'ok');
+      await refreshAll();
     }
 
-    function resetDemo() {
-      state = structuredClone(DEFAULT_STATE);
-      selectedCode = state.profiles[0].code;
-      saveState();
-      renderAll();
-    }
-
-    // Event listeners
-    document.getElementById('userSwitcher').addEventListener('change', (e) => {
-      state.currentUser = e.target.value;
-      saveState();
-      renderAll();
-    });
-
+    // Events
     document.getElementById('tradeQty').addEventListener('input', () => renderAll());
-
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
@@ -774,7 +797,8 @@
       });
     });
 
-    renderAll();
+    sb.auth.onAuthStateChange(() => { refreshAll(); });
+    refreshAll();
   </script>
 </body>
 </html>
