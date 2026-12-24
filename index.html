@@ -78,7 +78,7 @@
             Top 10 Hồ sơ niêm yết
         <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700">Chốt BXH vào 21h tối CN</span>
           </h2>
-          <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
+          <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">…</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="openSuggestProfileModal()" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">+ Đề xuất niêm yết</button>
@@ -91,6 +91,10 @@
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="tab-panel space-y-6">
+      <div id="guestBanner" class="hidden glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span>Bạn đang xem ở chế độ khách. Đăng nhập bằng email sinh viên để phân bổ credit mô phỏng.</span>
+        <button type="button" onclick="openAuthModal()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 text-slate-950">Đăng nhập / Đăng ký</button>
+      </div>
       <!-- Market Today + Price Board -->
       <div class="glass rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -104,7 +108,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1">
             <div class="text-xs text-slate-400">Tài khoản mới hôm nay</div>
-            <div id="statNewUsers" class="text-2xl font-black text-cyan-400">--</div>
+            <div id="statNewUsers" class="text-2xl font-black text-cyan-400">…</div>
             <div class="text-[11px] text-slate-500">Sinh viên xác thực email .edu / .edu.vn</div>
           </div>
 
@@ -132,23 +136,24 @@
               <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Đỏ: Giảm</span>
             </div>
           </div>
-                   <div class="flex items-center gap-2 mb-3">
-            <div class="relative flex-1 max-w-xs">
+                   <div class="flex flex-wrap items-center gap-2 mb-3">
+            <div class="relative flex-1 min-w-[180px] max-w-xs">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
-              <input id="priceBoardSearch" type="text" placeholder="Tìm mã CK hoặc tên (VD: DTT, Tùng)..."
+              <input id="priceBoardSearch" type="text" placeholder="Tìm mã hoặc tên (VD: DTT, Tùng)..."
                 oninput="renderPriceBoard()"
                 class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400 transition" />
               <button type="button" id="clearSearchBtn"
                 onclick="document.getElementById('priceBoardSearch').value=''; renderPriceBoard();"
                 class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm leading-none">&times;</button>
             </div>
+            <div class="flex gap-1"><button type="button" data-bf="all" onclick="setBoardFilter('all')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px] bg-emerald-500 text-slate-950">Tất cả</button><button type="button" data-bf="up" onclick="setBoardFilter('up')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Tăng</button><button type="button" data-bf="watchlist" onclick="setBoardFilter('watchlist')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Watchlist</button></div>
             <span id="priceBoardCount" class="text-[11px] text-slate-400"></span>
           </div>
           <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12]">
             <table class="w-full min-w-[760px] text-xs border-collapse font-mono tabular-nums">
               <thead>
                 <tr class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
-                  <th rowspan="2" class="py-2 px-3 text-left font-semibold border-r border-slate-800">Mã CK</th>
+                  <th rowspan="2" class="sticky left-0 z-10 bg-slate-900 py-2 px-3 text-left font-semibold border-r border-slate-800">Mã</th>
                   <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800 text-amber-300">TC (21h)</th>
                   <th colspan="3" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">Khớp lệnh hiện tại</th>
                   <th colspan="2" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">Lệnh 24h</th>
@@ -179,15 +184,24 @@
             <p class="text-xs text-slate-400">Tóm tắt nhanh tài khoản, vai trò và hiệu suất danh mục của bạn.</p>
           </div>
           <div class="flex gap-2">
+            <button onclick="openListing()" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold">Niêm yết hồ sơ</button>
             <button onclick="switchTab('portfolio')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Xem danh mục</button>
             <button onclick="openShareCard()" class="text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 transition">Tạo Share Card</button>
           </div>
         </div>
         <div id="personalOverviewBox"></div>
       </div>
+    </section>
 
-      <!-- Listing Registration -->
-      <div class="glass rounded-2xl p-5 space-y-4">
+    <!-- TAB 2: MARKET / LEADERBOARD -->
+    <section id="tab-market" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-3">
+        <details id="listingBox" class="glass rounded-2xl p-4 text-sm scroll-mt-32">
+          <summary class="cursor-pointer font-bold">Niêm yết hồ sơ</summary>
+          <ol id="listingSteps" class="grid grid-cols-3 gap-2 text-center text-xs mt-3"><li class="step rounded-lg border border-slate-700 py-1.5 text-slate-400">1. Khai báo</li><li class="step rounded-lg border border-slate-700 py-1.5 text-slate-400">2. Chờ duyệt</li><li class="step rounded-lg border border-slate-700 py-1.5 text-slate-400">3. Đã niêm yết</li></ol>
+          <p class="text-xs text-slate-400 mt-2">Đăng ký hồ sơ của chính bạn tại đây. Muốn giới thiệu người khác? <button type="button" onclick="openSuggestProfileModal()" class="underline text-amber-300">Đề xuất niêm yết</button></p>
+          
+      <div class="space-y-4 mt-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-base">Đăng ký niêm yết hồ sơ</h3>
@@ -243,11 +257,7 @@
 
         <div id="listingSubmittedSummary" class="hidden bg-slate-900/75 border border-slate-800 rounded-xl p-4 text-xs space-y-1.5"></div>
       </div>
-    </section>
-
-    <!-- TAB 2: MARKET / LEADERBOARD -->
-    <section id="tab-market" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 space-y-3">
+        </details>
         <details id="myDirectory" class="glass rounded-2xl p-4 text-sm scroll-mt-32">
           <summary class="cursor-pointer font-bold">Hồ sơ của tôi (xem và sửa)</summary>
           <div class="space-y-3 mt-3">
@@ -259,6 +269,8 @@
         <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirShowAch" type="checkbox" checked class="mt-0.5 accent-emerald-400" /> Hiện mục thành tích trên hồ sơ (bỏ tích để ẩn)</label>
         <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirVisible" type="checkbox" class="mt-0.5 accent-emerald-400" /> Cho phép thành viên đã đăng nhập xem họ tên, email, trường, ngành và thành tích của tôi.</label>
         <button type="button" onclick="saveMyDirectory()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Lưu hồ sơ</button>
+            <span id="dirState" role="status" class="ml-2 text-xs text-slate-400"></span>
+            <p class="text-xs text-slate-500">Nếu không cho phép xem, thông tin cá nhân ở trên được ẩn với thành viên khác. Mã và điểm trên bảng xếp hạng vẫn hiển thị.</p>
           </div>
         </details>
         <div class="flex items-center justify-between">
@@ -280,7 +292,7 @@
             </div>
             <div class="text-right">
               <div class="text-[11px] text-slate-400">Giá hiện tại</div>
-              <div id="selPrice" class="text-lg font-bold text-emerald-400">0.00</div>
+              <div id="selPrice" class="text-lg font-bold text-emerald-400">—</div>
             </div>
           </div>
 
@@ -324,13 +336,17 @@
               <span class="text-slate-400" id="estLabel">Tổng credit cần trả:</span>
               <span id="estTotal" class="font-bold text-white">0.00</span>
             </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Giá TB mỗi đơn vị:</span>
+              <span id="estAvg" class="font-semibold text-amber-300 text-right">—</span>
+            </div>
             <div class="flex justify-between">
               <span class="text-slate-400">Tỷ trọng mã này / tài sản ví:</span>
               <span id="estRatio" class="font-semibold text-emerald-400">0%</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-400">Chốt 40% ví tối đa:</span>
-              <span id="estCap" class="font-semibold text-slate-300">0.00 credit</span>
+              <span class="text-slate-400">Trần 40% ví:</span>
+              <span id="estCap" class="font-semibold text-slate-300">—</span>
             </div>
           </div>
 
@@ -584,10 +600,10 @@
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1.5">Danh hiệu / Thành tích nổi bật (chọn nhiều mục)</label>
-                   <div id="sugTagsGroup" class="max-h-56 overflow-y-auto pr-1 space-y-2.5 text-xs">
-            <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wide text-amber-300 mb-1">1. Cuộc thi / Startup (chỉ Top 5 trở lên)</div>
-              <div class="grid grid-cols-1 gap-1.5">
+                   <p class="text-[11px] text-slate-400 mb-2">Bấm vào từng nhóm để chọn. Điểm xem trước là tạm tính từ thông tin tự khai, chưa được kiểm chứng.</p>
+          <div id="sugTagsGroup" class="max-h-[45vh] overflow-y-auto pr-1 space-y-2.5 text-xs">
+            <details open class="border border-slate-800 rounded-lg p-2"><summary class="cursor-pointer font-semibold text-amber-300">1. Cuộc thi / Startup (chỉ Top 5 trở lên) <span class="sug-n text-slate-400"></span></summary>
+<div class="mt-2"><div class="grid grid-cols-1 gap-1.5">
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-amber-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="Quán quân Quốc tế" data-pts="500" onchange="updateSugPointsPreview()" class="accent-amber-400" /> Quán quân Quốc tế</span><span class="text-emerald-400 font-semibold">+500</span>
                 </label>
@@ -609,12 +625,10 @@
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-amber-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="Top 4-5 Trường (UEH)" data-pts="200" onchange="updateSugPointsPreview()" class="accent-amber-400" /> Top 4-5 Trường (UEH)</span><span class="text-emerald-400 font-semibold">+200</span>
                 </label>
-              </div>
-            </div>
+              </div></div></details>
 
-            <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wide text-cyan-300 mb-1">2. Nghiên cứu khoa học (NCKH)</div>
-              <div class="grid grid-cols-1 gap-1.5">
+            <details class="border border-slate-800 rounded-lg p-2"><summary class="cursor-pointer font-semibold text-cyan-300">2. Nghiên cứu khoa học (NCKH) <span class="sug-n text-slate-400"></span></summary>
+<div class="mt-2"><div class="grid grid-cols-1 gap-1.5">
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-cyan-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="NCKH Q1" data-pts="500" onchange="updateSugPointsPreview()" class="accent-cyan-400" /> Bài báo quốc tế Q1</span><span class="text-emerald-400 font-semibold">+500</span>
                 </label>
@@ -630,12 +644,10 @@
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-cyan-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="Kỷ yếu hội thảo QT" data-pts="250" onchange="updateSugPointsPreview()" class="accent-cyan-400" /> Kỷ yếu hội thảo quốc tế</span><span class="text-emerald-400 font-semibold">+250</span>
                 </label>
-              </div>
-            </div>
+              </div></div></details>
 
-            <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wide text-purple-300 mb-1">3. Học bổng</div>
-              <div class="grid grid-cols-1 gap-1.5">
+            <details class="border border-slate-800 rounded-lg p-2"><summary class="cursor-pointer font-semibold text-purple-300">3. Học bổng <span class="sug-n text-slate-400"></span></summary>
+<div class="mt-2"><div class="grid grid-cols-1 gap-1.5">
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-purple-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="HB Xuất sắc" data-pts="400" onchange="updateSugPointsPreview()" class="accent-purple-400" /> Học bổng Xuất sắc</span><span class="text-emerald-400 font-semibold">+400</span>
                 </label>
@@ -645,12 +657,10 @@
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-purple-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="HB Khoa/Trường" data-pts="200" onchange="updateSugPointsPreview()" class="accent-purple-400" /> Học bổng Khoa / Trường</span><span class="text-emerald-400 font-semibold">+200</span>
                 </label>
-              </div>
-            </div>
+              </div></div></details>
 
-            <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wide text-pink-300 mb-1">4. Chủ nhiệm CLB</div>
-              <div class="grid grid-cols-1 gap-1.5">
+            <details class="border border-slate-800 rounded-lg p-2"><summary class="cursor-pointer font-semibold text-pink-300">4. Chủ nhiệm CLB <span class="sug-n text-slate-400"></span></summary>
+<div class="mt-2"><div class="grid grid-cols-1 gap-1.5">
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-pink-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="CLB Top 1 UEH" data-pts="500" onchange="updateSugPointsPreview()" class="accent-pink-400" /> Chủ nhiệm CLB Top 1 UEH</span><span class="text-emerald-400 font-semibold">+500</span>
                 </label>
@@ -663,12 +673,10 @@
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-pink-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="Chủ nhiệm CLB" data-pts="200" onchange="updateSugPointsPreview()" class="accent-pink-400" /> Chủ nhiệm CLB (mặc định)</span><span class="text-emerald-400 font-semibold">+200</span>
                 </label>
-              </div>
-            </div>
+              </div></div></details>
 
-            <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wide text-emerald-300 mb-1">5. Kinh nghiệm đi làm / Thực tập</div>
-              <div class="grid grid-cols-1 gap-1.5">
+            <details class="border border-slate-800 rounded-lg p-2"><summary class="cursor-pointer font-semibold text-emerald-300">5. Kinh nghiệm đi làm / Thực tập <span class="sug-n text-slate-400"></span></summary>
+<div class="mt-2"><div class="grid grid-cols-1 gap-1.5">
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="MNCs" data-pts="300" onchange="updateSugPointsPreview()" class="accent-emerald-400" /> MNCs (Đa quốc gia)</span><span class="text-emerald-400 font-semibold">+300</span>
                 </label>
@@ -681,8 +689,7 @@
                 <label class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-400/60">
                   <span class="flex items-center gap-2"><input type="checkbox" value="SME / Startup" data-pts="100" onchange="updateSugPointsPreview()" class="accent-emerald-400" /> SME / Startup</span><span class="text-emerald-400 font-semibold">+100</span>
                 </label>
-              </div>
-            </div>
+              </div></div></details>
           </div>
           <div id="sugPointsPreview" class="mt-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs flex items-center justify-between">
             <span class="text-slate-400">Định giá điểm nền tạm tính:</span>
@@ -932,6 +939,7 @@
     function renderAll() {
       const loggedIn = Boolean(session?.user);
       document.getElementById('authBtn').classList.toggle('hidden', loggedIn);
+      document.getElementById('guestBanner').classList.toggle('hidden', loggedIn);
       document.getElementById('logoutBtn').classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox').classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox').classList.toggle('flex', loggedIn);
@@ -992,6 +1000,13 @@
       }).join('');
     }
 
+    let boardFilter = 'all';
+    function setBoardFilter(f) {
+      boardFilter = f;
+      document.querySelectorAll('[data-bf]').forEach(b => ['bg-emerald-500', 'text-slate-950'].forEach(c => b.classList.toggle(c, b.dataset.bf === f)));
+      renderPriceBoard();
+    }
+
     function renderPriceBoard() {
       const tbody = document.getElementById('priceBoardGrid');
       if (!tbody) return;
@@ -1003,7 +1018,7 @@
 
       if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
-      const filteredBoard = q
+      let filteredBoard = q
         ? priceBoard.filter(item => {
             const matchedProfile = (typeof profiles !== 'undefined' && Array.isArray(profiles))
               ? profiles.find(p => p.code === item.code)
@@ -1014,14 +1029,18 @@
           })
         : priceBoard;
 
+      if (boardFilter !== 'all') filteredBoard = filteredBoard.filter(item => boardFilter === 'up'
+        ? Number(item.diff_pct) > 0
+        : (profiles.find(p => p.code === item.code)?.status || item.status) === 'watchlist');
+
       if (countEl) {
-        countEl.textContent = q
+        countEl.textContent = q || boardFilter !== 'all'
           ? `Tìm thấy ${filteredBoard.length}/${priceBoard.length} mã`
           : `${priceBoard.length} mã`;
       }
 
       if (!filteredBoard.length) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400 font-sans">${q ? `Không tìm thấy mã nào khớp "${esc(searchInput.value.trim())}".` : 'Chưa có dữ liệu bảng điện.'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400 font-sans">${q ? `Không tìm thấy mã nào khớp "${esc(searchInput.value.trim())}".` : (boardFilter !== 'all' ? 'Không có mã nào trong bộ lọc này.' : 'Chưa có dữ liệu bảng điện.')}</td></tr>`;
         return;
       }
 
@@ -1063,7 +1082,7 @@
           status === 'watchlist'
             ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-sans">Watchlist</span>'
             : status === 'delisted'
-              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-sans">Hủy NY</span>'
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-sans">Hủy niêm yết</span>'
               : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-sans">Active</span>';
 
         const rowBg = idx % 2 === 0 ? 'bg-[#090d16]' : 'bg-[#0c111d]';
@@ -1071,7 +1090,7 @@
         return `
           <tr onclick="selectProfile(${jsArg(item.code)}); switchTab('market');"
               class="${rowBg} hover:bg-slate-800/70 cursor-pointer transition">
-            <td class="py-2 px-3 border-r border-slate-800/80 whitespace-nowrap">
+            <td class="sticky left-0 z-10 ${rowBg} py-2 px-3 border-r border-slate-800/80 whitespace-nowrap">
               <div class="font-bold text-sm ${colorCls}">${esc(item.code)}</div>
               <div class="text-[10px] text-slate-400 font-sans truncate max-w-[120px]">${esc(item.full_name || item.name || matchedProfile?.name)}</div>
             </td>
@@ -1259,7 +1278,7 @@
       const btn = document.getElementById('tradeBtn');
 
       const capAmount = totalEquity * MAX_WALLET_RATIO;
-      estCap.textContent = `${fmt(capAmount)} credit`;
+      estCap.textContent = loggedIn ? `${fmt(capAmount)} credit` : 'Cần đăng nhập';
 
       let warningMsg = '';
       const isSelf = loggedIn && (wallet.owner_code === p.code || p.owner_user_id === session.user.id);
@@ -1292,6 +1311,11 @@
         btn.textContent = isBusy ? 'Đang xử lý...' : 'Xác nhận rút phân bổ';
         btn.className = 'w-full py-2.5 rounded-xl font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-40';
       }
+
+      const S = Number(p.supply), spot = spotPrice(S);
+      const avg = tradeMode === 'buy' ? buyCost(S, qty) / qty : (qty <= owned && qty <= S ? sellPayout(S, qty) / qty : 0);
+      const slip = (avg / spot - 1) * 100;
+      document.getElementById('estAvg').textContent = avg ? `${fmt(avg)} (${slip > 0 ? '+' : ''}${slip.toFixed(1)}% so với giá hiện tại)` : '—';
 
       if (warningMsg) {
         warn.textContent = warningMsg;
@@ -1591,6 +1615,13 @@
       document.getElementById('shareCardBox').scrollIntoView({ behavior: 'smooth' });
     }
 
+    function openListing() {
+      switchTab('market');
+      const box = document.getElementById('listingBox');
+      box.open = true;
+      box.scrollIntoView({ behavior: 'smooth' });
+    }
+
     function editMyProfile() {
       closeProfile();
       switchTab('market');
@@ -1657,6 +1688,11 @@
     }
 
     // LISTING REGISTRATION
+    function setStep(n) {
+      document.querySelectorAll('#listingSteps .step').forEach((el, i) =>
+        ['!border-emerald-400', '!text-emerald-300', 'font-semibold'].forEach(c => el.classList.toggle(c, i === n - 1)));
+    }
+
     async function loadMyListingRequest() {
       const badge = document.getElementById('listingStatusBadge');
       const formWrap = document.getElementById('listingFormWrapper');
@@ -1664,6 +1700,7 @@
       if (!badge || !formWrap || !summaryEl) return;
 
       if (!session?.user) {
+        setStep(1);
         badge.classList.add('hidden');
         formWrap.classList.remove('hidden');
         summaryEl.classList.add('hidden');
@@ -1679,6 +1716,7 @@
         .maybeSingle();
 
       if (error || !data) {
+        setStep(1);
         badge.classList.add('hidden');
         formWrap.classList.remove('hidden');
         summaryEl.classList.add('hidden');
@@ -1691,6 +1729,7 @@
         rejected: { text: 'Cần bổ sung', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
       };
       const st = statusMap[data.status] || statusMap.pending;
+      setStep(data.status === 'approved' ? 3 : data.status === 'rejected' ? 1 : 2);
 
       badge.textContent = st.text;
       badge.className = `text-xs px-3 py-1 rounded-full border ${st.cls}`;
@@ -1726,6 +1765,11 @@
       const achievements = document.getElementById('regAchievements').value.trim();
       const optIn = document.getElementById('regOptIn').checked;
 
+      ['regFullName', 'regStudentId', 'regSchool', 'regMajor', 'regAchievements'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.toggle('!border-rose-500', !el.value.trim());
+        el.oninput = () => el.classList.remove('!border-rose-500');
+      });
       if (!full_name || !student_id || !school || !major || !achievements) {
         showToast('Vui lòng điền đầy đủ Họ và Tên, MSSV, Trường, Ngành và Thành tích.', 'err');
         return;
@@ -2041,6 +2085,10 @@
     }
 
     function updateSugPointsPreview() {
+      document.querySelectorAll('#sugTagsGroup details').forEach(d => {
+        const n = d.querySelectorAll('input:checked').length;
+        d.querySelector('.sug-n').textContent = n ? `(đã chọn ${n})` : '';
+      });
       const checked = Array.from(document.querySelectorAll('#sugTagsGroup input:checked'));
       const totalPts = checked.reduce((sum, el) => sum + Number(el.dataset.pts || 0), 0);
       const tier = getTierFromPoints(totalPts);
@@ -2279,12 +2327,12 @@
 
       const valuation = p
         ? `<div class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3 text-xs space-y-1">
-             <div class="font-bold text-emerald-400">Đã IPO · Mã ${esc(p.code)}</div>
+             <div class="font-bold text-emerald-400">Đã niêm yết · Mã ${esc(p.code)}</div>
              <div>Giá: <strong>${fmt(spotPrice(p.supply))}</strong> credit · Điểm BXH: <strong class="text-amber-300">${pointsOf(p).toLocaleString()}</strong> · Lưu hành: ${esc(p.supply)}</div>
              <div class="text-slate-400">${esc(tagOf(p))}</div>
              <button type="button" onclick="tradeFromProfile(${jsArg(p.code)})" class="mt-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950">Giao dịch mã này</button>
            </div>`
-        : '<div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-3">Chưa IPO — chưa được định giá.</div>';
+        : '<div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-3">Chưa niêm yết — chưa được định giá.</div>';
 
       const edit = userId && userId === session?.user?.id
         ? `<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>` : '';
@@ -2294,10 +2342,10 @@
 
     function listedBadge(userId) {
       const p = profiles.find(x => x.owner_user_id === userId);
-      return p ? ` <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Đã IPO · ${esc(p.code)}</span>` : '';
+      return p ? ` <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Đã niêm yết · ${esc(p.code)}</span>` : '';
     }
 
-    // Email đã IPO: báo ngay và khóa nút gửi
+    // Email đã niêm yết: báo ngay và khóa nút gửi
     let listedSeq = 0, listedTimer = null;
     async function checkListed() {
       const seq = ++listedSeq;
@@ -2309,7 +2357,7 @@
       const { data: code } = await sb.rpc('check_email_listed', { p_email: email });
       if (seq !== listedSeq || !code) return;
       info.innerHTML = `<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 px-3 py-2 text-xs">
-        Người này <strong>đã IPO</strong> với mã <strong>${esc(code)}</strong>, không cần đề xuất lại.
+        Người này <strong>đã niêm yết</strong> với mã <strong>${esc(code)}</strong>, không cần đề xuất lại.
         <button type="button" onclick="closeSuggestProfileModal(); selectProfile(${jsArg(code)})" class="underline font-semibold ml-1">Xem hồ sơ</button></div>`;
       btn.disabled = true;
     }
@@ -2362,6 +2410,7 @@
       $id('dirMajor').value = me.major || '';
       $id('dirAch').value = me.achievements || '';
       $id('dirVisible').checked = Boolean(me.is_visible);
+      $id('dirState').textContent = '';
     }
 
     async function saveMyDirectory() {
@@ -2379,9 +2428,11 @@
       if (error) { showToast('Lỗi lưu hồ sơ: ' + error.message, 'err'); return; }
       await sb.auth.updateUser({ data: { full_name: name } });
       showToast('Đã lưu hồ sơ.', 'ok');
+      $id('dirState').textContent = 'Đã lưu';
       await refreshAll();
     }
 
+    $id('myDirectory').addEventListener('input', () => { $id('dirState').textContent = 'Chưa lưu'; });
     subscribeCommunityChat();
     loadCommunityMessages();
     refreshAll();
