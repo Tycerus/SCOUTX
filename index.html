@@ -78,7 +78,7 @@
 
       <!-- Auth & Wallet -->
       <div class="flex flex-wrap items-center gap-3">
-             <div id="walletBox" class="hidden items-start gap-2.5">
+          <div id="walletBox" class="hidden items-start gap-2.5 ml-auto">
           <!-- Cụm 2 khung ví + dòng note canh giữa ngay bên dưới -->
           <div class="flex flex-col items-center gap-1">
             <div class="flex items-center gap-3.5 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-emerald-950/50 border border-emerald-500/30 rounded-xl px-4 py-2 shadow-[0_0_24px_rgba(16,185,129,0.12)] backdrop-blur-md">
@@ -1334,13 +1334,11 @@
             <div class="text-slate-400">Tổng tài sản mô phỏng</div>
             <div class="font-bold text-emerald-400 text-base mt-0.5">${fmt(totalEquity)}</div>
           </div>
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5">
-            <div class="text-slate-400">Lời / Lỗ · Đang giữ</div>
-            <div class="font-bold ${pnlClass} text-base mt-0.5 tabular-nums">${sign}${fmt(pnl)} <span class="text-xs font-semibold text-amber-300">credit</span></div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${activeCodes} mã đang giữ · <span class="${pnlClass} font-medium">${sign}${pnlPct.toFixed(1)}%</span></div>
-          </div>
-        </div>`;
-    }
+     <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5">
+  <div class="text-slate-400">Lời / Lỗ · Đang giữ</div>
+  <div class="font-bold ${pnlClass} text-base mt-0.5 tabular-nums">${sign}${fmt(pnl)} <span class="text-xs font-semibold text-slate-300">credit</span></div>
+  <div class="text-[11px] text-slate-400 mt-0.5">${activeCodes} mã đang giữ · <span class="${pnlClass} font-semibold">${sign}${pnlPct.toFixed(1)}%</span></div>
+</div>
 
     function renderProfileList() {
       const list = document.getElementById('profileList');
