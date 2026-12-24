@@ -728,6 +728,9 @@
             <span class="font-bold text-white w-14 text-sm">${p.code}</span>
             <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
               <div class="bar-seg h-full rounded-full" style="width:${barW}%; background:${p.color || '#10b981'}"></div>
+                      ${p.status === 'delisted'
+          ? `<button type="button" onclick="event.stopPropagation(); requestRelistProfile('${p.id}')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>`
+          : ''}
             </div>
             <span class="text-xs sm:text-sm font-semibold text-emerald-300 tabular-nums whitespace-nowrap">${pts.toLocaleString()} điểm</span>
           </div>`;
@@ -1652,7 +1655,16 @@
   if (error) { showToast('Lỗi đề xuất: ' + error.message, 'err'); return; }
   showToast('Đã gửi đề xuất niêm yết.', 'ok');
 }
-    refreshAll();
+    async function requestRelistProfile(profileId) {
+  if (!session?.user) { openAuthModal(); return; }
+  const { error } = await sb.rpc('request_relist', { p_profile_id: profileId });
+  if (error) {
+    showToast(error.message || 'Chưa đủ điều kiện niêm yết lại.', 'err');
+    return;
+  }
+  showToast('Đã niêm yết lại thành công!', 'ok');
+  await refreshAll();
+}  refreshAll();
   </script>
 </body>
 </html>
