@@ -134,6 +134,18 @@
             </div>
           </div>
                    <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12]">
+                               <div class="flex items-center gap-2 mb-3">
+            <div class="relative flex-1 max-w-xs">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+              <input id="priceBoardSearch" type="text" placeholder="Tìm mã CK hoặc tên (VD: DTT, Tùng)..."
+                oninput="renderPriceBoard()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400 transition" />
+              <button type="button" id="clearSearchBtn"
+                onclick="document.getElementById('priceBoardSearch').value=''; renderPriceBoard();"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm leading-none">&times;</button>
+            </div>
+            <span id="priceBoardCount" class="text-[11px] text-slate-400"></span>
+          </div>
             <table class="w-full min-w-[760px] text-xs border-collapse font-mono tabular-nums">
               <thead>
                 <tr class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
@@ -500,6 +512,7 @@
 
   <!-- SUGGEST PROFILE MODAL -->
   <!-- SUGGEST PROFILE MODAL -->
+    <!-- SUGGEST PROFILE MODAL -->
   <div id="suggestModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
       <div class="flex items-center justify-between">
@@ -507,11 +520,6 @@
         <button onclick="closeSuggestProfileModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <div class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">Mã niêm yết tự đặt (3–4 chữ cái)</label>
-          <input id="sugCode" type="text" maxlength="4" placeholder="VD: NVA hoặc NVAN"
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white uppercase outline-none focus:border-amber-400" />
-        </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">Email người được đề xuất</label>
           <input id="sugEmail" type="email" placeholder="banb@st.ueh.edu.vn"
@@ -523,9 +531,28 @@
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
         </div>
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Lý do / thành tích nổi bật</label>
-          <textarea id="sugNote" rows="3" placeholder="Thành tích, cuộc thi, dự án hoặc lý do đề xuất..."
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400"></textarea>
+          <label class="block text-xs text-slate-300 mb-1.5">Danh hiệu / Thành tích nổi bật (chọn nhiều mục)</label>
+          <div id="sugTagsGroup" class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 cursor-pointer hover:border-amber-400/60">
+              <input type="checkbox" value="Top Startup / Cuộc thi" class="accent-amber-400" /> Top Startup / Cuộc thi
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 cursor-pointer hover:border-amber-400/60">
+              <input type="checkbox" value="Học bổng / GPA cao" class="accent-amber-400" /> Học bổng / GPA cao
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 cursor-pointer hover:border-amber-400/60">
+              <input type="checkbox" value="Nghiên cứu khoa học" class="accent-amber-400" /> Nghiên cứu khoa học
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 cursor-pointer hover:border-amber-400/60">
+              <input type="checkbox" value="Chủ nhiệm / Lead CLB" class="accent-amber-400" /> Chủ nhiệm / Lead CLB
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 cursor-pointer hover:border-amber-400/60">
+              <input type="checkbox" value="Founder / Dự án" class="accent-amber-400" /> Founder / Dự án
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 py-2 cursor-pointer hover:border-amber-400/60">
+              <input type="checkbox" value="Thực tập / Kinh nghiệm" class="accent-amber-400" /> Thực tập / Kinh nghiệm
+            </label>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1.5">Mã niêm yết (3–4 chữ cái) sẽ do chính người được mời tự đặt khi xác nhận.</div>
         </div>
       </div>
       <button onclick="handleSuggestSubmit()" class="w-full py-2.5 rounded-xl font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
@@ -533,7 +560,6 @@
       </button>
     </div>
   </div>
-
 
   <!-- AUTH MODAL -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -798,16 +824,40 @@
       }).join('');
     }
 
-      function renderPriceBoard() {
+    function renderPriceBoard() {
       const tbody = document.getElementById('priceBoardGrid');
       if (!tbody) return;
 
-      if (!priceBoard.length) {
-        tbody.innerHTML = '<tr><td colspan="11" class="py-6 text-center text-slate-400 font-sans">Chưa có dữ liệu bảng điện.</td></tr>';
+      const searchInput = document.getElementById('priceBoardSearch');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const countEl = document.getElementById('priceBoardCount');
+      const q = (searchInput?.value || '').trim().toLowerCase();
+
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+      const filteredBoard = q
+        ? priceBoard.filter(item => {
+            const matchedProfile = (typeof profiles !== 'undefined' && Array.isArray(profiles))
+              ? profiles.find(p => p.code === item.code)
+              : null;
+            const code = (item.code || '').toLowerCase();
+            const name = (item.full_name || item.name || matchedProfile?.name || '').toLowerCase();
+            return code.includes(q) || name.includes(q);
+          })
+        : priceBoard;
+
+      if (countEl) {
+        countEl.textContent = q
+          ? `Tìm thấy ${filteredBoard.length}/${priceBoard.length} mã`
+          : `${priceBoard.length} mã`;
+      }
+
+      if (!filteredBoard.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400 font-sans">${q ? `Không tìm thấy mã nào khớp "${searchInput.value.trim()}".` : 'Chưa có dữ liệu bảng điện.'}</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = priceBoard.map((item, idx) => {
+      tbody.innerHTML = filteredBoard.map((item, idx) => {
         const pct = Number(item.diff_pct || 0);
         const diff = Number(item.diff || 0);
         const price = Number(item.price || 0);
@@ -1739,36 +1789,31 @@
     function closeSuggestProfileModal() {
       document.getElementById('suggestModal').classList.add('hidden');
     }
-        async function handleSuggestSubmit() {
-      const code = (document.getElementById('sugCode')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          async function handleSuggestSubmit() {
       const targetEmail = (document.getElementById('sugEmail')?.value || '').trim().toLowerCase();
       const fullName = (document.getElementById('sugFullName')?.value || '').trim();
-      const note = (document.getElementById('sugNote')?.value || '').trim();
+      const selectedTags = Array.from(document.querySelectorAll('#sugTagsGroup input:checked')).map(el => el.value);
 
-      if (code.length < 3 || code.length > 4) {
-        showToast('Mã niêm yết phải gồm 3 đến 4 chữ cái hoặc số.', 'err');
-        return;
-      }
       if (!targetEmail || !fullName) {
         showToast('Vui lòng nhập đầy đủ email và họ tên người được đề xuất.', 'err');
         return;
       }
-
-      // Kiểm tra trùng mã ngay trên danh sách hiện có
-      const isDuplicate = profiles.some(p => (p.code || '').toUpperCase() === code);
-      if (isDuplicate) {
-        showToast(`Mã ${code} đã tồn tại trên sàn! Vui lòng chọn mã khác (3–4 chữ cái).`, 'err');
+      if (!selectedTags.length) {
+        showToast('Vui lòng chọn ít nhất 1 danh hiệu / thành tích nổi bật.', 'err');
         return;
       }
+
       // Kiểm tra email này đã có mã niêm yết trên sàn chưa
       const { data: existingCode } = await sb.rpc('check_email_listed', { p_email: targetEmail });
       if (existingCode) {
         showToast(`Email này đã được niêm yết trên sàn với mã ${existingCode}!`, 'err');
         return;
       }
+
+      const note = selectedTags.join(' · ');
       const { error } = await sb.from('profile_suggestions').insert({
         suggested_by: session.user.id,
-        suggested_code: code,
+        suggested_code: '',
         target_email: targetEmail,
         full_name: fullName,
         note,
@@ -1780,14 +1825,93 @@
         return;
       }
 
-      showToast(`Đã gửi lời mời niêm yết mã ${code} tới ${targetEmail}!`, 'ok');
-      document.getElementById('sugCode').value = '';
+      const inviteText = `Mình vừa đề xuất niêm yết hồ sơ của bạn trên ScoutX (${note}). Đăng nhập bằng email ${targetEmail}, tự chọn mã 3–4 chữ cái rồi bấm "Đồng ý lên sàn" nhé!`;
+      navigator.clipboard?.writeText(inviteText).catch(() => {});
+      showToast(`Đã gửi lời mời tới ${targetEmail} và tự copy tin nhắn gửi Zalo/Messenger!`, 'ok');
+
       document.getElementById('sugEmail').value = '';
       document.getElementById('sugFullName').value = '';
-      document.getElementById('sugNote').value = '';
+      document.querySelectorAll('#sugTagsGroup input:checked').forEach(el => el.checked = false);
       closeSuggestProfileModal();
     }
 
+    async function loadInvitesAndNotifications() {
+      const invBox = document.getElementById('pendingInvitesBox');
+      const notifBox = document.getElementById('notifListBox');
+      if (!session?.user || !invBox || !notifBox) return;
+
+      const myEmail = (session.user.email || '').toLowerCase();
+
+      // 1) Lời mời đang chờ B phản hồi + ô cho B tự đặt mã
+      const { data: invites } = await sb
+        .from('profile_suggestions')
+        .select('*')
+        .eq('target_email', myEmail)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (invites && invites.length) {
+        invBox.innerHTML = invites.map(inv => `
+          <div class="glass rounded-xl p-3.5 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="space-y-0.5">
+              <div class="font-bold text-amber-300">📩 Lời mời niêm yết hồ sơ: ${inv.full_name}</div>
+              <div class="text-slate-300">${inv.note || 'Bạn được cộng đồng đề xuất đưa hồ sơ lên ScoutX.'}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="customCode_${inv.id}" type="text" maxlength="4" placeholder="Mã 3-4 chữ"
+                class="w-28 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white uppercase outline-none focus:border-emerald-400" />
+              <button onclick="respondInvite(${inv.id}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
+              <button onclick="respondInvite(${inv.id}, false)" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800">Từ chối</button>
+            </div>
+          </div>
+        `).join('');
+        invBox.classList.remove('hidden');
+      } else {
+        invBox.classList.add('hidden');
+      }
+
+      // 2) Thông báo kết quả gửi về cho A
+      const { data: notifs } = await sb
+        .from('notifications')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('is_read', false)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (notifs && notifs.length) {
+        notifBox.innerHTML = notifs.map(n => `
+          <div class="glass rounded-xl px-3.5 py-2.5 border border-cyan-500/30 flex items-center justify-between gap-2 text-xs">
+            <div><strong class="text-cyan-300">${n.title}:</strong> <span class="text-slate-200">${n.body}</span></div>
+            <button onclick="markNotifRead(${n.id})" class="text-[11px] text-slate-400 hover:text-white shrink-0">Đã xem</button>
+          </div>
+        `).join('');
+        notifBox.classList.remove('hidden');
+      } else {
+        notifBox.classList.add('hidden');
+      }
+    }
+
+    async function respondInvite(id, accept) {
+      let customCode = null;
+      if (accept) {
+        customCode = (document.getElementById(`customCode_${id}`)?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (customCode.length < 3 || customCode.length > 4) {
+          showToast('Vui lòng tự nhập mã niêm yết (3–4 chữ cái) trước khi đồng ý.', 'err');
+          return;
+        }
+      }
+      const { data, error } = await sb.rpc('respond_profile_suggestion', {
+        p_suggestion_id: id,
+        p_accept: accept,
+        p_custom_code: customCode
+      });
+      if (error) { showToast(error.message, 'err'); return; }
+      if (accept) showToast(`Chúc mừng! Hồ sơ của bạn đã lên sàn với mã ${data.code}.`, 'ok');
+      else showToast('Bạn đã từ chối lời mời niêm yết.', 'ok');
+      await refreshAll();
+      await loadInvitesAndNotifications();
+    }
 
     async function loadInvitesAndNotifications() {
       const invBox = document.getElementById('pendingInvitesBox');
