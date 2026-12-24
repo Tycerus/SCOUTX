@@ -69,7 +69,8 @@
 
     <!-- Status Bar -->
     <div id="globalToast" class="hidden text-xs rounded-xl px-4 py-2.5 border"></div>
-
+    <div id="pendingInvitesBox" class="hidden space-y-2"></div>
+    <div id="notifListBox" class="hidden space-y-1.5"></div>
     <!-- Vertical Leaderboard -->
     <section class="glass rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -510,10 +511,11 @@
           <input id="sugCode" type="text" maxlength="10" placeholder="NVA"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white uppercase outline-none focus:border-amber-400" />
         </div>
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">Họ và tên người được đề xuất</label>
-          <input id="sugFullName" type="text" placeholder="Nguyễn Văn A"
+              <div>
+          <label class="block text-xs text-slate-300 mb-1">Email sinh viên của người được đề xuất</label>
+          <input id="sugEmail" type="email" placeholder="banb@st.ueh.edu.vn"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
+          <div class="text-[10px] text-slate-400 mt-1">Hệ thống sẽ tự tạo mã CK từ chữ cái đầu của tên khi họ đồng ý.</div>
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">Lý do / thành tích nổi bật</label>
@@ -752,6 +754,7 @@
       populateCardSelect();
       renderShareCard();
       loadMyListingRequest();
+      loadInvitesAndNotifications();
     }
 
     function renderVerticalRank(totalRes) {
@@ -1731,20 +1734,96 @@
       document.getElementById('suggestModal').classList.add('hidden');
     }
     async function handleSuggestSubmit() {
-      const code = document.getElementById('sugCode').value;
-      const fullName = document.getElementById('sugFullName').value;
-      const note = document.getElementById('sugNote').value;
-      if (!code.trim() || !fullName.trim()) {
-        showToast('Vui lòng nhập mã đề xuất và họ tên.', 'err');
+      const targetEmail = document.getElementById('sugEmail').value.trim().toLowerCase();
+      const fullName = document.getElementById('sugFullName').value.trim();
+      const note = document.getElementById('sugNote').value.trim();
+      if (!targetEmail || !fullName) {
+        showToast('Vui lòng nhập email và họ tên người được đề xuất.', 'err');
         return;
       }
-      await submitProfileSuggestion(code, fullName, note);
-      document.getElementById('sugCode').value = '';
+      const { error } = await sb.from('profile_suggestions').insert({
+        suggested_by: session.user.id,
+        target_email: targetEmail,
+        full_name: fullName,
+        note,
+        status: 'pending'
+      });
+      if (error) { showToast('Lỗi gửi đề xuất: ' + error.message, 'err'); return; }
+      showToast('Đã gửi lời mời niêm yết! Chờ họ xác nhận.', 'ok');
+      document.getElementById('sugEmail').value = '';
       document.getElementById('sugFullName').value = '';
       document.getElementById('sugNote').value = '';
       closeSuggestProfileModal();
     }
 
+    async function loadInvitesAndNotifications() {
+      const invBox = document.getElementById('pendingInvitesBox');
+      const notifBox = document.getElementById('notifListBox');
+      if (!session?.user || !invBox || !notifBox) return;
+
+      const myEmail = (session.user.email || '').toLowerCase();
+
+      // 1) Lời mời đang chờ B phản hồi
+      const { data: invites } = await sb
+        .from('profile_suggestions')
+        .select('*')
+        .eq('target_email', myEmail)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (invites && invites.length) {
+        invBox.innerHTML = invites.map(inv => `
+          <div class="glass rounded-xl p-3.5 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <div class="font-bold text-amber-300">📩 Lời mời niêm yết hồ sơ: ${inv.full_name}</div>
+              <div class="text-slate-300 mt-0.5">${inv.note || 'Bạn được cộng đồng đề xuất đưa hồ sơ lên ScoutX.'}</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="respondInvite(${inv.id}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
+              <button onclick="respondInvite(${inv.id}, false)" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800">Từ chối</button>
+            </div>
+          </div>
+        `).join('');
+        invBox.classList.remove('hidden');
+      } else {
+        invBox.classList.add('hidden');
+      }
+
+      // 2) Thông báo kết quả gửi về cho A
+      const { data: notifs } = await sb
+        .from('notifications')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('is_read', false)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (notifs && notifs.length) {
+        notifBox.innerHTML = notifs.map(n => `
+          <div class="glass rounded-xl px-3.5 py-2.5 border border-cyan-500/30 flex items-center justify-between gap-2 text-xs">
+            <div><strong class="text-cyan-300">${n.title}:</strong> <span class="text-slate-200">${n.body}</span></div>
+            <button onclick="markNotifRead(${n.id})" class="text-[11px] text-slate-400 hover:text-white shrink-0">Đã xem</button>
+          </div>
+        `).join('');
+        notifBox.classList.remove('hidden');
+      } else {
+        notifBox.classList.add('hidden');
+      }
+    }
+
+    async function respondInvite(id, accept) {
+      const { data, error } = await sb.rpc('respond_profile_suggestion', { p_suggestion_id: id, p_accept: accept });
+      if (error) { showToast(error.message, 'err'); return; }
+      if (accept) showToast(`Chúc mừng! Hồ sơ của bạn đã lên sàn với mã ${data.code}.`, 'ok');
+      else showToast('Bạn đã từ chối lời mời niêm yết.', 'ok');
+      await refreshAll();
+      await loadInvitesAndNotifications();
+    }
+
+    async function markNotifRead(id) {
+      await sb.from('notifications').update({ is_read: true }).eq('id', id);
+      await loadInvitesAndNotifications();
+    }
     async function submitProfileSuggestion(code, fullName, note) {
       if (!session?.user) { openAuthModal(); return; }
       const { error } = await sb.from('profile_suggestions').insert({
