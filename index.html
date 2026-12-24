@@ -845,13 +845,14 @@
         : 'Chưa đăng nhập (chế độ xem)';
 
       const totalEquity = getTotalEquity();
-      const totalRes = profiles.reduce((s, p) => s + Number(p.reserve || 0), 0);
-
+    const w = Number(p.reserve || 0) + Number(p.base_points || 0);
+const pts = totalWeight > 0 ? Math.round((w / totalWeight) * 1000000) : 0;
+      const totalWeight = profiles.reduce((s, p) => s + Number(p.reserve || 0) + Number(p.base_points || 0), 0);
       document.getElementById('walletGold').textContent = fmt(wallet.gold);
       document.getElementById('totalEquity').textContent = fmt(totalEquity);
       document.getElementById('totalReserve').textContent = fmt(totalRes);
 
-      renderVerticalRank(totalRes);
+    renderVerticalRank(totalWeight);
       renderOverview(loggedIn, totalEquity);
       renderPriceBoard();
       renderProfileList(totalRes);
