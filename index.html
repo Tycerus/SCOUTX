@@ -146,7 +146,7 @@
                 onclick="document.getElementById('priceBoardSearch').value=''; renderPriceBoard();"
                 class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm leading-none">&times;</button>
             </div>
-            <div class="flex gap-1"><button type="button" data-bf="all" onclick="setBoardFilter('all')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px] bg-emerald-500 text-slate-950">Tất cả</button><button type="button" data-bf="up" onclick="setBoardFilter('up')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Tăng</button><button type="button" data-bf="watchlist" onclick="setBoardFilter('watchlist')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Watchlist</button></div>
+            <div class="flex gap-1"><button type="button" data-bf="all" onclick="setBoardFilter('all')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px] bg-emerald-500 text-slate-950">Tất cả</button><button type="button" data-bf="up" onclick="setBoardFilter('up')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Trên giá sàn</button><button type="button" data-bf="watchlist" onclick="setBoardFilter('watchlist')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Watchlist</button></div>
             <span id="priceBoardCount" class="text-[11px] text-slate-400"></span>
           </div>
           <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12]">
@@ -154,12 +154,12 @@
               <thead>
                 <tr class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
                   <th rowspan="2" class="sticky left-0 z-10 bg-slate-900 py-2 px-3 text-left font-semibold border-r border-slate-800">Mã</th>
-                  <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800 text-amber-300">TC (21h)</th>
-                  <th colspan="3" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">Khớp lệnh hiện tại</th>
+                  <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800 text-amber-300">Giá sàn</th>
+                  <th colspan="3" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">So với giá sàn</th>
                   <th colspan="2" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">Lệnh 24h</th>
                   <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800">Tổng GD</th>
                   <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800">Lưu hành</th>
-                  <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800">Vốn hóa</th>
+                  <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800">Điểm BXH</th>
                   <th rowspan="2" class="py-2 px-2.5 text-center font-semibold">Trạng thái</th>
                 </tr>
                 <tr class="bg-slate-900/70 text-[10px] text-slate-400 border-b border-slate-800">
@@ -174,6 +174,12 @@
             </table>
           </div>
         </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5 space-y-2">
+        <div class="flex items-center justify-between"><h3 class="font-bold text-base">Tin mới</h3>
+          <button type="button" onclick="switchTab('community'); setPane('News')" class="text-xs underline text-emerald-300">Xem tất cả</button></div>
+        <div id="newsLatest" class="space-y-2 text-sm"></div>
       </div>
 
       <!-- Personal Info Summary -->
@@ -337,6 +343,10 @@
               <span id="estTotal" class="font-bold text-white">0.00</span>
             </div>
             <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Giá sàn (theo uy tín):</span>
+              <span id="estFloor" class="font-semibold text-slate-200">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
               <span class="text-slate-400">Giá TB mỗi đơn vị:</span>
               <span id="estAvg" class="font-semibold text-amber-300 text-right">—</span>
             </div>
@@ -425,6 +435,32 @@
 
     <!-- TAB 5: COMMUNITY CHAT -->
     <section id="tab-community" class="tab-panel hidden space-y-4">
+      <div class="flex gap-2">
+        <button type="button" data-pane="News" onclick="setPane('News')" class="px-4 py-1.5 rounded-full border border-slate-700 text-sm bg-emerald-500 text-slate-950">Bảng tin</button>
+        <button type="button" data-pane="Chat" onclick="setPane('Chat')" class="px-4 py-1.5 rounded-full border border-slate-700 text-sm">Chat</button>
+      </div>
+      <div id="paneNews" class="space-y-3">
+        <div id="newsGuest" class="glass rounded-2xl p-4 text-sm">Đăng nhập để đăng bài và chia sẻ link. <button type="button" onclick="openAuthModal()" class="underline text-emerald-300">Đăng nhập</button></div>
+        <details id="newsComposer" class="hidden glass rounded-2xl p-4 text-sm">
+          <summary class="cursor-pointer font-bold">Dán link hoặc viết điều bạn muốn chia sẻ</summary>
+          <div class="space-y-2 mt-3">
+            <input id="npLink" type="url" maxlength="500" placeholder="Link (không bắt buộc)" aria-label="Link" onchange="fetchPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+            <div id="npStatus" role="status" class="text-xs text-slate-400"></div>
+            <img id="npPreview" alt="Ảnh xem trước" referrerpolicy="no-referrer" class="hidden w-full max-h-48 object-cover rounded-xl" />
+            <input id="npImage" type="url" maxlength="1000" placeholder="Link ảnh https (chỉ cần khi không tự lấy được)" aria-label="Link ảnh" oninput="showPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+            <input id="npTitle" maxlength="120" placeholder="Tiêu đề" aria-label="Tiêu đề" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+            <textarea id="npBody" rows="3" maxlength="2000" placeholder="Nội dung / mô tả ngắn" aria-label="Nội dung" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="npCat" aria-label="Chủ đề" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"><option>Cuộc thi</option><option>Học bổng</option><option>NCKH</option><option>CLB</option><option>Khác</option></select>
+              <select id="npTag" aria-label="Gắn mã hồ sơ" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></select>
+            </div>
+            <button type="button" id="npBtn" onclick="submitPost()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 text-slate-950 disabled:opacity-40">Đăng bài</button>
+          </div>
+        </details>
+        <div id="newsFilters" class="flex flex-wrap gap-2"></div>
+        <div id="newsList" class="space-y-3"></div>
+      </div>
+      <div id="paneChat" class="hidden">
       <div class="glass rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -446,6 +482,7 @@
           </button>
         </form>
       </div>
+      </div>
     </section>
 
     <!-- TAB 7: RULES, OPT-IN & LEGAL -->
@@ -465,13 +502,13 @@
       <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-emerald-400">💰 Credit mô phỏng (Giá giao dịch)</div>
         <p class="text-slate-300 leading-relaxed">
-          Khởi điểm <strong class="text-white">10.00 credit</strong> cho mọi mã mới. Giá biến động theo mô hình Bonding Curve (<span class="font-mono text-white">P = 10 + 0.1 × S</span>) dựa trên số lượng đơn vị đang lưu hành.
+          Mỗi mã có <strong>giá sàn = 10 + min(điểm nền đã duyệt / 50, 40)</strong>, tức từ 10 đến 50 credit. Giá mua hiện tại = giá sàn + 0.1 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
         </p>
       </div>
       <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-amber-300">🏆 Quỹ điểm BXH cố định (1.000.000 điểm)</div>
         <p class="text-slate-300 leading-relaxed">
-          Toàn bộ hồ sơ trên sàn (cả cũ lẫn mới) <strong class="text-white">chia nhau đúng 1.000.000 điểm</strong> theo tỷ trọng (<span class="font-mono text-white">reserve + base_points</span>). Một người tăng thì tỷ trọng những người khác tự chia lại.
+          Toàn bộ hồ sơ trên sàn (cả cũ lẫn mới) <strong class="text-white">chia nhau đúng 1.000.000 điểm</strong> theo tỷ trọng (<span class="font-mono text-white">reserve + điểm nền đã duyệt</span>). Một người tăng thì tỷ trọng những người khác tự chia lại.
         </p>
       </div>
     </div>
@@ -560,6 +597,16 @@
     </div>
   </div>
 
+  <div class="glass rounded-2xl p-5 space-y-2">
+    <h3 class="font-bold text-base text-white">Hướng dẫn nhanh</h3>
+    <ol class="list-decimal pl-5 space-y-1">
+      <li>Đăng nhập bằng email sinh viên, xem giá sàn và giá hiện tại ở Hồ sơ niêm yết.</li>
+      <li>Trước khi xác nhận, xem tổng credit, giá trung bình và mức trượt giá.</li>
+      <li>Điểm nền tự khai chỉ là tạm tính. Giá sàn và điểm BXH chỉ tính phần <strong>đã được kiểm duyệt</strong> (tối đa 2.000 điểm).</li>
+      <li>Giá sàn có thể thay đổi khi điểm được duyệt lại. Đây là giá mô phỏng, không phải cam kết giá trị hay bảo đảm hoàn credit.</li>
+      <li>Ở Bảng tin, người đăng chịu trách nhiệm về nội dung và link của mình. Không đăng thông tin cá nhân của người khác khi chưa được đồng ý. Bài bị 3 người báo cáo sẽ tạm ẩn.</li>
+    </ol>
+  </div>
   <!-- 4. Pháp lý & Bảo mật -->
   <div class="glass rounded-2xl p-5 border border-slate-800 space-y-2.5">
     <h3 class="text-base font-bold text-white">4. Pháp lý & Cam kết Cộng đồng</h3>
@@ -692,7 +739,7 @@
               </div></div></details>
           </div>
           <div id="sugPointsPreview" class="mt-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs flex items-center justify-between">
-            <span class="text-slate-400">Định giá điểm nền tạm tính:</span>
+            <span class="text-slate-400">Điểm nền tạm tính (chờ duyệt):</span>
             <span class="font-bold text-amber-300">0 điểm · Tier C</span>
           </div>
         </div>
@@ -808,9 +855,11 @@
     let authMode = 'login';
     let isBusy = false;
 
-    function spotPrice(S) { return P0 + K * Number(S); }
-    function buyCost(S, n) { return n * P0 + K * n * S + K * (n * (n - 1)) / 2; }
-    function sellPayout(S, m) { return m * P0 + K * m * S - K * (m * (m + 1)) / 2; }
+    // Cùng công thức với SQL: giá sàn = 10 + min(điểm đã duyệt / 50, 40)
+    function floorOf(p) { return Math.round((P0 + Math.min(Math.max(Number(p?.verified_base_points || 0), 0) / 50, 40)) * 100) / 100; }
+    function spotPrice(p) { return floorOf(p) + K * Number(p.supply); }
+    function buyCost(p, n) { return n * floorOf(p) + K * n * Number(p.supply) + K * (n * (n - 1)) / 2; }
+    function sellPayout(p, m) { return m * floorOf(p) + K * m * Number(p.supply) - K * (m * (m + 1)) / 2; }
     function fmt(n) { return Number(n || 0).toFixed(2); }
 
     function maskEmail(email) {
@@ -839,8 +888,8 @@
     function tagOf(p) { return hiddenAch.has(p.owner_user_id) ? '' : (p.tag || ''); }
     function publicLabel(v) { return String(v || '').includes('@') ? maskEmail(v) : String(v || ''); }
 
-    // Điểm BXH = tỷ trọng (reserve + base_points) trên quỹ 1.000.000 điểm
-    function weightOf(p) { return Number(p?.reserve || 0) + Number(p?.base_points || 0); }
+    // Điểm BXH = tỷ trọng (reserve + verified_base_points) trên quỹ 1.000.000 điểm
+    function weightOf(p) { return Number(p?.reserve || 0) + Number(p?.verified_base_points || 0); }
     function pointsOf(p) {
       const total = profiles.reduce((s, x) => s + weightOf(x), 0);
       return total > 0 ? Math.round((weightOf(p) / total) * TOTAL_PIE) : 0;
@@ -848,7 +897,7 @@
 
     function getHoldingValue(p, qty) {
       if (!p || !qty || qty <= 0) return 0;
-      return sellPayout(Number(p.supply), Math.min(qty, Number(p.supply)));
+      return sellPayout(p, Math.min(qty, Number(p.supply)));
     }
 
     function getTotalEquity() {
@@ -934,6 +983,7 @@
       renderAll();
       loadMyListingRequest();
       loadInvitesAndNotifications();
+      loadNews();
     }
 
     function renderAll() {
@@ -1054,11 +1104,7 @@
         let badgeBg = '';
         let sign = '';
 
-        if (pct >= 5) {
-          colorCls = 'text-purple-300';
-          badgeBg = 'bg-purple-500/15';
-          sign = '+';
-        } else if (pct > 0) {
+        if (pct > 0) {
           colorCls = 'text-emerald-400';
           badgeBg = 'bg-emerald-500/10';
           sign = '+';
@@ -1102,7 +1148,7 @@
             <td class="py-2 px-2 text-right text-rose-300 border-r border-slate-800/80">${sells24h}</td>
             <td class="py-2 px-2 text-right text-slate-200 border-r border-slate-800/80">${fmt(totalVol)}</td>
             <td class="py-2 px-2 text-right text-slate-300 border-r border-slate-800/80">${supply}</td>
-            <td class="py-2 px-2 text-right text-white font-semibold border-r border-slate-800/80">${fmt(mcap)}</td>
+            <td class="py-2 px-2 text-right text-white font-semibold border-r border-slate-800/80">${mcap.toLocaleString('vi-VN')}</td>
             <td class="py-2 px-2.5 text-center whitespace-nowrap">${statusBadge}</td>
           </tr>
         `;
@@ -1216,7 +1262,7 @@
 
       list.innerHTML = profiles.map((p, idx) => {
         const pts = pointsOf(p);
-        const price = spotPrice(p.supply);
+        const price = spotPrice(p);
         const owned = holdings[p.code] || 0;
         const isSel = p.code === selectedCode;
         const isSelf = wallet.owner_code === p.code || (session?.user && p.owner_user_id === session.user.id);
@@ -1241,7 +1287,7 @@
                     <button type="button" onclick="event.stopPropagation(); requestRelistProfile(${jsArg(p.id)})" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>` : ''}
                   </div>
                   <div class="text-xs text-slate-400 line-clamp-2">
-                    ${esc(tagOf(p))} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong>
+                    ${esc(tagOf(p))} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong> · Giá sàn: <strong class="text-slate-200">${fmt(floorOf(p))}</strong>
                     ${achPts > 0 ? ` · Thành tích: <strong class="text-purple-300">+${achPts}</strong>` : ''}
                   </div>
                 </div>
@@ -1265,7 +1311,7 @@
 
       document.getElementById('selCode').textContent = p.code;
       document.getElementById('selName').textContent = p.name;
-      document.getElementById('selPrice').textContent = fmt(spotPrice(p.supply));
+      document.getElementById('selPrice').textContent = fmt(spotPrice(p));
       document.getElementById('selSupply').textContent = p.supply;
       document.getElementById('selOwned').textContent = owned;
       document.getElementById('selPoints').textContent = pts.toLocaleString();
@@ -1285,9 +1331,9 @@
 
       if (tradeMode === 'buy') {
         estLabel.textContent = 'Tổng credit cần trả:';
-        const cost = buyCost(Number(p.supply), qty);
+        const cost = buyCost(p, qty);
         estTotal.textContent = fmt(cost);
-        const projected = getHoldingValue(p, owned) + cost;
+        const projected = owned * spotPrice(p) + cost;
         estRatio.textContent = `${totalEquity > 0 ? ((projected / totalEquity) * 100).toFixed(1) : 0}%`;
 
         if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để bắt đầu phân bổ credit.';
@@ -1300,7 +1346,7 @@
         btn.className = 'w-full py-2.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-40';
       } else {
         estLabel.textContent = 'Tổng credit nhận về:';
-        const payout = qty <= owned && qty <= Number(p.supply) ? sellPayout(Number(p.supply), qty) : 0;
+        const payout = qty <= owned && qty <= Number(p.supply) ? sellPayout(p, qty) : 0;
         estTotal.textContent = fmt(payout);
         const remaining = qty < owned ? getHoldingValue(p, owned - qty) : 0;
         estRatio.textContent = `${totalEquity > 0 ? ((remaining / totalEquity) * 100).toFixed(1) : 0}%`;
@@ -1312,9 +1358,10 @@
         btn.className = 'w-full py-2.5 rounded-xl font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-40';
       }
 
-      const S = Number(p.supply), spot = spotPrice(S);
-      const avg = tradeMode === 'buy' ? buyCost(S, qty) / qty : (qty <= owned && qty <= S ? sellPayout(S, qty) / qty : 0);
+      const S = Number(p.supply), spot = spotPrice(p);
+      const avg = tradeMode === 'buy' ? buyCost(p, qty) / qty : (qty <= owned && qty <= S ? sellPayout(p, qty) / qty : 0);
       const slip = (avg / spot - 1) * 100;
+      document.getElementById('estFloor').textContent = `${fmt(floorOf(p))} credit`;
       document.getElementById('estAvg').textContent = avg ? `${fmt(avg)} (${slip > 0 ? '+' : ''}${slip.toFixed(1)}% so với giá hiện tại)` : '—';
 
       if (warningMsg) {
@@ -1567,7 +1614,7 @@
 
       ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 22px system-ui, sans-serif';
       ctx.fillText(pts.toLocaleString(), 64, 274);
-      ctx.fillStyle = '#34d399'; ctx.fillText(`${fmt(spotPrice(p.supply))} credit`, 250, 274);
+      ctx.fillStyle = '#34d399'; ctx.fillText(`${fmt(spotPrice(p))} credit`, 250, 274);
       ctx.fillStyle = '#ffffff'; ctx.fillText(`${p.supply} đơn vị`, 420, 274);
       ctx.fillStyle = 'rgba(226, 232, 240, 0.65)'; ctx.font = '12px system-ui, sans-serif';
       ctx.fillText('Xếp hạng cộng đồng mô phỏng — không quy đổi tiền mặt', 44, 322);
@@ -2094,7 +2141,7 @@
       const tier = getTierFromPoints(totalPts);
       const box = document.getElementById('sugPointsPreview');
       if (box) {
-        box.innerHTML = `<span class="text-slate-400">Định giá điểm nền tạm tính:</span><span class="font-bold text-amber-300">${totalPts.toLocaleString('en-US')} điểm · Tier ${tier}</span>`;
+        box.innerHTML = `<span class="text-slate-400">Điểm nền tạm tính (chờ duyệt):</span><span class="font-bold text-amber-300">${totalPts.toLocaleString('en-US')} điểm · Tier ${tier}</span>`;
       }
     }
 
@@ -2328,7 +2375,7 @@
       const valuation = p
         ? `<div class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3 text-xs space-y-1">
              <div class="font-bold text-emerald-400">Đã niêm yết · Mã ${esc(p.code)}</div>
-             <div>Giá: <strong>${fmt(spotPrice(p.supply))}</strong> credit · Điểm BXH: <strong class="text-amber-300">${pointsOf(p).toLocaleString()}</strong> · Lưu hành: ${esc(p.supply)}</div>
+             <div>Giá: <strong>${fmt(spotPrice(p))}</strong> credit · Điểm BXH: <strong class="text-amber-300">${pointsOf(p).toLocaleString()}</strong> · Lưu hành: ${esc(p.supply)}</div>
              <div class="text-slate-400">${esc(tagOf(p))}</div>
              <button type="button" onclick="tradeFromProfile(${jsArg(p.code)})" class="mt-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950">Giao dịch mã này</button>
            </div>`
@@ -2433,6 +2480,145 @@
     }
 
     $id('myDirectory').addEventListener('input', () => { $id('dirState').textContent = 'Chưa lưu'; });
+    // BẢNG TIN
+    let news = [], newsCat = 'Tất cả', newsAdmin = false, newsError = false, previewImage = '', previewJob = Promise.resolve();
+
+    function httpUrl(v) {
+      try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
+    }
+
+    function setPane(name) {
+      ['News', 'Chat'].forEach(n => $id('pane' + n).classList.toggle('hidden', n !== name));
+      document.querySelectorAll('[data-pane]').forEach(b => ['bg-emerald-500', 'text-slate-950'].forEach(c => b.classList.toggle(c, b.dataset.pane === name)));
+      const box = $id('chatMessages');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadNews() {
+      const [res, adm] = await Promise.all([
+        sb.from('news_posts').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50),
+        session?.user ? sb.rpc('is_news_admin') : { data: false }
+      ]);
+      newsError = Boolean(res.error);
+      news = res.data || [];
+      newsAdmin = adm.data === true;
+      $id('newsGuest').classList.toggle('hidden', Boolean(session?.user));
+      $id('newsComposer').classList.toggle('hidden', !session?.user);
+      const tag = $id('npTag').value;
+      $id('npTag').innerHTML = '<option value="">Không gắn mã</option>' + profiles.map(p => `<option value="${esc(p.code)}">${esc(p.code)}</option>`).join('');
+      $id('npTag').value = tag;
+      renderNews();
+    }
+
+    function newsCard(p) {
+      const url = httpUrl(p.link_url), img = httpUrl(p.image_url);
+      const act = (label, call) => `<button type="button" onclick="${call}" class="hover:text-white underline">${label}</button>`;
+      const id = jsArg(p.id);
+      const link = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" class="block rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
+          ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" class="w-full h-52 object-cover" />` : ''}
+          <div class="px-3 py-2 text-xs text-cyan-300">${esc(new URL(url).hostname)} ↗</div></a>` : '';
+      return `<article class="glass rounded-2xl p-4 space-y-2 ${p.pinned ? '!border-amber-500/50' : ''}">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          ${p.pinned ? '<span class="text-amber-300">Đã ghim</span>' : ''}${p.hidden ? '<span class="text-rose-300">Đang ẩn</span>' : ''}
+          <span class="text-white font-semibold">${esc(publicLabel(p.author_name))}</span>
+          ${p.author_code ? `<span class="text-emerald-300">${esc(p.author_code)}</span>` : ''}
+          <span>${new Date(p.created_at).toLocaleString('vi-VN')} · ${esc(p.category)}</span>
+        </div>
+        <h4 class="font-bold break-words">${esc(p.title)}</h4>
+        ${p.body ? `<p class="text-sm text-slate-300 whitespace-pre-line break-words line-clamp-3">${esc(p.body)}</p>` : ''}
+        ${p.body.length > 200 || p.body.split('\n').length > 3 ? `<button type="button" onclick="this.previousElementSibling.classList.toggle('line-clamp-3')" class="text-xs underline text-slate-400">Xem thêm / thu gọn</button>` : ''}
+        ${link}
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+          ${p.tag_code ? `<button type="button" onclick="selectProfile(${jsArg(p.tag_code)})" class="px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-300">Mã ${esc(p.tag_code)}</button>` : ''}
+          <span class="flex-1"></span>
+          ${session?.user && p.user_id !== session.user.id ? act('Báo cáo', `reportPost(${id})`) : ''}
+          ${newsAdmin ? act(p.pinned ? 'Bỏ ghim' : 'Ghim', `modPost(${id}, 'pinned', ${!p.pinned})`) + act(p.hidden ? 'Hiện' : 'Ẩn', `modPost(${id}, 'hidden', ${!p.hidden})`) : ''}
+          ${newsAdmin || p.user_id === session?.user?.id ? act('Xóa', `deletePost(${id})`) : ''}
+        </div>
+      </article>`;
+    }
+
+    function renderNews() {
+      $id('newsFilters').innerHTML = ['Tất cả', 'Cuộc thi', 'Học bổng', 'NCKH', 'CLB', 'Khác'].map(c =>
+        `<button type="button" onclick="newsCat = '${c}'; renderNews()" class="px-3 py-1 rounded-full border border-slate-700 text-xs ${c === newsCat ? 'bg-emerald-500 text-slate-950' : ''}">${c}</button>`).join('');
+      const empty = t => `<div class="text-xs text-slate-400 py-4 text-center">${t}</div>`;
+      const shown = news.filter(p => newsCat === 'Tất cả' || p.category === newsCat);
+      $id('newsList').innerHTML = newsError ? empty('Chưa tải được bảng tin.') : shown.map(newsCard).join('') || empty('Chưa có bài nào.');
+      const latest = news.filter(p => !p.hidden).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3);
+      $id('newsLatest').innerHTML = latest.map(p => {
+        const img = httpUrl(p.image_url);
+        return `<button type="button" onclick="newsCat = 'Tất cả'; renderNews(); switchTab('community'); setPane('News')" class="flex w-full items-center gap-3 text-left bg-slate-900/70 border border-slate-800 rounded-xl p-2">
+          ${img ? `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" class="w-16 h-12 rounded-lg object-cover shrink-0" />` : ''}
+          <span class="min-w-0 break-words">${esc(p.title)}<span class="block text-xs text-slate-400">${esc(p.category)}</span></span></button>`;
+      }).join('') || empty('Chưa có tin mới.');
+    }
+
+    function showPreview() {
+      const src = httpUrl($id('npImage').value.trim()) || previewImage;
+      if (src) $id('npPreview').src = src;
+      $id('npPreview').classList.toggle('hidden', !src);
+    }
+
+    function fetchPreview() {
+      const url = $id('npLink').value.trim();
+      previewImage = '';
+      showPreview();
+      $id('npStatus').textContent = '';
+      if (!httpUrl(url)) return;
+      $id('npStatus').textContent = 'Đang lấy ảnh từ link...';
+      previewJob = sb.functions.invoke('link-preview', { body: { url } }).then(({ data }) => {
+        if (url !== $id('npLink').value.trim()) return;
+        previewImage = data?.image || '';
+        if (data?.title && !$id('npTitle').value.trim()) $id('npTitle').value = data.title.slice(0, 120);
+        $id('npStatus').textContent = previewImage ? '' : 'Không lấy được ảnh. Bạn có thể dán link ảnh bên dưới.';
+        showPreview();
+      });
+    }
+
+    async function submitPost() {
+      const link = $id('npLink').value.trim(), btn = $id('npBtn');
+      if (link && !httpUrl(link)) { showToast('Link phải bắt đầu bằng http:// hoặc https://', 'err'); return; }
+      btn.disabled = true;
+      await previewJob.catch(() => {});
+      const title = $id('npTitle').value.trim();
+      const image = $id('npImage').value.trim() || previewImage;
+      if (title.length < 3) { btn.disabled = false; showToast('Tiêu đề cần ít nhất 3 ký tự.', 'err'); return; }
+      const { error } = await sb.from('news_posts').insert({
+        title, body: $id('npBody').value.trim(), category: $id('npCat').value,
+        link_url: link ? httpUrl(link) : null,
+        image_url: link && image.startsWith('https://') ? image : null,
+        tag_code: $id('npTag').value || null
+      });
+      btn.disabled = false;
+      if (error) { showToast('Lỗi đăng bài: ' + error.message, 'err'); return; }
+      ['npLink', 'npImage', 'npTitle', 'npBody'].forEach(i => $id(i).value = '');
+      previewImage = '';
+      showPreview();
+      $id('newsComposer').open = false;
+      showToast('Đã đăng bài.');
+      await loadNews();
+    }
+
+    async function reportPost(id) {
+      if (!confirm('Báo cáo bài viết này?')) return;
+      const { error } = await sb.from('news_reports').insert({ post_id: id });
+      if (error) showToast(error.code === '23505' ? 'Bạn đã báo cáo bài này rồi.' : error.message, 'err');
+      else { showToast('Đã gửi báo cáo.'); await loadNews(); }
+    }
+
+    async function modPost(id, field, value) {
+      const { error } = await sb.from('news_posts').update({ [field]: value }).eq('id', id);
+      if (error) showToast(error.message, 'err');
+      await loadNews();
+    }
+
+    async function deletePost(id) {
+      if (!confirm('Xóa bài viết này?')) return;
+      const { error } = await sb.from('news_posts').delete().eq('id', id);
+      if (error) showToast(error.message, 'err');
+      await loadNews();
+    }
+
     subscribeCommunityChat();
     loadCommunityMessages();
     refreshAll();
