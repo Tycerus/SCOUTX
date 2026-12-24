@@ -559,12 +559,12 @@
       <div class="space-y-3 text-sm">
         <div>
           <label class="block text-xs text-slate-300 mb-1">Email người được đề xuất</label>
-          <input id="sugEmail" type="email" placeholder="banb@st.ueh.edu.vn"
+          <input id="sugEmail" type="email" autocomplete="off" placeholder="banb@st.ueh.edu.vn"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">Họ và tên người được đề xuất</label>
-          <input id="sugFullName" type="text" placeholder="Nguyễn Văn A"
+          <input id="sugFullName" type="text" autocomplete="off" placeholder="Nguyễn Văn A"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
         </div>
         <div>
@@ -696,6 +696,11 @@
       </div>
 
       <div class="space-y-3 text-sm">
+        <div id="authNameWrap" class="hidden">
+          <label class="block text-xs text-slate-300 mb-1">Họ và tên của bạn</label>
+          <input id="authFullName" type="text" maxlength="80" autocomplete="name" placeholder="Nguyễn Văn A"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">Email sinh viên (.edu / .edu.vn)</label>
           <input id="authEmail" type="email" placeholder="ten@st.ueh.edu.vn"
@@ -1727,6 +1732,7 @@
         : 'py-1.5 rounded-lg font-semibold text-slate-400';
       document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Đăng nhập' : 'Đăng ký tài khoản';
       document.getElementById('authMsg').classList.add('hidden');
+      document.getElementById('authNameWrap').classList.toggle('hidden', mode !== 'signup');
       document.getElementById('otpBox').style.display = 'none';
     }
 
@@ -1778,9 +1784,17 @@
         return;
       }
 
+      const fullName = document.getElementById('authFullName').value.trim();
+      if (authMode === 'signup' && fullName.length < 2) {
+        msgEl.textContent = 'Vui lòng nhập Họ và tên của bạn.';
+        msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
       const res = authMode === 'login'
         ? await sb.auth.signInWithPassword({ email, password })
-        : await sb.auth.signUp({ email, password });
+        : await sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
 
       if (res.error) {
         msgEl.textContent = res.error.message;
@@ -1979,6 +1993,21 @@
       }
     }
 
+    // Tự điền Họ và tên khi email đã có tài khoản ScoutX
+    document.getElementById('sugEmail').addEventListener('change', async (e) => {
+      const email = e.target.value.trim().toLowerCase();
+      const nameInput = document.getElementById('sugFullName');
+      if (nameInput.dataset.auto) { nameInput.value = ''; delete nameInput.dataset.auto; }
+      nameInput.oninput = () => delete nameInput.dataset.auto;
+      if (!session?.user || !email.includes('@')) return;
+
+      const { data } = await sb.rpc('lookup_name_by_email', { p_email: email });
+      if (data && !nameInput.value && e.target.value.trim().toLowerCase() === email) {
+        nameInput.value = data;
+        nameInput.dataset.auto = '1';
+      }
+    });
+
     async function handleSuggestSubmit() {
       const targetEmail = (document.getElementById('sugEmail')?.value || '').trim().toLowerCase();
       const fullName = (document.getElementById('sugFullName')?.value || '').trim();
@@ -2064,6 +2093,9 @@
               <div class="text-slate-300">${esc(inv.note) || 'Bạn được cộng đồng đề xuất đưa hồ sơ lên ScoutX.'}</div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <input id="customName_${inv.id}" type="text" maxlength="80" placeholder="Họ và tên của bạn" aria-label="Họ và tên của bạn"
+                value="${esc(session.user.user_metadata?.full_name || inv.full_name)}"
+                class="w-48 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
               <input id="customCode_${inv.id}" type="text" maxlength="4" placeholder="Mã 3-4 chữ"
                 class="w-28 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white uppercase outline-none focus:border-emerald-400" />
               <button onclick="respondInvite(${jsArg(inv.id)}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
@@ -2071,7 +2103,7 @@
             </div>
           </div>
         `).join('');
-        invBox.querySelectorAll('input').forEach(i => { i.value = typed[i.id] || ''; });
+        invBox.querySelectorAll('input').forEach(i => { if (i.id in typed) i.value = typed[i.id]; });
         invBox.classList.remove('hidden');
       } else {
         invBox.classList.add('hidden');
@@ -2101,7 +2133,13 @@
 
     async function respondInvite(id, accept) {
       let customCode = null;
+      let myName = '';
       if (accept) {
+        myName = (document.getElementById(`customName_${id}`)?.value || '').trim().replace(/\s+/g, ' ');
+        if (myName.length < 2) {
+          showToast('Vui lòng nhập đúng Họ và tên của bạn.', 'err');
+          return;
+        }
         customCode = (document.getElementById(`customCode_${id}`)?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (customCode.length < 3 || customCode.length > 4) {
           showToast('Vui lòng tự nhập mã niêm yết (3–4 chữ cái) trước khi đồng ý.', 'err');
@@ -2114,6 +2152,15 @@
         p_custom_code: customCode
       });
       if (error) { showToast(error.message, 'err'); return; }
+      if (accept) {
+        const { error: nameErr } = await sb.rpc('set_my_profile_name', { p_name: myName });
+        await sb.auth.updateUser({ data: { full_name: myName } });
+        if (nameErr) {
+          showToast('Đã lên sàn nhưng chưa cập nhật được tên: ' + nameErr.message, 'err');
+          await refreshAll();
+          return;
+        }
+      }
       if (accept) showToast(`Chúc mừng! Hồ sơ của bạn đã lên sàn với mã ${data?.code ?? data?.[0]?.code ?? customCode}.`, 'ok');
       else showToast('Bạn đã từ chối lời mời niêm yết.', 'ok');
       await refreshAll();
