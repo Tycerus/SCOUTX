@@ -499,6 +499,7 @@
   </main>
 
   <!-- SUGGEST PROFILE MODAL -->
+  <!-- SUGGEST PROFILE MODAL -->
   <div id="suggestModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
       <div class="flex items-center justify-between">
@@ -507,19 +508,23 @@
       </div>
       <div class="space-y-3 text-sm">
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Mã đề xuất (ví dụ: NVA)</label>
-          <input id="sugCode" type="text" maxlength="10" placeholder="NVA"
+          <label class="block text-xs text-slate-300 mb-1">Mã niêm yết tự đặt (3–4 chữ cái)</label>
+          <input id="sugCode" type="text" maxlength="4" placeholder="VD: NVA hoặc NVAN"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white uppercase outline-none focus:border-amber-400" />
         </div>
-              <div>
-          <label class="block text-xs text-slate-300 mb-1">Email sinh viên của người được đề xuất</label>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Email người được đề xuất</label>
           <input id="sugEmail" type="email" placeholder="banb@st.ueh.edu.vn"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
-          <div class="text-[10px] text-slate-400 mt-1">Hệ thống sẽ tự tạo mã CK từ chữ cái đầu của tên khi họ đồng ý.</div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Họ và tên người được đề xuất</label>
+          <input id="sugFullName" type="text" placeholder="Nguyễn Văn A"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">Lý do / thành tích nổi bật</label>
-          <textarea id="sugNote" rows="3" placeholder="Thành tích, cuộc thi, dự án hoặc link minh chứng..."
+          <textarea id="sugNote" rows="3" placeholder="Thành tích, cuộc thi, dự án hoặc lý do đề xuất..."
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400"></textarea>
         </div>
       </div>
@@ -528,6 +533,7 @@
       </button>
     </div>
   </div>
+
 
   <!-- AUTH MODAL -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1733,28 +1739,50 @@
     function closeSuggestProfileModal() {
       document.getElementById('suggestModal').classList.add('hidden');
     }
-    async function handleSuggestSubmit() {
-      const targetEmail = document.getElementById('sugEmail').value.trim().toLowerCase();
-      const fullName = document.getElementById('sugFullName').value.trim();
-      const note = document.getElementById('sugNote').value.trim();
-      if (!targetEmail || !fullName) {
-        showToast('Vui lòng nhập email và họ tên người được đề xuất.', 'err');
+        async function handleSuggestSubmit() {
+      const code = (document.getElementById('sugCode')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const targetEmail = (document.getElementById('sugEmail')?.value || '').trim().toLowerCase();
+      const fullName = (document.getElementById('sugFullName')?.value || '').trim();
+      const note = (document.getElementById('sugNote')?.value || '').trim();
+
+      if (code.length < 3 || code.length > 4) {
+        showToast('Mã niêm yết phải gồm 3 đến 4 chữ cái hoặc số.', 'err');
         return;
       }
+      if (!targetEmail || !fullName) {
+        showToast('Vui lòng nhập đầy đủ email và họ tên người được đề xuất.', 'err');
+        return;
+      }
+
+      // Kiểm tra trùng mã ngay trên danh sách hiện có
+      const isDuplicate = profiles.some(p => (p.code || '').toUpperCase() === code);
+      if (isDuplicate) {
+        showToast(`Mã ${code} đã tồn tại trên sàn! Vui lòng chọn mã khác (3–4 chữ cái).`, 'err');
+        return;
+      }
+
       const { error } = await sb.from('profile_suggestions').insert({
         suggested_by: session.user.id,
+        suggested_code: code,
         target_email: targetEmail,
         full_name: fullName,
         note,
         status: 'pending'
       });
-      if (error) { showToast('Lỗi gửi đề xuất: ' + error.message, 'err'); return; }
-      showToast('Đã gửi lời mời niêm yết! Chờ họ xác nhận.', 'ok');
+
+      if (error) {
+        showToast('Lỗi gửi đề xuất: ' + error.message, 'err');
+        return;
+      }
+
+      showToast(`Đã gửi lời mời niêm yết mã ${code} tới ${targetEmail}!`, 'ok');
+      document.getElementById('sugCode').value = '';
       document.getElementById('sugEmail').value = '';
       document.getElementById('sugFullName').value = '';
       document.getElementById('sugNote').value = '';
       closeSuggestProfileModal();
     }
+
 
     async function loadInvitesAndNotifications() {
       const invBox = document.getElementById('pendingInvitesBox');
