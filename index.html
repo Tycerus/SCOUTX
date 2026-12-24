@@ -1384,9 +1384,13 @@
         return;
       }
 
-      showToast('Đã gửi đăng ký niêm yết thành công! Admin sẽ xem xét và duyệt sớm.', 'ok');
+            showToast('Đăng ký niêm yết thành công! Hệ thống đang tạo mã và sẽ tự động hiển thị trên bảng xếp hạng sau 10 giây.', 'ok');
       await loadMyListingRequest();
-    }
+
+      setTimeout(async () => {
+        await refreshAll();
+        showToast('Hồ sơ của bạn đã được niêm yết trên Bảng xếp hạng & Hồ sơ!', 'ok');
+      }, 10000);
         async function uploadAvatar(event) {
       const file = event.target.files?.[0];
       if (!file || !session?.user) return;
