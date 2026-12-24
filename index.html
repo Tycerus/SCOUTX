@@ -1,3 +1,15 @@
+
+
+
+
+Dương Thế Tài (Tycerus)
+Plus
+
+
+index
+
+Xuất
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -57,10 +69,10 @@
       <button data-tab="overview" class="tab-btn px-4 py-2.5 border-b-2 border-emerald-400 text-emerald-400 font-semibold whitespace-nowrap">Tổng quan</button>
       <button data-tab="market" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Bảng xếp hạng &amp; Hồ sơ</button>
       <button data-tab="portfolio" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Danh mục của tôi</button>
-      <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Squad thi đua</button>
+      <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">BXH Scout (Top 10)</button>
       <button data-tab="community" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Cộng đồng</button>
       <button data-tab="share" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Share Card</button>
-      <button data-tab="legal" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Opt-in &amp; Pháp lý</button>
+      <button data-tab="legal" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Luật chơi &amp; Pháp lý</button>
     </nav>
   </header>
 
@@ -81,10 +93,10 @@
           </h2>
           <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
         </div>
-           <div class="flex items-center gap-2">
-      <button type="button" onclick="openSuggestProfileModal()" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">+ Đề xuất niêm yết</button>
-      <button onclick="refreshAll()" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">↻ Làm mới</button>
-    </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openSuggestProfileModal()" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">+ Đề xuất niêm yết</button>
+          <button onclick="refreshAll()" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">↻ Làm mới</button>
+        </div>
       </div>
       <div id="verticalRankList" class="space-y-2"></div>
     </section>
@@ -265,9 +277,9 @@
             <input id="tradeQty" type="number" min="1" step="1" value="1"
               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-semibold outline-none focus:border-emerald-400" />
             <div class="flex gap-2">
-              <button onclick="setQty(5)" class="flex-1 text-xs py-1 rounded-lg bg-slate-800 hover:bg-slate-700">1</button>
-              <button onclick="setQty(10)" class="flex-1 text-xs py-1 rounded-lg bg-slate-800 hover:bg-slate-700">2</button>
-              <button onclick="setQty(30)" class="flex-1 text-xs py-1 rounded-lg bg-slate-800 hover:bg-slate-700">3</button>
+              <button onclick="setQty(1)" class="flex-1 text-xs py-1 rounded-lg bg-slate-800 hover:bg-slate-700">1</button>
+              <button onclick="setQty(2)" class="flex-1 text-xs py-1 rounded-lg bg-slate-800 hover:bg-slate-700">2</button>
+              <button onclick="setQty(3)" class="flex-1 text-xs py-1 rounded-lg bg-slate-800 hover:bg-slate-700">3</button>
             </div>
           </div>
 
@@ -317,7 +329,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: SQUAD & TOP 10 SCOUTS -->
+    <!-- TAB 4: TOP 10 SCOUTS -->
     <section id="tab-squad" class="tab-panel hidden space-y-6">
       <div class="glass rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -332,18 +344,9 @@
         </div>
         <div id="topGainersList" class="space-y-2"></div>
       </div>
-
-      <div class="glass rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="font-bold text-base">Squad thi đua (5–10 thành viên)</h3>
-            <p class="text-xs text-slate-400">Chỉ hiển thị bảng điểm tổng hiệu suất theo mùa — không có chat/comment trong ứng dụng.</p>
-          </div>
-          <span class="text-xs px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">Mùa Test UEH #01</span>
-        </div>
-        <div id="squadList" class="space-y-2.5"></div>
-      </div>
     </section>
+
+    <!-- TAB 5: COMMUNITY CHAT -->
     <section id="tab-community" class="tab-panel hidden space-y-4">
       <div class="glass rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -367,7 +370,8 @@
         </form>
       </div>
     </section>
-    <!-- TAB 5: SHARE CARD -->
+
+    <!-- TAB 6: SHARE CARD -->
     <section id="tab-share" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
       <div class="glass rounded-2xl p-5 space-y-4">
         <h3 class="font-bold text-base">Tạo Share Card — Early Believer</h3>
@@ -393,18 +397,18 @@
       </div>
     </section>
 
-    <!-- TAB 6: LEGAL / OPT-IN & GUIDE -->
+    <!-- TAB 7: RULES, OPT-IN & LEGAL -->
     <section id="tab-legal" class="tab-panel hidden space-y-6">
       <div class="glass rounded-2xl p-5 space-y-4">
         <div>
-          <h3 class="font-bold text-base text-white">Hướng dẫn &amp; Cơ chế trò chơi (Dành cho người chơi mới)</h3>
-          <p class="text-xs text-slate-400 mt-0.5">ScoutX là nền tảng mô phỏng tín nhiệm trong cộng đồng sinh viên UEH — nơi bạn "đặt niềm tin" vào các hồ sơ nổi bật và theo dõi hiệu suất danh mục của mình.</p>
+          <h3 class="font-bold text-base text-white">Luật chơi &amp; Cơ chế ScoutX</h3>
+          <p class="text-xs text-slate-400 mt-0.5">ScoutX là nền tảng mô phỏng tín nhiệm trong cộng đồng sinh viên UEH — nơi bạn phân bổ credit mô phỏng vào các hồ sơ nổi bật và theo dõi hiệu suất danh mục.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
             <div class="font-bold text-emerald-400 text-sm">1. Vốn khởi điểm</div>
-            <p>Mỗi tài khoản xác thực bằng email sinh viên (<strong>.edu / .edu.vn</strong>) sẽ được cấp <strong>1.000 credit mô phỏng</strong> để bắt đầu phân bổ vào các mã hồ sơ.</p>
+            <p>Mỗi tài khoản xác thực bằng email sinh viên (<strong>.edu / .edu.vn</strong>) được cấp <strong>1.000 credit mô phỏng</strong> để bắt đầu phân bổ vào các mã hồ sơ đã niêm yết.</p>
           </div>
 
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
@@ -421,35 +425,45 @@
           </div>
 
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-white text-sm">4. Scout vs Mã định danh</div>
-            <p><strong>Scout</strong> là người chơi (xếp hạng ở <em>Top 10 tuần</em>, không giao dịch được). <strong>Mã định danh</strong> là hồ sơ đã niêm yết để cộng đồng đặt niềm tin.</p>
+            <div class="font-bold text-purple-300 text-sm">4. Điểm thành tích &amp; Danh hiệu</div>
+            <p>Chủ mã gửi cập nhật thành tích mới (kèm link minh chứng). Khi được duyệt, điểm cộng riêng vào <strong>achievement_points</strong> (không làm lệch quỹ credit):</p>
+            <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
+              <li>Cuộc thi: <strong>+100 đến +600</strong> tùy cấp độ</li>
+              <li>Học bổng: <strong>+200 đến +550</strong></li>
+              <li>NCKH / Bài báo: <strong>+200 đến +600</strong></li>
+              <li>CLB / Dự án thực tế: <strong>+100 đến +400</strong></li>
+            </ul>
+            <p class="text-[11px] text-slate-400">Tối đa 2 lần duyệt/tháng. Thành tích cũ hơn 12 tháng tính 50% điểm.</p>
           </div>
 
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-purple-300 text-sm">5. Đăng ký niêm yết hồ sơ</div>
-            <p>Vào tab <strong>Tổng quan</strong> → mục <strong>Đăng ký niêm yết hồ sơ</strong> để điền thông tin và thành tích. Hệ thống tự cấp mã không trùng và hiển thị sau 10 giây.</p>
+            <div class="font-bold text-white text-sm">5. Danh hiệu (Titles) 2 chiều</div>
+            <ul class="list-disc pl-4 space-y-1 text-[11px]">
+              <li><strong>Hồ sơ:</strong> <em>Chiến thần săn giải</em>, <em>Vua NCKH</em>, <em>Thợ săn học bổng</em>, <em>Thủ lĩnh CLB</em>, <em>Founder thực chiến</em>, <em>Người giữ lửa</em>.</li>
+              <li><strong>Scout:</strong> <em>Early Believer</em>, <em>Thánh bắt đáy</em>, <em>Bàn tay kim cương</em>, <em>Sát thủ Top 10</em>.</li>
+            </ul>
           </div>
 
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-pink-300 text-sm">6. Chốt tuần &amp; Share Card</div>
-            <p>Bảng xếp hạng chốt danh hiệu vào <strong>Chủ nhật 21:00</strong>. Bạn có thể xuất <strong>Share Card (.png)</strong> có gắn logo ScoutX để chia sẻ lên Threads / Facebook.</p>
+            <div class="font-bold text-pink-300 text-sm">6. Chốt tuần &amp; Tái niêm yết</div>
+            <p>Chốt bảng vào <strong>Chủ nhật 21:00</strong>. Top 10 Scout tuần được thưởng credit mô phỏng. Hồ sơ <em>delisted</em> phải chờ thời gian khóa lại (14/30/60 ngày) và đạt ngưỡng điểm sàn mới được xin niêm yết lại.</p>
           </div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="glass rounded-2xl p-5 space-y-4">
-          <h3 class="font-bold text-base">Nguyên tắc đồng thuận (Opt-in 100%)</h3>
-          <p class="text-xs text-slate-400">Tuân thủ Luật BVDLCN 91/2025: tách riêng 2 checkbox đồng thuận khi đăng ký hồ sơ trên bảng xếp hạng.</p>
+          <h3 class="font-bold text-base">Đồng thuận dữ liệu (Opt-in 100%)</h3>
+          <p class="text-xs text-slate-400">Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025: tách riêng 2 checkbox đồng thuận khi đăng ký hồ sơ niêm yết.</p>
 
           <div class="space-y-3 text-xs text-slate-300">
             <label class="flex items-start gap-2.5 cursor-pointer">
               <input id="optInProfile" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
-              <span><strong>Checkbox 1:</strong> Tôi đồng ý hiển thị hồ sơ mã định danh của mình trên bảng xếp hạng mô phỏng ScoutX.</span>
+              <span><strong>Checkbox 1:</strong> Tôi đồng ý hiển thị hồ sơ mã định danh, thành tích đã xác minh và danh hiệu trên bảng xếp hạng mô phỏng ScoutX.</span>
             </label>
             <label class="flex items-start gap-2.5 cursor-pointer">
               <input id="optInCard" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
-              <span><strong>Checkbox 2:</strong> Tôi đồng ý cho phép hệ thống tạo <em>Share Card</em> từ thứ hạng mô phỏng của hồ sơ này.</span>
+              <span><strong>Checkbox 2:</strong> Tôi đồng ý cho phép hệ thống tạo <em>Share Card</em> từ thứ hạng và danh hiệu mô phỏng của hồ sơ này.</span>
             </label>
           </div>
 
@@ -459,11 +473,11 @@
         </div>
 
         <div class="glass rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-relaxed">
-          <h3 class="font-bold text-base text-white">Nguyên tắc an toàn &amp; Từ vựng MVP</h3>
+          <h3 class="font-bold text-base text-white">Nguyên tắc an toàn &amp; Cộng đồng</h3>
           <ul class="list-disc pl-5 space-y-1.5">
-            <li><strong>100% không tiền thật:</strong> Không nạp, không rút tiền mặt, không đổi điểm ra voucher/hiện vật trực tiếp.</li>
+            <li><strong>100% không tiền thật:</strong> Không nạp, không rút tiền mặt, không đổi điểm ra voucher hay hiện vật trực tiếp.</li>
             <li><strong>100% User ↔ Hệ thống:</strong> Không có sổ lệnh P2P, không chuyển/tặng credit hay mã giữa các tài khoản.</li>
-            <li><strong>Không chat / comment trong app:</strong> Mọi thảo luận diễn ra ngoài đời thực (Threads, Facebook, Zalo).</li>
+            <li><strong>Quy tắc phòng chat cộng đồng:</strong> Chỉ trao đổi văn minh, tôn trọng thành viên khác; nghiêm cấm spam, công kích cá nhân hoặc gửi link rác.</li>
             <li><strong>Từ vựng chuẩn:</strong> Nền tảng mô phỏng tín nhiệm · Mã định danh/Hồ sơ · Credit mô phỏng · Phân bổ/Rút phân bổ · Biến động giảm/Thay đổi thứ hạng.</li>
           </ul>
         </div>
@@ -471,6 +485,36 @@
     </section>
 
   </main>
+
+  <!-- SUGGEST PROFILE MODAL -->
+  <div id="suggestModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-white">Đề xuất niêm yết hồ sơ</h3>
+        <button onclick="closeSuggestProfileModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Mã đề xuất (ví dụ: NVA)</label>
+          <input id="sugCode" type="text" maxlength="10" placeholder="NVA"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white uppercase outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Họ và tên người được đề xuất</label>
+          <input id="sugFullName" type="text" placeholder="Nguyễn Văn A"
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Lý do / thành tích nổi bật</label>
+          <textarea id="sugNote" rows="3" placeholder="Thành tích, cuộc thi, dự án hoặc link minh chứng..."
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400"></textarea>
+        </div>
+      </div>
+      <button onclick="handleSuggestSubmit()" class="w-full py-2.5 rounded-xl font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
+        Gửi đề xuất
+      </button>
+    </div>
+  </div>
 
   <!-- AUTH MODAL -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -541,13 +585,6 @@
     const TOTAL_PIE = 1000000;
     const MAX_WALLET_RATIO = 0.40;
     const INITIAL_CREDIT = 1000;
-
-    const SQUADS = [
-      { rank: 1, name: 'UEH Early Scouts', members: 8, roi: '+14.6%' },
-      { rank: 2, name: 'B1 Innovation Crew', members: 6, roi: '+11.2%' },
-      { rank: 3, name: 'K49 Signal Hunters', members: 9, roi: '+8.9%' },
-      { rank: 4, name: 'Campus Alpha', members: 5, roi: '+6.1%' }
-    ];
 
     const shareLogo = new Image();
     shareLogo.src = 'logo.png';
@@ -701,7 +738,6 @@
       renderTradePanel(totalRes, totalEquity, loggedIn);
       renderPortfolio(loggedIn);
       renderTopGainers();
-      renderSquads();
       populateCardSelect();
       renderShareCard();
       loadMyListingRequest();
@@ -720,18 +756,23 @@
         const pts = totalRes > 0 ? Math.round((res / totalRes) * TOTAL_PIE) : 0;
         const barW = Math.max(4, Math.round((res / maxRes) * 100));
         const rankColor = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-400' : 'text-slate-400';
+        const titleBadge = p.title_badge
+          ? `<span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">${p.title_badge}</span>`
+          : '';
+        const relistBtn = p.status === 'delisted'
+          ? `<button type="button" onclick="event.stopPropagation(); requestRelistProfile('${p.id}')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>`
+          : '';
 
         return `
           <div onclick="selectProfile('${p.code}'); switchTab('market');" class="cursor-pointer flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 transition">
             <span class="w-7 text-center text-xs font-bold ${rankColor}">#${idx + 1}</span>
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color || '#10b981'}"></span>
-            <span class="font-bold text-white w-14 text-sm">${p.code}</span>
+            <span class="font-bold text-white w-14 text-sm shrink-0">${p.code}</span>
+            ${titleBadge}
             <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
               <div class="bar-seg h-full rounded-full" style="width:${barW}%; background:${p.color || '#10b981'}"></div>
-                      ${p.status === 'delisted'
-          ? `<button type="button" onclick="event.stopPropagation(); requestRelistProfile('${p.id}')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>`
-          : ''}
             </div>
+            ${relistBtn}
             <span class="text-xs sm:text-sm font-semibold text-emerald-300 tabular-nums whitespace-nowrap">${pts.toLocaleString()} điểm</span>
           </div>`;
       }).join('');
@@ -745,62 +786,63 @@
         return;
       }
 
-         grid.innerHTML = priceBoard.map(item => {
-      const pct = Number(item.diff_pct || 0);
-      const diff = Number(item.diff || 0);
-      let style = 'bg-amber-500/10 border-amber-500/30 text-amber-300';
-      let label = 'Đứng giá';
-      let sign = '';
+      grid.innerHTML = priceBoard.map(item => {
+        const pct = Number(item.diff_pct || 0);
+        const diff = Number(item.diff || 0);
+        let style = 'bg-amber-500/10 border-amber-500/30 text-amber-300';
+        let label = 'Đứng giá';
+        let sign = '';
 
-      if (pct >= 5) {
-        style = 'bg-purple-500/15 border-purple-500/40 text-purple-300';
-        label = 'Tăng mạnh';
-        sign = '+';
-      } else if (pct > 0) {
-        style = 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300';
-        label = 'Tăng';
-        sign = '+';
-      } else if (pct < 0) {
-        style = 'bg-rose-500/15 border-rose-500/35 text-rose-300';
-        label = 'Giảm';
-      }
+        if (pct >= 5) {
+          style = 'bg-purple-500/15 border-purple-500/40 text-purple-300';
+          label = 'Tăng mạnh';
+          sign = '+';
+        } else if (pct > 0) {
+          style = 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300';
+          label = 'Tăng';
+          sign = '+';
+        } else if (pct < 0) {
+          style = 'bg-rose-500/15 border-rose-500/35 text-rose-300';
+          label = 'Giảm';
+        }
 
-      const matchedProfile = (typeof profiles !== 'undefined' && Array.isArray(profiles))
-        ? profiles.find(p => p.code === item.code)
-        : null;
+        const matchedProfile = (typeof profiles !== 'undefined' && Array.isArray(profiles))
+          ? profiles.find(p => p.code === item.code)
+          : null;
 
-      const mcap = Number(item.market_cap ?? item.points ?? matchedProfile?.points ?? 0);
-      const totalVol = Number(item.total_volume ?? item.volume_24h ?? 0);
-      const buys24h = Number(item.buys_24h ?? 0);
-      const sells24h = Number(item.sells_24h ?? 0);
+        const mcap = Number(item.market_cap ?? item.points ?? matchedProfile?.points ?? 0);
+        const totalVol = Number(item.total_volume ?? item.volume_24h ?? 0);
+        const buys24h = Number(item.buys_24h ?? 0);
+        const sells24h = Number(item.sells_24h ?? 0);
 
-      return `
-        <div class="rounded-xl border p-3 ${style} space-y-1.5">
-          <div class="flex items-start justify-between gap-1">
-            <div class="min-w-0">
-              <div class="font-bold text-white text-xs truncate">${item.code || ''}</div>
-              <div class="text-[10px] opacity-80 truncate">${item.full_name || item.name || matchedProfile?.full_name || ''}</div>
+        return `
+          <div class="rounded-xl border p-3 ${style} space-y-1.5">
+            <div class="flex items-start justify-between gap-1">
+              <div class="min-w-0">
+                <div class="font-bold text-white text-xs truncate">${item.code || ''}</div>
+                <div class="text-[10px] opacity-80 truncate">${item.full_name || item.name || matchedProfile?.full_name || ''}</div>
+              </div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-full border border-current/30 shrink-0">${label}</span>
             </div>
-            <span class="text-[10px] px-1.5 py-0.5 rounded-full border border-current/30 shrink-0">${label}</span>
-          </div>
 
-          <div class="flex items-baseline justify-between gap-1">
-            <span class="font-bold text-white text-xs">${fmt(item.price || 0)} credit</span>
-            <span class="text-[10px] font-semibold">${sign}${fmt(diff)} (${sign}${pct.toFixed(1)}%)</span>
-          </div>
+            <div class="flex items-baseline justify-between gap-1">
+              <span class="font-bold text-white text-xs">${fmt(item.price || 0)} credit</span>
+              <span class="text-[10px] font-semibold">${sign}${fmt(diff)} (${sign}${pct.toFixed(1)}%)</span>
+            </div>
 
-          <div class="pt-1.5 border-t border-white/10 grid grid-cols-2 gap-y-0.5 text-[10px] text-slate-300">
-            <div>Vốn hóa: <strong class="text-white">${fmt(mcap)}</strong></div>
-            <div class="text-right">Tổng GD: <strong class="text-white">${fmt(totalVol)}</strong></div>
-            <div class="col-span-2 flex justify-between text-[10px]">
-              <span>Mua/Bán 24h: <strong class="text-emerald-300">${buys24h}</strong>/<strong class="text-rose-300">${sells24h}</strong></span>
-              <span class="text-slate-400">${matchedProfile?.status === 'watchlist' ? 'Watchlist' : matchedProfile?.status === 'delisted' ? 'Hủy NY' : 'Active'}</span>
+            <div class="pt-1.5 border-t border-white/10 grid grid-cols-2 gap-y-0.5 text-[10px] text-slate-300">
+              <div>Vốn hóa: <strong class="text-white">${fmt(mcap)}</strong></div>
+              <div class="text-right">Tổng GD: <strong class="text-white">${fmt(totalVol)}</strong></div>
+              <div class="col-span-2 flex justify-between text-[10px]">
+                <span>Mua/Bán 24h: <strong class="text-emerald-300">${buys24h}</strong>/<strong class="text-rose-300">${sells24h}</strong></span>
+                <span class="text-slate-400">${matchedProfile?.status === 'watchlist' ? 'Watchlist' : matchedProfile?.status === 'delisted' ? 'Hủy NY' : 'Active'}</span>
+              </div>
             </div>
           </div>
-        </div>
-         `;
-    }).join('');
+        `;
+      }).join('');
     }
+
     function renderOverview(loggedIn, totalEquity) {
       const todayStr = new Date().toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
       document.getElementById('todayDateLabel').textContent = todayStr;
@@ -900,7 +942,7 @@
     }
 
     function renderProfileList(totalRes) {
-           const list = document.getElementById('profileList');
+      const list = document.getElementById('profileList');
       if (!profiles.length) {
         list.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">Chưa có hồ sơ nào trên bảng xếp hạng.</div>';
         return;
@@ -913,6 +955,10 @@
         const owned = holdings[p.code] || 0;
         const isSel = p.code === selectedCode;
         const isSelf = wallet.owner_code === p.code || (session?.user && p.owner_user_id === session.user.id);
+        const titleBadge = p.title_badge
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">${p.title_badge}</span>`
+          : '';
+        const achPts = Number(p.achievement_points || 0);
 
         return `
           <div onclick="selectProfile('${p.code}')"
@@ -924,9 +970,13 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-bold text-white">${p.code}</span>
                     <span class="text-sm text-slate-200">${p.name}</span>
+                    ${titleBadge}
                     ${isSelf ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Chính chủ (0%)</span>' : ''}
                   </div>
-                  <div class="text-xs text-slate-400">${p.tag || ''} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong></div>
+                  <div class="text-xs text-slate-400">
+                    ${p.tag || ''} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong>
+                    ${achPts > 0 ? ` · Thành tích: <strong class="text-purple-300">+${achPts}</strong>` : ''}
+                  </div>
                 </div>
               </div>
               <div class="text-right">
@@ -1163,20 +1213,6 @@
       }).join('');
     }
 
-    function renderSquads() {
-      document.getElementById('squadList').innerHTML = SQUADS.map(s => `
-        <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-3 text-sm">
-          <div class="flex items-center gap-3">
-            <span class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-xs font-bold">#${s.rank}</span>
-            <div>
-              <div class="font-semibold text-white">${s.name}</div>
-              <div class="text-xs text-slate-400">${s.members} thành viên</div>
-            </div>
-          </div>
-          <div class="font-bold text-emerald-400">${s.roi}</div>
-        </div>`).join('');
-    }
-
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
       const prev = sel.value || selectedCode;
@@ -1250,8 +1286,8 @@
       ctx.fillText(p.code, 44, 134);
       ctx.fillStyle = '#e2e8f0'; ctx.font = '600 22px system-ui, sans-serif';
       ctx.fillText(p.name, 44, 166);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(p.tag || '', 44, 192);
+      ctx.fillStyle = p.title_badge ? '#d8b4fe' : '#94a3b8'; ctx.font = '15px system-ui, sans-serif';
+      ctx.fillText(p.title_badge ? `${p.title_badge} · ${p.tag || ''}` : (p.tag || ''), 44, 192);
 
       ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
       ctx.fillRect(44, 218, 512, 72);
@@ -1547,7 +1583,8 @@
     });
 
     sb.auth.onAuthStateChange(() => { refreshAll(); });
-      const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY';
+
+    const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY';
     let lastChatSentAt = 0;
     let chatChannel = null;
 
@@ -1583,7 +1620,7 @@
         return;
       }
       const rows = (data || []).reverse();
-           box.innerHTML = rows.length ? rows.map(m => {
+      box.innerHTML = rows.length ? rows.map(m => {
         const time = new Date(m.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
         const nameText = (m.sender_label || '').includes('@')
           ? (m.owner_code || 'Thành viên')
@@ -1599,6 +1636,8 @@
           <div class="text-slate-200 mt-1 break-words">${m.body}</div>
         </div>`;
       }).join('') : '<div class="text-slate-500 text-center py-8">Chưa có tin nhắn nào.</div>';
+      box.scrollTop = box.scrollHeight;
+    }
 
     async function sendCommunityMessage(e) {
       e.preventDefault();
@@ -1612,7 +1651,7 @@
 
       const { error } = await sb.from('community_messages').insert({
         user_id: session.user.id,
-       sender_label: wallet.full_name || wallet.display_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || wallet.owner_code || maskEmail(session.user.email),
+        sender_label: wallet.full_name || wallet.display_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || wallet.owner_code || maskEmail(session.user.email),
         owner_code: wallet.owner_code || null,
         body
       });
@@ -1664,30 +1703,56 @@
         .subscribe();
     }
 
+    // SUGGEST PROFILE MODAL
+    function openSuggestProfileModal() {
+      if (!session?.user) { openAuthModal(); return; }
+      document.getElementById('suggestModal').classList.remove('hidden');
+    }
+    function closeSuggestProfileModal() {
+      document.getElementById('suggestModal').classList.add('hidden');
+    }
+    async function handleSuggestSubmit() {
+      const code = document.getElementById('sugCode').value;
+      const fullName = document.getElementById('sugFullName').value;
+      const note = document.getElementById('sugNote').value;
+      if (!code.trim() || !fullName.trim()) {
+        showToast('Vui lòng nhập mã đề xuất và họ tên.', 'err');
+        return;
+      }
+      await submitProfileSuggestion(code, fullName, note);
+      document.getElementById('sugCode').value = '';
+      document.getElementById('sugFullName').value = '';
+      document.getElementById('sugNote').value = '';
+      closeSuggestProfileModal();
+    }
+
+    async function submitProfileSuggestion(code, fullName, note) {
+      if (!session?.user) { openAuthModal(); return; }
+      const { error } = await sb.from('profile_suggestions').insert({
+        suggested_by: session.user.id,
+        suggested_code: (code || '').trim().toUpperCase(),
+        full_name: (fullName || '').trim(),
+        note: (note || '').trim(),
+        status: 'pending'
+      });
+      if (error) { showToast('Lỗi đề xuất: ' + error.message, 'err'); return; }
+      showToast('Đã gửi đề xuất niêm yết.', 'ok');
+    }
+
+    async function requestRelistProfile(profileId) {
+      if (!session?.user) { openAuthModal(); return; }
+      const { error } = await sb.rpc('request_relist', { p_profile_id: profileId });
+      if (error) {
+        showToast(error.message || 'Chưa đủ điều kiện niêm yết lại.', 'err');
+        return;
+      }
+      showToast('Đã niêm yết lại thành công!', 'ok');
+      await refreshAll();
+    }
+
     subscribeCommunityChat();
     loadCommunityMessages();
-    async function submitProfileSuggestion(code, fullName, note) {
-  if (!session?.user) { openAuthModal(); return; }
-  const { error } = await sb.from('profile_suggestions').insert({
-    suggested_by: session.user.id,
-    suggested_code: (code || '').trim().toUpperCase(),
-    full_name: (fullName || '').trim(),
-    note: (note || '').trim(),
-    status: 'pending'
-  });
-  if (error) { showToast('Lỗi đề xuất: ' + error.message, 'err'); return; }
-  showToast('Đã gửi đề xuất niêm yết.', 'ok');
-}
-    async function requestRelistProfile(profileId) {
-  if (!session?.user) { openAuthModal(); return; }
-  const { error } = await sb.rpc('request_relist', { p_profile_id: profileId });
-  if (error) {
-    showToast(error.message || 'Chưa đủ điều kiện niêm yết lại.', 'err');
-    return;
-  }
-  showToast('Đã niêm yết lại thành công!', 'ok');
-  await refreshAll();
-}  refreshAll();
+    refreshAll();
   </script>
 </body>
 </html>
