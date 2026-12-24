@@ -422,89 +422,129 @@
 
     <!-- TAB 7: RULES, OPT-IN & LEGAL -->
     <section id="tab-legal" class="tab-panel hidden space-y-6">
-      <div class="glass rounded-2xl p-5 space-y-4">
-        <div>
-          <h3 class="font-bold text-base text-white">Luật chơi &amp; Cơ chế ScoutX</h3>
-          <p class="text-xs text-slate-400 mt-0.5">ScoutX là nền tảng mô phỏng tín nhiệm trong cộng đồng sinh viên UEH — nơi bạn phân bổ credit mô phỏng vào các hồ sơ nổi bật và theo dõi hiệu suất danh mục.</p>
-        </div>
+  <!-- NỘI DUNG LUẬT CHƠI & PHÁP LÝ -->
+<div class="space-y-5 text-sm text-slate-300">
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-300 leading-relaxed">
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-emerald-400 text-sm">1. Vốn khởi điểm</div>
-            <p>Mỗi tài khoản xác thực bằng email sinh viên (<strong>.edu / .edu.vn</strong>) được cấp <strong>1.000 credit mô phỏng</strong> để bắt đầu phân bổ vào các mã hồ sơ đã niêm yết.</p>
-          </div>
-
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-cyan-400 text-sm">2. Cơ chế giá &amp; Bảng điện 21:00</div>
-            <p>Giá mỗi mã tăng khi nhiều người đặt niềm tin sớm. Mỗi tối <strong>21:00</strong>, hệ thống chốt giá tham chiếu cho <strong>Bảng điện (Tím / Xanh / Vàng / Đỏ)</strong> ngày hôm sau.</p>
-          </div>
-
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-amber-400 text-sm">3. Quy tắc phân bổ an toàn</div>
-            <ul class="list-disc pl-4 space-y-1">
-              <li><strong>Trần 40% mỗi ví:</strong> Tối đa 40% tổng tài sản ví được đặt vào 1 mã.</li>
-              <li><strong>Chính chủ 0%:</strong> Không được tự phân bổ vào mã định danh của chính mình.</li>
-            </ul>
-          </div>
-
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-purple-300 text-sm">4. Điểm thành tích &amp; Danh hiệu</div>
-            <p>Chủ mã gửi cập nhật thành tích mới (kèm link minh chứng). Khi được duyệt, điểm cộng riêng vào <strong>achievement_points</strong> (không làm lệch quỹ credit):</p>
-            <ul class="list-disc pl-4 space-y-0.5 text-[11px]">
-              <li>Cuộc thi: <strong>+100 đến +600</strong> tùy cấp độ</li>
-              <li>Học bổng: <strong>+200 đến +550</strong></li>
-              <li>NCKH / Bài báo: <strong>+200 đến +600</strong></li>
-              <li>CLB / Dự án thực tế: <strong>+100 đến +400</strong></li>
-            </ul>
-            <p class="text-[11px] text-slate-400">Tối đa 2 lần duyệt/tháng. Thành tích cũ hơn 12 tháng tính 50% điểm.</p>
-          </div>
-
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-white text-sm">5. Danh hiệu (Titles) 2 chiều</div>
-            <ul class="list-disc pl-4 space-y-1 text-[11px]">
-              <li><strong>Hồ sơ:</strong> <em>Chiến thần săn giải</em>, <em>Vua NCKH</em>, <em>Thợ săn học bổng</em>, <em>Thủ lĩnh CLB</em>, <em>Founder thực chiến</em>, <em>Người giữ lửa</em>.</li>
-              <li><strong>Scout:</strong> <em>Early Believer</em>, <em>Thánh bắt đáy</em>, <em>Bàn tay kim cương</em>, <em>Sát thủ Top 10</em>.</li>
-            </ul>
-          </div>
-
-          <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-1.5">
-            <div class="font-bold text-pink-300 text-sm">6. Chốt tuần &amp; Tái niêm yết</div>
-            <p>Chốt bảng vào <strong>Chủ nhật 21:00</strong>. Top 10 Scout tuần được thưởng credit mô phỏng. Hồ sơ <em>delisted</em> phải chờ thời gian khóa lại (14/30/60 ngày) và đạt ngưỡng điểm sàn mới được xin niêm yết lại.</p>
-          </div>
-        </div>
+  <!-- 1. Giới thiệu & 2 thước đo -->
+  <div class="glass rounded-2xl p-5 border border-slate-800 space-y-3">
+    <h3 class="text-base font-bold text-white flex items-center gap-2">
+      <span>1. Giới thiệu & Cơ chế 2 thước đo độc lập</span>
+    </h3>
+    <p class="leading-relaxed">
+      <strong class="text-white">ScoutX</strong> là nền tảng mô phỏng theo dõi và đánh giá uy tín sinh viên UEH theo phong cách bảng điện chứng khoán (iBoard). Mỗi người chơi mới được cấp sẵn <strong class="text-amber-300">1.000 credit mô phỏng</strong> để phát hiện, đặt niềm tin vào các hồ sơ tiềm năng và cạnh tranh vị trí trên bảng xếp hạng.
+    </p>
+    <div class="grid md:grid-cols-2 gap-3 pt-1 text-xs">
+      <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 space-y-1">
+        <div class="font-bold text-emerald-400">💰 Credit mô phỏng (Giá giao dịch)</div>
+        <p class="text-slate-300 leading-relaxed">
+          Khởi điểm <strong class="text-white">10.00 credit</strong> cho mọi mã mới. Giá biến động theo mô hình Bonding Curve (<span class="font-mono text-white">P = 10 + 0.1 × S</span>) dựa trên số lượng đơn vị đang lưu hành.
+        </p>
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="glass rounded-2xl p-5 space-y-4">
-          <h3 class="font-bold text-base">Đồng thuận dữ liệu (Opt-in 100%)</h3>
-          <p class="text-xs text-slate-400">Tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025: tách riêng 2 checkbox đồng thuận khi đăng ký hồ sơ niêm yết.</p>
-
-          <div class="space-y-3 text-xs text-slate-300">
-            <label class="flex items-start gap-2.5 cursor-pointer">
-              <input id="optInProfile" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
-              <span><strong>Checkbox 1:</strong> Tôi đồng ý hiển thị hồ sơ mã định danh, thành tích đã xác minh và danh hiệu trên bảng xếp hạng mô phỏng ScoutX.</span>
-            </label>
-            <label class="flex items-start gap-2.5 cursor-pointer">
-              <input id="optInCard" type="checkbox" checked class="mt-0.5 accent-emerald-400" />
-              <span><strong>Checkbox 2:</strong> Tôi đồng ý cho phép hệ thống tạo <em>Share Card</em> từ thứ hạng và danh hiệu mô phỏng của hồ sơ này.</span>
-            </label>
-          </div>
-
-          <p class="text-[11px] text-slate-400 pt-2 border-t border-slate-800">
-            Để rút hồ sơ và xóa toàn bộ dữ liệu cá nhân trong giai đoạn MVP, liên hệ ban quản trị CLB hoặc gửi yêu cầu từ đúng email đã đăng ký.
-          </p>
-        </div>
-
-        <div class="glass rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-relaxed">
-          <h3 class="font-bold text-base text-white">Nguyên tắc an toàn &amp; Cộng đồng</h3>
-          <ul class="list-disc pl-5 space-y-1.5">
-            <li><strong>100% không tiền thật:</strong> Không nạp, không rút tiền mặt, không đổi điểm ra voucher hay hiện vật trực tiếp.</li>
-            <li><strong>100% User ↔ Hệ thống:</strong> Không có sổ lệnh P2P, không chuyển/tặng credit hay mã giữa các tài khoản.</li>
-            <li><strong>Quy tắc phòng chat cộng đồng:</strong> Chỉ trao đổi văn minh, tôn trọng thành viên khác; nghiêm cấm spam, công kích cá nhân hoặc gửi link rác.</li>
-            <li><strong>Từ vựng chuẩn:</strong> Nền tảng mô phỏng tín nhiệm · Mã định danh/Hồ sơ · Credit mô phỏng · Phân bổ/Rút phân bổ · Biến động giảm/Thay đổi thứ hạng.</li>
-          </ul>
-        </div>
+      <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-1">
+        <div class="font-bold text-amber-300">🏆 Quỹ điểm BXH cố định (1.000.000 điểm)</div>
+        <p class="text-slate-300 leading-relaxed">
+          Toàn bộ hồ sơ trên sàn (cả cũ lẫn mới) <strong class="text-white">chia nhau đúng 1.000.000 điểm</strong> theo tỷ trọng (<span class="font-mono text-white">reserve + base_points</span>). Một người tăng thì tỷ trọng những người khác tự chia lại.
+        </p>
       </div>
+    </div>
+  </div>
+
+  <!-- 2. Quy trình niêm yết & Giao dịch -->
+  <div class="glass rounded-2xl p-5 border border-slate-800 space-y-3">
+    <h3 class="text-base font-bold text-white">2. Quy trình niêm yết (100% Opt-in) & Giao dịch</h3>
+    <ul class="space-y-2 list-disc list-inside text-xs leading-relaxed">
+      <li><strong class="text-white">Bước 1 – Đề xuất:</strong> Nhập Email, Họ tên và tick chọn các thành tích thực tế của người được đề xuất.</li>
+      <li><strong class="text-white">Bước 2 – Xác nhận:</strong> Người được mời đăng nhập bằng đúng email đó, <strong class="text-amber-300">tự đặt mã niêm yết 3–4 chữ cái</strong> rồi bấm <em>Đồng ý lên sàn</em> (hoặc <em>Từ chối</em>).</li>
+      <li><strong class="text-white">Bước 3 – Giao dịch:</strong> Dùng <em>Credit khả dụng</em> để Phân bổ / Rút phân bổ trực tiếp với hệ thống (chọn nhanh <strong class="text-white">5 · 10 · 30</strong> đơn vị hoặc nhập tùy ý).</li>
+      <li><strong class="text-white">Giới hạn an toàn:</strong> Trần tối đa <strong class="text-white">40% ví</strong> cho mỗi mã. Chủ sở hữu mã <strong class="text-rose-400">không được tự mua mã của chính mình (0%)</strong>.</li>
+      <li><strong class="text-white">Chốt Bảng xếp hạng:</strong> Chốt định kỳ vào <strong class="text-amber-300">21h tối Chủ nhật</strong> hàng tuần.</li>
+    </ul>
+  </div>
+
+  <!-- 3. Bảng điểm nền (base_points) & Tier -->
+  <div class="glass rounded-2xl p-5 border border-slate-800 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-base font-bold text-white">3. Bảng điểm nền (base_points) & Định hạng Tier</h3>
+      <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">Max 500đ/mục · Mỗi bậc -50đ · Chỉ lấy Top 5+</span>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-slate-800">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="bg-slate-900 text-slate-300 border-b border-slate-800">
+            <th class="py-2.5 px-3 font-semibold">Nhóm thành tích</th>
+            <th class="py-2.5 px-3 font-semibold">Hạng mục / Cấp độ</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Điểm nền</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/80 bg-[#070a12]">
+          <tr>
+            <td class="py-2 px-3 font-semibold text-amber-300" rowspan="4">1. Cuộc thi / Startup<br><span class="text-[10px] font-normal text-slate-400">(Chỉ Top 5 trở lên)</span></td>
+            <td class="py-2 px-3">Quán quân Quốc tế</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+500</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3">Á quân QT / Quán quân Quốc gia</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+450</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3">Quý quân QT / Á quân QG / Quán quân Tỉnh</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+400</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3">Top 4–5 QT (350) · QG (300) · Tỉnh (250) · Trường UEH (200)</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+200 – 350</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3 font-semibold text-cyan-300" rowspan="2">2. NCKH</td>
+            <td class="py-2 px-3">Bài báo quốc tế Q1 (500) · Q2 / Nhất QG (450) · Q3 (400)</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+400 – 500</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3">Q4 / Scopus / Nhất Trường (350) · Kỷ yếu QT (250)</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+250 – 350</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3 font-semibold text-purple-300">3. Học bổng</td>
+            <td class="py-2 px-3">Xuất sắc (400) · Giỏi (300) · Khoa / Trường (200)</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+200 – 400</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3 font-semibold text-pink-300">4. Chủ nhiệm CLB</td>
+            <td class="py-2 px-3">Top 1 UEH (500) · Top 2 (400) · Top 3 (300) · Mặc định (200)</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+200 – 500</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3 font-semibold text-emerald-300">5. Kinh nghiệm</td>
+            <td class="py-2 px-3">MNCs (300) · MNCs VN (250) · FDI (200) · SME / Startup (100)</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-400">+100 – 300</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+      <span class="text-slate-400">Quy đổi Tier:</span>
+      <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">Tier S: ≥ 1.000đ</span>
+      <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-semibold">Tier A: 600–999đ</span>
+      <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">Tier B: 300–599đ</span>
+      <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-semibold">Tier C: &lt; 300đ</span>
+    </div>
+  </div>
+
+  <!-- 4. Pháp lý & Bảo mật -->
+  <div class="glass rounded-2xl p-5 border border-slate-800 space-y-2.5">
+    <h3 class="text-base font-bold text-white">4. Pháp lý & Cam kết Cộng đồng</h3>
+    <ul class="space-y-1.5 list-disc list-inside text-xs leading-relaxed text-slate-300">
+      <li><strong class="text-white">Không liên quan tiền thật:</strong> Toàn bộ credit trên ScoutX là điểm mô phỏng nội bộ, không có giá trị quy đổi ra tiền mặt, tài sản hay chứng khoán thật.</li>
+      <li><strong class="text-white">Không giao dịch P2P:</strong> Mọi lệnh mua/bán thực hiện trực tiếp với quỹ hệ thống theo công thức công khai; không hỗ trợ chuyển nhượng giữa hai người chơi.</li>
+      <li><strong class="text-white">Đồng thuận 100% (Opt-in):</strong> Không ai bị niêm yết khi chưa tự đăng nhập xác nhận và chọn mã.</li>
+      <li><strong class="text-white">Mỗi người 1 mã (1 User = 1 Profile):</strong> Khóa cứng mỗi email/tài khoản chỉ sở hữu tối đa 1 hồ sơ để chống thao túng.</li>
+      <li><strong class="text-white">Quyền riêng tư:</strong> Chỉ hiển thị thông tin công khai do người dùng xác nhận; chủ mã có quyền yêu cầu chỉnh sửa hoặc gỡ bỏ bất kỳ lúc nào.</li>
+    </ul>
+  </div>
+
+</div>
     </section>
 
   </main>
