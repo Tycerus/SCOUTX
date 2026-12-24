@@ -1572,7 +1572,7 @@
       }
     }
 
-    function renderTopGainers() {
+       function renderTopGainers() {
       const el = document.getElementById('topGainersList');
       if (!el) return;
       if (!topGainers.length) {
@@ -1583,10 +1583,10 @@
       }
 
       el.innerHTML = topGainers.map((g, idx) => {
-        const rawLabel = String(g.player_label || 'Scout');
+        const rawLabel = String(g.player_label || '').trim();
         const ownerProf = g.owner_code ? profiles.find(p => p.code === g.owner_code) : null;
         const displayName = ownerProf?.name
-          || (rawLabel.includes('@') ? rawLabel.split('@')[0].replace(/\*+/g, '').toUpperCase() : rawLabel);
+          || (!rawLabel.includes('@') && rawLabel ? rawLabel : `Scout #${idx + 1}`);
 
         const rowCls = idx === 0 ? 'scout-top1' : idx === 1 ? 'scout-top2' : idx === 2 ? 'scout-top3' : 'bg-slate-900/70 border border-slate-800';
         const badge = idx === 0 ? '🔥' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
@@ -1595,9 +1595,9 @@
           : idx === 2 ? 'bg-orange-400 text-slate-950'
           : 'bg-slate-800 text-slate-300';
 
-      const equity = Number(g.equity ?? g.total_equity ?? 1000);
-const gain = Number(g.pnl ?? g.gain ?? g.profit ?? (equity - 1000));
-const pct = Number(g.pnl_pct ?? g.gain_pct ?? ((gain / 1000) * 100));
+        const equity = Number(g.equity ?? g.total_equity ?? 1000);
+        const gain = Number(g.gain ?? g.pnl ?? g.profit ?? (equity - 1000));
+        const pct = Number(g.gain_pct ?? g.pnl_pct ?? ((gain / 1000) * 100));
         const gainCls = gain > 0 ? 'text-emerald-400' : gain < 0 ? 'text-rose-400' : 'text-slate-300';
         const sign = gain > 0 ? '+' : '';
         const roleBadge = g.owner_code
