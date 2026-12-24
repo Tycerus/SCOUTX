@@ -483,17 +483,45 @@
           </div>
           <span class="text-xs px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">Đang mở vote</span>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <!-- VOTE TOP IPO -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
             <div class="font-bold text-emerald-400">🔥 Top IPO Tuần (Hồ sơ niêm yết)</div>
+            <div class="relative">
+              <div class="flex gap-2">
+                <input id="voteIpoInput" type="text" autocomplete="off"
+                  oninput="onVoteIpoInput()" onfocus="onVoteIpoInput()"
+                  placeholder="Nhập mã hoặc tên (VD: DT, LAA...)"
+                  class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white outline-none focus:border-emerald-400" />
+                <button type="button" onclick="submitVoteFromInput('ipo')"
+                  class="px-3 py-2 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shrink-0">
+                  Vote
+                </button>
+              </div>
+              <div id="voteIpoSuggest" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 shadow-2xl"></div>
+            </div>
             <div id="voteIpoList" class="space-y-1.5"></div>
           </div>
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
+
+          <!-- VOTE TOP SCOUT -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
             <div class="font-bold text-amber-300">🏆 Top Scout Tuần (Người chơi)</div>
+            <div class="relative">
+              <div class="flex gap-2">
+                <input id="voteScoutInput" type="text" autocomplete="off"
+                  oninput="onVoteScoutInput()" onfocus="onVoteScoutInput()"
+                  placeholder="Nhập tên Scout (VD: Tài, Dương...)"
+                  class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white outline-none focus:border-amber-400" />
+                <button type="button" onclick="submitVoteFromInput('scout')"
+                  class="px-3 py-2 rounded-lg font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shrink-0">
+                  Vote
+                </button>
+              </div>
+              <div id="voteScoutSuggest" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 shadow-2xl"></div>
+            </div>
             <div id="voteScoutList" class="space-y-1.5"></div>
           </div>
         </div>
-      </div>
 
       <div id="shareCardBox" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start scroll-mt-32">
       <div class="glass rounded-2xl p-5 space-y-4">
@@ -2800,36 +2828,167 @@
       showToast('Đã ghi nhận phiếu bình chọn tuần này!', 'ok');
       await loadWeeklyVotes();
     }
+        let selectedVoteIpo = '';
+    let selectedVoteScout = '';
+    let voteScoutTimer = null;
+
+    function onVoteIpoInput() {
+      const input = document.getElementById('voteIpoInput');
+      const box = document.getElementById('voteIpoSuggest');
+      if (!input || !box) return;
+      const q = input.value.trim().toLowerCase();
+      selectedVoteIpo = '';
+
+      const candidates = profiles
+        .filter(p => p.status !== 'delisted')
+        .filter(p => !q || (p.code || '').toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q))
+        .slice(0, 8);
+
+      if (!candidates.length) {
+        box.innerHTML = `<div class="px-3 py-2 text-slate-400">Không tìm thấy mã nào khớp "${esc(input.value.trim())}".</div>`;
+      } else {
+        box.innerHTML = candidates.map(p => `
+          <button type="button" onclick="pickVoteIpo(${jsArg(p.code)}, ${jsArg(p.name)})"
+            class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center justify-between gap-2 border-b border-slate-800/60 last:border-b-0">
+            <span class="truncate"><strong class="text-emerald-300">${esc(p.code)}</strong> <span class="text-slate-300">· ${esc(p.name)}</span></span>
+            <span class="text-[10px] text-slate-400 shrink-0">${pointsOf(p).toLocaleString()} điểm</span>
+          </button>
+        `).join('');
+      }
+      box.classList.remove('hidden');
+    }
+
+    function pickVoteIpo(code, name) {
+      selectedVoteIpo = code;
+      const input = document.getElementById('voteIpoInput');
+      if (input) input.value = `${code} — ${name}`;
+      document.getElementById('voteIpoSuggest')?.classList.add('hidden');
+    }
+
+    function onVoteScoutInput() {
+      const input = document.getElementById('voteScoutInput');
+      const box = document.getElementById('voteScoutSuggest');
+      if (!input || !box) return;
+      const q = input.value.trim();
+      const ql = q.toLowerCase();
+      selectedVoteScout = '';
+
+      clearTimeout(voteScoutTimer);
+      voteScoutTimer = setTimeout(async () => {
+        const nameSet = new Map();
+
+        // 1) Lấy từ danh sách topGainers hiện có
+        topGainers.forEach(g => {
+          const ownerProf = g.owner_code ? profiles.find(p => p.code === g.owner_code) : null;
+          const fullName = ownerProf?.name || publicLabel(g.player_label);
+          if (fullName) nameSet.set(fullName, { name: fullName, sub: g.owner_code ? `Chủ mã ${g.owner_code}` : 'Scout tuần' });
+        });
+
+        // 2) Lấy thêm từ hồ sơ niêm yết (để tìm tên không nằm trong top 10)
+        profiles.forEach(p => {
+          if (p.name && !nameSet.has(p.name)) {
+            nameSet.set(p.name, { name: p.name, sub: `Mã ${p.code}` });
+          }
+        });
+
+        // 3) Nếu đã đăng nhập và gõ >= 2 ký tự, tra thêm từ danh bạ thành viên
+        if (q.length >= 2 && session?.user) {
+          try {
+            const rows = await searchDirectory(q);
+            rows.forEach(m => {
+              if (m.full_name && !nameSet.has(m.full_name)) {
+                nameSet.set(m.full_name, { name: m.full_name, sub: m.major || m.school || 'Thành viên' });
+              }
+            });
+          } catch {}
+        }
+
+        const candidates = [...nameSet.values()]
+          .filter(item => !ql || item.name.toLowerCase().includes(ql))
+          .slice(0, 8);
+
+        if (!candidates.length) {
+          box.innerHTML = `<div class="px-3 py-2 text-slate-400">Không tìm thấy Scout nào khớp "${esc(q)}".</div>`;
+        } else {
+          box.innerHTML = candidates.map(item => `
+            <button type="button" onclick="pickVoteScout(${jsArg(item.name)})"
+              class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center justify-between gap-2 border-b border-slate-800/60 last:border-b-0">
+              <span class="font-semibold text-white truncate">${esc(item.name)}</span>
+              <span class="text-[10px] text-amber-300/80 shrink-0">${esc(item.sub)}</span>
+            </button>
+          `).join('');
+        }
+        box.classList.remove('hidden');
+      }, 150);
+    }
+
+    function pickVoteScout(name) {
+      selectedVoteScout = name;
+      const input = document.getElementById('voteScoutInput');
+      if (input) input.value = name;
+      document.getElementById('voteScoutSuggest')?.classList.add('hidden');
+    }
+
+    async function submitVoteFromInput(category) {
+      if (category === 'ipo') {
+        const raw = (document.getElementById('voteIpoInput')?.value || '').trim();
+        const code = selectedVoteIpo || raw.split('—')[0].trim().toUpperCase();
+        const valid = profiles.find(p => p.code.toUpperCase() === code && p.status !== 'delisted');
+        if (!valid) {
+          showToast('Vui lòng chọn đúng một mã IPO từ danh sách gợi ý.', 'err');
+          return;
+        }
+        await castVote('ipo', valid.code);
+      } else {
+        const name = (selectedVoteScout || document.getElementById('voteScoutInput')?.value || '').trim();
+        if (name.length < 2) {
+          showToast('Vui lòng nhập hoặc chọn tên Scout từ danh sách gợi ý.', 'err');
+          return;
+        }
+        await castVote('scout', name);
+      }
+    }
+
+    // Tự ẩn dropdown gợi ý khi click ra ngoài
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#voteIpoInput, #voteIpoSuggest')) {
+        document.getElementById('voteIpoSuggest')?.classList.add('hidden');
+      }
+      if (!e.target.closest('#voteScoutInput, #voteScoutSuggest')) {
+        document.getElementById('voteScoutSuggest')?.classList.add('hidden');
+      }
+    });
+
     function renderWeeklyVotes() {
       const ipoBox = document.getElementById('voteIpoList');
       const scoutBox = document.getElementById('voteScoutList');
       if (!ipoBox || !scoutBox) return;
-      const getVote = (cat, id) => weeklyVotes.find(v => v.category === cat && v.target_id === id) || { votes: 0, my_vote: false };
 
-      const topIpo = profiles.filter(p => p.status !== 'delisted').slice(0, 6);
-      ipoBox.innerHTML = topIpo.map(p => {
-        const v = getVote('ipo', p.code);
-        return `<div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-lg px-2.5 py-2">
-          <div class="min-w-0 truncate"><strong class="text-white">${esc(p.code)}</strong> <span class="text-slate-400">· ${esc(p.name)}</span></div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-emerald-300 font-semibold">${v.votes} phiếu</span>
-            <button type="button" onclick="castVote('ipo', ${jsArg(p.code)})" class="px-2.5 py-1 rounded-md font-semibold ${v.my_vote ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${v.my_vote ? 'Đã vote' : 'Vote'}</button>
-          </div>
-        </div>`;
-      }).join('') || '<div class="text-slate-500">Chưa có hồ sơ.</div>';
+      const ipoVotes = weeklyVotes.filter(v => v.category === 'ipo').sort((a, b) => Number(b.votes) - Number(a.votes)).slice(0, 5);
+      ipoBox.innerHTML = ipoVotes.length
+        ? ipoVotes.map(v => {
+            const p = profiles.find(x => x.code === v.target_id);
+            return `<div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-lg px-2.5 py-2">
+              <div class="min-w-0 truncate"><strong class="text-white">${esc(v.target_id)}</strong> ${p ? `<span class="text-slate-400">· ${esc(p.name)}</span>` : ''}</div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-emerald-300 font-semibold">${v.votes} phiếu</span>
+                <button type="button" onclick="castVote('ipo', ${jsArg(v.target_id)})" class="px-2.5 py-1 rounded-md font-semibold ${v.my_vote ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${v.my_vote ? 'Đã vote' : 'Vote'}</button>
+              </div>
+            </div>`;
+          }).join('')
+        : '<div class="text-slate-500 text-[11px]">Chưa có phiếu nào. Hãy gõ mã ở ô trên để vote đầu tiên!</div>';
 
-      const scouts = topGainers.slice(0, 6);
-      scoutBox.innerHTML = scouts.map(g => {
-        const label = publicLabel(g.player_label);
-        const v = getVote('scout', label);
-        return `<div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-lg px-2.5 py-2">
-          <div class="min-w-0 truncate"><strong class="text-white">${esc(label)}</strong></div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-amber-300 font-semibold">${v.votes} phiếu</span>
-            <button type="button" onclick="castVote('scout', ${jsArg(label)})" class="px-2.5 py-1 rounded-md font-semibold ${v.my_vote ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${v.my_vote ? 'Đã vote' : 'Vote'}</button>
-          </div>
-        </div>`;
-      }).join('') || '<div class="text-slate-500">Chưa có dữ liệu Scout tuần này.</div>';
+      const scoutVotes = weeklyVotes.filter(v => v.category === 'scout').sort((a, b) => Number(b.votes) - Number(a.votes)).slice(0, 5);
+      scoutBox.innerHTML = scoutVotes.length
+        ? scoutVotes.map(v => `
+            <div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-lg px-2.5 py-2">
+              <div class="min-w-0 truncate"><strong class="text-white">${esc(v.target_id)}</strong></div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-amber-300 font-semibold">${v.votes} phiếu</span>
+                <button type="button" onclick="castVote('scout', ${jsArg(v.target_id)})" class="px-2.5 py-1 rounded-md font-semibold ${v.my_vote ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${v.my_vote ? 'Đã vote' : 'Vote'}</button>
+              </div>
+            </div>`).join('')
+        : '<div class="text-slate-500 text-[11px]">Chưa có phiếu nào. Hãy gõ tên Scout ở ô trên để vote đầu tiên!</div>';
     }
 
     subscribeCommunityChat();
