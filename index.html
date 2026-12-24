@@ -73,7 +73,11 @@
     <section class="glass rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-       <h2 class="font-semibold text-sm">Bảng xếp hạng toàn sàn</h2>
+      <h2 class="font-semibold text-sm flex flex-wrap items-center gap-2">
+  Bảng xếp hạng Hồ sơ niêm yết
+  <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Có thể phân bổ</span>
+  <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Tạm tính · Chốt Chủ nhật 21:00</span>
+</h2>
           <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
         </div>
         <div class="flex items-center gap-2">
@@ -116,6 +120,19 @@
           </div>
         </div>
       </div>
+        <!-- Daily Price Board (21:00 reference) -->
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-white">Bảng điện Mã định danh (chốt tham chiếu 21:00 mỗi ngày)</div>
+            <div class="flex flex-wrap gap-2 text-[10px]">
+              <span class="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">Tím: Tăng mạnh (&ge; +5%)</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Xanh: Tăng</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Vàng: Đứng giá</span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Đỏ: Giảm</span>
+            </div>
+          </div>
+          <div id="priceBoardGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs"></div>
+        </div>
 
       <!-- Personal Info Summary -->
       <div class="glass rounded-2xl p-5 space-y-4">
@@ -303,7 +320,10 @@
       <div class="glass rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h3 class="font-bold text-base">Top 10 người lời nhiều nhất tuần này</h3>
+         <h3 class="font-bold text-base flex flex-wrap items-center gap-2">
+  Top 10 Mã người chơi (Scout) lời nhất tuần
+  <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Không giao dịch được</span>
+</h3>
             <p class="text-xs text-slate-400">Xếp hạng hiệu suất sinh lời mô phỏng (tài khoản được ẩn danh một phần email).</p>
           </div>
           <span class="text-xs px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">Top 10 tuần</span>
@@ -521,6 +541,7 @@
     let txLog = [];
     let topGainers = [];
     let marketToday = null;
+    let priceBoard = [];
     let selectedCode = null;
     let tradeMode = 'buy';
     let authMode = 'login';
@@ -607,13 +628,15 @@
       session = s;
 
       // Load public RPC stats gracefully (won't break UI if SQL RPC not created yet)
-      const [gainersRes, todayRes] = await Promise.all([
+          const [gainersRes, todayRes, boardRes] = await Promise.all([
         sb.rpc('get_weekly_top_gainers').then(r => r).catch(() => ({ data: null, error: true })),
-        sb.rpc('get_market_today').then(r => r).catch(() => ({ data: null, error: true }))
+        sb.rpc('get_market_today').then(r => r).catch(() => ({ data: null, error: true })),
+        sb.rpc('get_price_board').then(r => r).catch(() => ({ data: null, error: true }))
       ]);
 
       topGainers = (!gainersRes.error && Array.isArray(gainersRes.data)) ? gainersRes.data : [];
       marketToday = (!todayRes.error && todayRes.data) ? (Array.isArray(todayRes.data) ? todayRes.data[0] : todayRes.data) : null;
+      priceBoard = (!boardRes.error && Array.isArray(boardRes.data)) ? boardRes.data : [];
 
       if (session?.user) {
         const uid = session.user.id;
@@ -694,7 +717,50 @@
     }
 
     // #8: Overview Tab
-    function renderOverview(loggedIn, totalEquity) {
+        function renderPriceBoard() {
+      const grid = document.getElementById('priceBoardGrid');
+      if (!grid) return;
+      if (!priceBoard.length) {
+        grid.innerHTML = '<div class="col-span-full text-slate-400 text-xs py-3 text-center">Chưa có dữ liệu bảng điện.</div>';
+        return;
+      }
+
+      grid.innerHTML = priceBoard.map(item => {
+        const pct = Number(item.diff_pct || 0);
+        const diff = Number(item.diff || 0);
+        let style = 'bg-amber-500/10 border-amber-500/30 text-amber-300';
+        let label = 'Đứng giá';
+        let sign = '';
+
+        if (pct >= 5) {
+          style = 'bg-purple-500/15 border-purple-500/40 text-purple-300';
+          label = 'Tăng mạnh';
+          sign = '+';
+        } else if (pct > 0) {
+          style = 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300';
+          label = 'Tăng';
+          sign = '+';
+        } else if (pct < 0) {
+          style = 'bg-rose-500/15 border-rose-500/35 text-rose-300';
+          label = 'Giảm';
+        }
+
+        return `
+          <button type="button" onclick="selectProfile('${item.code}'); switchTab('market');"
+            class="text-left rounded-xl border p-2.5 transition hover:brightness-110 ${style}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-black text-sm text-white">${item.code}</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/25">${label}</span>
+            </div>
+            <div class="text-[11px] opacity-90 truncate mt-0.5">${item.name || ''}</div>
+            <div class="mt-1.5 font-bold tabular-nums">${fmt(item.current_price)} <span class="text-[10px] font-normal">credit</span></div>
+            <div class="text-[11px] font-semibold tabular-nums">${sign}${fmt(diff)} (${sign}${pct.toFixed(1)}%)</div>
+          </button>`;
+      }).join('');
+    }
+    function renderOverview(loggedIn, totalEquity) 
+          renderPriceBoard();
+{
       const todayStr = new Date().toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
       document.getElementById('todayDateLabel').textContent = todayStr;
 
@@ -745,6 +811,9 @@
       }
 
       const activeCodes = Object.values(holdings).filter(q => q > 0).length;
+        const roleBadge = wallet.owner_code
+        ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Đã niêm yết: ${wallet.owner_code}</span>`
+        : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600 font-semibold">👤 Scout (Người chơi)</span>`;
       const pnl = totalEquity - 1000;
       const pnlPct = (pnl / 1000) * 100;
       const pnlClass = pnl > 0 ? 'text-emerald-400' : pnl < 0 ? 'text-rose-400' : 'text-slate-300';
@@ -759,7 +828,10 @@
                 : `<span class="text-sm font-bold text-emerald-400">${(session.user.email || 'U')[0].toUpperCase()}</span>`}
             </div>
             <div class="min-w-0 flex-1">
-              <div class="text-slate-400">Email sinh viên</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-slate-400">Scout</span>
+                ${roleBadge}
+              </div>
               <div class="font-semibold text-white truncate" title="${session.user.email}">${session.user.email}</div>
               <label for="avatarFileInput" class="inline-block mt-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 cursor-pointer transition">
                 📷 Tải ảnh đại diện
@@ -1033,7 +1105,10 @@
           <div class="flex items-center gap-3 min-w-0">
             <span class="w-7 h-7 rounded-full ${badge} flex items-center justify-center text-xs font-bold shrink-0">#${idx + 1}</span>
             <div class="truncate">
-              <div class="font-semibold text-white truncate">${g.player_label}</div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-semibold text-white truncate">${g.player_label}</span>
+                ${g.owner_code ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${g.owner_code}</span>` : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Scout</span>`}
+              </div>
               <div class="text-[11px] text-slate-400">Tổng tài sản: ${fmt(g.equity)} credit</div>
             </div>
           </div>
