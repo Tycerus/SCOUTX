@@ -590,10 +590,10 @@
           <input id="sugEmail" type="email" autocomplete="off" placeholder="banb@st.ueh.edu.vn"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
           <div id="sugEmailResults" class="hidden mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 text-xs"></div>
+          <div id="sugPersonInfo" role="status"></div>
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1.5">Danh hiệu / Thành tích nổi bật (chọn nhiều mục)</label>
-                   <div id="sugPersonInfo" class="mb-2"></div>
                    <div id="sugTagsGroup" class="max-h-56 overflow-y-auto pr-1 space-y-2.5 text-xs">
             <div>
               <div class="text-[10px] font-semibold uppercase tracking-wide text-amber-300 mb-1">1. Cuộc thi / Startup (chỉ Top 5 trở lên)</div>
@@ -2026,6 +2026,7 @@
     function closeSuggestProfileModal() {
       document.getElementById('suggestModal').classList.add('hidden');
       document.getElementById('sugPersonInfo').innerHTML = '';
+      document.getElementById('sugSubmitBtn').disabled = false;
       ['sugEmailResults', 'sugNameResults'].forEach(id => document.getElementById(id).classList.add('hidden'));
     }
       function getTierFromPoints(pts) {
@@ -2295,6 +2296,32 @@
       body.innerHTML = `<div class="flex items-center gap-3">${avatar}<div class="font-bold text-lg text-white">${esc(m?.full_name || p?.name)}</div></div>${personal}${valuation}${edit}`;
     }
 
+    function listedBadge(userId) {
+      const p = profiles.find(x => x.owner_user_id === userId);
+      return p ? ` <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Đã IPO · ${esc(p.code)}</span>` : '';
+    }
+
+    // Email đã IPO: báo ngay và khóa nút gửi
+    let listedSeq = 0, listedTimer = null;
+    async function checkListed() {
+      const seq = ++listedSeq;
+      const email = $id('sugEmail').value.trim().toLowerCase();
+      const info = $id('sugPersonInfo'), btn = $id('sugSubmitBtn');
+      info.innerHTML = '';
+      btn.disabled = false;
+      if (!session?.user || !/@[^@\s]+\.[a-z]{2,}$/.test(email)) return;
+      const { data: code } = await sb.rpc('check_email_listed', { p_email: email });
+      if (seq !== listedSeq || !code) return;
+      info.innerHTML = `<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 px-3 py-2 text-xs">
+        Người này <strong>đã IPO</strong> với mã <strong>${esc(code)}</strong>, không cần đề xuất lại.
+        <button type="button" onclick="closeSuggestProfileModal(); selectProfile(${jsArg(code)})" class="underline font-semibold ml-1">Xem hồ sơ</button></div>`;
+      btn.disabled = true;
+    }
+    $id('sugEmail').addEventListener('input', () => {
+      clearTimeout(listedTimer);
+      listedTimer = setTimeout(checkListed, 350);
+    });
+
     // Gõ tên -> gợi ý email bên dưới để chọn
     (function bindNameSuggest() {
       const input = $id('sugFullName'), box = $id('sugNameResults');
@@ -2303,7 +2330,6 @@
         clearTimeout(timer);
         const mine = ++seq;
         const q = input.value.trim();
-        $id('sugPersonInfo').innerHTML = '';
         if (q.length < 2 || !session?.user) { box.classList.add('hidden'); return; }
         timer = setTimeout(async () => {
           let rows, failed = '';
@@ -2312,13 +2338,14 @@
           if (mine !== seq) return;
           box.innerHTML = rows.length
             ? rows.map((m, i) => `<button type="button" data-i="${i}" class="block w-full text-left px-3 py-2 hover:bg-slate-800">
-                <span class="font-semibold text-white">${esc(m.full_name)}</span><span class="block text-cyan-300 break-all">${esc(m.email)}</span></button>`).join('')
+                <span class="font-semibold text-white">${esc(m.full_name)}</span>${listedBadge(m.user_id)}<span class="block text-cyan-300 break-all">${esc(m.email)}</span></button>`).join('')
             : `<div class="px-3 py-2 text-slate-400">${esc(failed ? 'Chưa tra được: ' + failed : 'Không tìm thấy. Bạn có thể nhập email bằng tay.')}</div>`;
           box.querySelectorAll('button').forEach(b => b.onclick = () => {
             const m = rows[b.dataset.i];
             input.value = m.full_name;
             $id('sugEmail').value = m.email;
             box.classList.add('hidden');
+            checkListed();
           });
           box.classList.remove('hidden');
         }, 250);
