@@ -1595,9 +1595,9 @@
           : idx === 2 ? 'bg-orange-400 text-slate-950'
           : 'bg-slate-800 text-slate-300';
 
-        const gain = Number(g.gain || g.profit || 0);
-        const equity = Number(g.equity || g.total_equity || 1000 + gain);
-        const pct = Number(g.gain_pct || (gain / 1000) * 100);
+      const equity = Number(g.equity ?? g.total_equity ?? 1000);
+const gain = Number(g.pnl ?? g.gain ?? g.profit ?? (equity - 1000));
+const pct = Number(g.pnl_pct ?? g.gain_pct ?? ((gain / 1000) * 100));
         const gainCls = gain > 0 ? 'text-emerald-400' : gain < 0 ? 'text-rose-400' : 'text-slate-300';
         const sign = gain > 0 ? '+' : '';
         const roleBadge = g.owner_code
