@@ -454,7 +454,7 @@
           </div>
         </details>
         <div id="newsFilters" class="flex flex-wrap gap-2 scroll-mt-32"></div>
-        <div id="newsList" class="space-y-3"></div>
+      <div id="newsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
         <nav id="newsPager" aria-label="Trang bảng tin" class="flex flex-wrap items-center justify-center gap-2"></nav>
       </div>
       <div id="paneChat">
@@ -2484,7 +2484,7 @@
       try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
     }
 
-    const NEWS_PER_PAGE = 5;
+    const NEWS_PER_PAGE = 8;
     let newsPage = 1;
     function goPage(n) {
       newsPage = n;
@@ -2525,17 +2525,17 @@
       const act = (label, call) => `<button type="button" onclick="${call}" class="hover:text-white underline">${label}</button>`;
       const id = jsArg(p.id);
       const link = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" class="block rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
-          ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" class="w-full h-52 object-cover" />` : ''}
+          ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" class="w-full h-32 object-cover" />` : ''}
           <div class="px-3 py-2 text-xs text-cyan-300">${esc(new URL(url).hostname)} ↗</div></a>` : '';
-      return `<article class="glass rounded-2xl p-4 space-y-2 ${p.pinned ? '!border-amber-500/50' : ''}">
+      return `<article classglass rounded-2xl p-3 flex flex-col gap-2 h-full ${p.pinned ? '!border-amber-500/50' : ''}">
         <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
           ${p.pinned ? '<span class="text-amber-300">Đã ghim</span>' : ''}${p.hidden ? '<span class="text-rose-300">Đang ẩn</span>' : ''}
           <span class="text-white font-semibold">${esc(publicLabel(p.author_name))}</span>
           ${p.author_code ? `<span class="text-emerald-300">${esc(p.author_code)}</span>` : ''}
           <span>${new Date(p.created_at).toLocaleString('vi-VN')} · ${esc(p.category)}</span>
         </div>
-        <h4 class="font-bold break-words">${esc(p.title)}</h4>
-        ${p.body ? `<p class="text-sm text-slate-300 whitespace-pre-line break-words line-clamp-3">${esc(p.body)}</p>` : ''}
+        <h4 class="font-bold text-sm leading-snug break-words line-clamp-2">${esc(p.title)}</h4>
+        ${p.body ? `<p class="text-xs text-slate-300 whitespace-pre-line break-words line-clamp-2">${esc(p.body)}</p>` : ''}
         ${p.body.length > 200 || p.body.split('\n').length > 3 ? `<button type="button" onclick="this.previousElementSibling.classList.toggle('line-clamp-3')" class="text-xs underline text-slate-400">Xem thêm / thu gọn</button>` : ''}
         ${link}
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
