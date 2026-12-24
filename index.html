@@ -1574,6 +1574,7 @@
 
     function renderTopGainers() {
       const el = document.getElementById('topGainersList');
+      if (!el) return;
       if (!topGainers.length) {
         el.innerHTML = `<div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-center">
           Chưa có dữ liệu Top 10 tuần này.
@@ -1581,51 +1582,47 @@
         return;
       }
 
-           const el = document.getElementById('topGainersList');
-      if (el) {
-        el.innerHTML = topGainers.map((g, idx) => {
-          // Ưu tiên tên thật theo mã hồ sơ nếu là Chủ mã, không thì lấy tên trước dấu @ (bỏ đuôi email)
-          const rawLabel = String(g.player_label || 'Scout');
-          const ownerProf = g.owner_code ? profiles.find(p => p.code === g.owner_code) : null;
-          const displayName = ownerProf?.name
-            || (rawLabel.includes('@') ? rawLabel.split('@')[0].replace(/\*+/g, '').toUpperCase() : rawLabel);
+      el.innerHTML = topGainers.map((g, idx) => {
+        const rawLabel = String(g.player_label || 'Scout');
+        const ownerProf = g.owner_code ? profiles.find(p => p.code === g.owner_code) : null;
+        const displayName = ownerProf?.name
+          || (rawLabel.includes('@') ? rawLabel.split('@')[0].replace(/\*+/g, '').toUpperCase() : rawLabel);
 
-          const rowCls = idx === 0 ? 'scout-top1' : idx === 1 ? 'scout-top2' : idx === 2 ? 'scout-top3' : 'bg-slate-900/70 border border-slate-800';
-          const badge = idx === 0 ? '🔥' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-          const badgeCls = idx === 0 ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-lg shadow-orange-500/40'
-            : idx === 1 ? 'bg-slate-200 text-slate-950'
-            : idx === 2 ? 'bg-orange-400 text-slate-950'
-            : 'bg-slate-800 text-slate-300';
+        const rowCls = idx === 0 ? 'scout-top1' : idx === 1 ? 'scout-top2' : idx === 2 ? 'scout-top3' : 'bg-slate-900/70 border border-slate-800';
+        const badge = idx === 0 ? '🔥' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const badgeCls = idx === 0 ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-lg shadow-orange-500/40'
+          : idx === 1 ? 'bg-slate-200 text-slate-950'
+          : idx === 2 ? 'bg-orange-400 text-slate-950'
+          : 'bg-slate-800 text-slate-300';
 
-          const gain = Number(g.gain || g.profit || 0);
-          const equity = Number(g.equity || g.total_equity || 1000 + gain);
-          const pct = Number(g.gain_pct || (gain / 1000) * 100);
-          const gainCls = gain > 0 ? 'text-emerald-400' : gain < 0 ? 'text-rose-400' : 'text-slate-300';
-          const sign = gain > 0 ? '+' : '';
-          const roleBadge = g.owner_code
-            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${esc(g.owner_code)}</span>`
-            : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/40">Scout</span>`;
+        const gain = Number(g.gain || g.profit || 0);
+        const equity = Number(g.equity || g.total_equity || 1000 + gain);
+        const pct = Number(g.gain_pct || (gain / 1000) * 100);
+        const gainCls = gain > 0 ? 'text-emerald-400' : gain < 0 ? 'text-rose-400' : 'text-slate-300';
+        const sign = gain > 0 ? '+' : '';
+        const roleBadge = g.owner_code
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${esc(g.owner_code)}</span>`
+          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/40">Scout</span>`;
 
-          return `
-            <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl ${rowCls} transition">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-full ${badgeCls} flex items-center justify-center font-black text-sm shrink-0">${badge}</div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-sm text-white truncate">${esc(displayName)}</span>
-                    ${roleBadge}
-                    ${idx === 0 ? '<span class="text-[10px] font-bold text-amber-300">ĐANG DẪN ĐẦU 🔥</span>' : ''}
-                  </div>
-                  <div class="text-xs text-slate-400">Tổng tài sản: ${fmt(equity)} credit</div>
+        return `
+          <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl ${rowCls} transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full ${badgeCls} flex items-center justify-center font-black text-sm shrink-0">${badge}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-white truncate">${esc(displayName)}</span>
+                  ${roleBadge}
+                  ${idx === 0 ? '<span class="text-[10px] font-bold text-amber-300">ĐANG DẪN ĐẦU 🔥</span>' : ''}
                 </div>
+                <div class="text-xs text-slate-400">Tổng tài sản: ${fmt(equity)} credit</div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="font-black text-sm ${gainCls}">${sign}${fmt(gain)} <span class="text-xs font-semibold">(${sign}${pct.toFixed(1)}%)</span></div>
-              </div>
-            </div>`;
-        }).join('') || '<div class="text-xs text-slate-500">Chưa có dữ liệu Scout tuần này.</div>';
-      }
-
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-black text-sm ${gainCls}">${sign}${fmt(gain)} <span class="text-xs font-semibold">(${sign}${pct.toFixed(1)}%)</span></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
       const prev = sel.value || selectedCode;
@@ -2628,7 +2625,7 @@
       const link = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" class="block rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
           ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" class="w-full h-32 object-cover" />` : ''}
           <div class="px-3 py-2 text-xs text-cyan-300">${esc(new URL(url).hostname)} ↗</div></a>` : '';
-      return `<article classglass rounded-2xl p-3 flex flex-col gap-2 h-full ${p.pinned ? '!border-amber-500/50' : ''}">
+      return `<article class="glass rounded-2xl p-3 flex flex-col gap-2 h-full ${p.pinned ? '!border-amber-500/50' : ''}">
         <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
           ${p.pinned ? '<span class="text-amber-300">Đã ghim</span>' : ''}${p.hidden ? '<span class="text-rose-300">Đang ẩn</span>' : ''}
           <span class="text-white font-semibold">${esc(publicLabel(p.author_name))}</span>
