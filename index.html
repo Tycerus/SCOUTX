@@ -28,6 +28,24 @@
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     }
     .bar-seg { transition: width 0.35s ease; }
+        @keyframes scoutFire {
+      0%, 100% { box-shadow: 0 0 18px rgba(249, 115, 22, 0.35), 0 0 36px rgba(239, 68, 68, 0.18); border-color: rgba(251, 146, 60, 0.85); }
+      50% { box-shadow: 0 0 28px rgba(245, 158, 11, 0.6), 0 0 50px rgba(239, 68, 68, 0.32); border-color: rgba(253, 224, 71, 0.95); }
+    }
+    .scout-top1 {
+      background: linear-gradient(90deg, rgba(249, 115, 22, 0.22), rgba(239, 68, 68, 0.12), rgba(15, 23, 42, 0.85)) !important;
+      border: 1px solid rgba(251, 146, 60, 0.85) !important;
+      animation: scoutFire 2s ease-in-out infinite;
+    }
+    .scout-top2 {
+      background: linear-gradient(90deg, rgba(226, 232, 240, 0.16), rgba(15, 23, 42, 0.82)) !important;
+      border: 1px solid rgba(203, 213, 225, 0.55) !important;
+      box-shadow: 0 0 16px rgba(203, 213, 225, 0.14);
+    }
+    .scout-top3 {
+      background: linear-gradient(90deg, rgba(249, 115, 22, 0.16), rgba(15, 23, 42, 0.82)) !important;
+      border: 1px solid rgba(251, 146, 60, 0.45) !important;
+    }
     .rank-top1 {
       background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.75)) !important;
       border-color: rgba(245, 158, 11, 0.55) !important;
@@ -1563,32 +1581,50 @@
         return;
       }
 
-      el.innerHTML = topGainers.slice(0, 10).map((g, idx) => {
-        const pnl = Number(g.pnl || 0);
-        const pct = Number(g.pnl_pct || 0);
-        const sign = pnl > 0 ? '+' : '';
-        const color = pnl > 0 ? 'text-emerald-400' : pnl < 0 ? 'text-rose-400' : 'text-slate-300';
-        const badge = idx === 0 ? 'bg-amber-400 text-slate-950' : idx === 1 ? 'bg-slate-200 text-slate-950' : idx === 2 ? 'bg-orange-400 text-slate-950' : 'bg-slate-800 text-slate-300';
+           const el = document.getElementById('topGainersList');
+      if (el) {
+        el.innerHTML = topGainers.map((g, idx) => {
+          // Ưu tiên tên thật theo mã hồ sơ nếu là Chủ mã, không thì lấy tên trước dấu @ (bỏ đuôi email)
+          const rawLabel = String(g.player_label || 'Scout');
+          const ownerProf = g.owner_code ? profiles.find(p => p.code === g.owner_code) : null;
+          const displayName = ownerProf?.name
+            || (rawLabel.includes('@') ? rawLabel.split('@')[0].replace(/\*+/g, '').toUpperCase() : rawLabel);
 
-        return `<div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-2.5 text-sm">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-7 h-7 rounded-full ${badge} flex items-center justify-center text-xs font-bold shrink-0">#${idx + 1}</span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-semibold text-white truncate">${esc(publicLabel(g.player_label))}</span>
-                ${g.owner_code
-                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${esc(g.owner_code)}</span>`
-                  : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Scout</span>`}
+          const rowCls = idx === 0 ? 'scout-top1' : idx === 1 ? 'scout-top2' : idx === 2 ? 'scout-top3' : 'bg-slate-900/70 border border-slate-800';
+          const badge = idx === 0 ? '🔥' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+          const badgeCls = idx === 0 ? 'bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 shadow-lg shadow-orange-500/40'
+            : idx === 1 ? 'bg-slate-200 text-slate-950'
+            : idx === 2 ? 'bg-orange-400 text-slate-950'
+            : 'bg-slate-800 text-slate-300';
+
+          const gain = Number(g.gain || g.profit || 0);
+          const equity = Number(g.equity || g.total_equity || 1000 + gain);
+          const pct = Number(g.gain_pct || (gain / 1000) * 100);
+          const gainCls = gain > 0 ? 'text-emerald-400' : gain < 0 ? 'text-rose-400' : 'text-slate-300';
+          const sign = gain > 0 ? '+' : '';
+          const roleBadge = g.owner_code
+            ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${esc(g.owner_code)}</span>`
+            : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/40">Scout</span>`;
+
+          return `
+            <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl ${rowCls} transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full ${badgeCls} flex items-center justify-center font-black text-sm shrink-0">${badge}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-white truncate">${esc(displayName)}</span>
+                    ${roleBadge}
+                    ${idx === 0 ? '<span class="text-[10px] font-bold text-amber-300">ĐANG DẪN ĐẦU 🔥</span>' : ''}
+                  </div>
+                  <div class="text-xs text-slate-400">Tổng tài sản: ${fmt(equity)} credit</div>
+                </div>
               </div>
-              <div class="text-[11px] text-slate-400">Tổng tài sản: ${fmt(g.equity)} credit</div>
-            </div>
-          </div>
-          <div class="text-right font-bold tabular-nums whitespace-nowrap ml-3 ${color}">
-            ${sign}${fmt(pnl)} <span class="text-xs font-medium">(${sign}${pct.toFixed(1)}%)</span>
-          </div>
-        </div>`;
-      }).join('');
-    }
+              <div class="text-right shrink-0">
+                <div class="font-black text-sm ${gainCls}">${sign}${fmt(gain)} <span class="text-xs font-semibold">(${sign}${pct.toFixed(1)}%)</span></div>
+              </div>
+            </div>`;
+        }).join('') || '<div class="text-xs text-slate-500">Chưa có dữ liệu Scout tuần này.</div>';
+      }
 
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
