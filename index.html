@@ -1760,7 +1760,12 @@
         showToast(`Mã ${code} đã tồn tại trên sàn! Vui lòng chọn mã khác (3–4 chữ cái).`, 'err');
         return;
       }
-
+      // Kiểm tra email này đã có mã niêm yết trên sàn chưa
+      const { data: existingCode } = await sb.rpc('check_email_listed', { p_email: targetEmail });
+      if (existingCode) {
+        showToast(`Email này đã được niêm yết trên sàn với mã ${existingCode}!`, 'err');
+        return;
+      }
       const { error } = await sb.from('profile_suggestions').insert({
         suggested_by: session.user.id,
         suggested_code: code,
