@@ -68,7 +68,7 @@
   <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
     <!-- Status Bar -->
-    <div id="globalToast" class="hidden text-xs rounded-xl px-4 py-2.5 border"></div>
+    <div id="globalToast" role="status" class="hidden"></div>
     <div id="pendingInvitesBox" class="hidden space-y-2"></div>
     <div id="notifListBox" class="hidden space-y-1.5"></div>
     <!-- Vertical Leaderboard -->
@@ -132,8 +132,7 @@
               <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Đỏ: Giảm</span>
             </div>
           </div>
-                   <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12]">
-                               <div class="flex items-center gap-2 mb-3">
+                   <div class="flex items-center gap-2 mb-3">
             <div class="relative flex-1 max-w-xs">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
               <input id="priceBoardSearch" type="text" placeholder="Tìm mã CK hoặc tên (VD: DTT, Tùng)..."
@@ -145,6 +144,7 @@
             </div>
             <span id="priceBoardCount" class="text-[11px] text-slate-400"></span>
           </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12]">
             <table class="w-full min-w-[760px] text-xs border-collapse font-mono tabular-nums">
               <thead>
                 <tr class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
@@ -550,8 +550,6 @@
   </main>
 
   <!-- SUGGEST PROFILE MODAL -->
-  <!-- SUGGEST PROFILE MODAL -->
-    <!-- SUGGEST PROFILE MODAL -->
   <div id="suggestModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
       <div class="flex items-center justify-between">
@@ -674,8 +672,16 @@
           <div id="sugPointsPreview" class="mt-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs flex items-center justify-between">
             <span class="text-slate-400">Định giá điểm nền tạm tính:</span>
             <span class="font-bold text-amber-300">0 điểm · Tier C</span>
-        </div>
           </div>
+        </div>
+        <button id="sugSubmitBtn" type="button" onclick="handleSuggestSubmit()"
+          class="w-full py-2.5 rounded-xl font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-40">
+          Gửi đề xuất &amp; copy lời mời
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- AUTH MODAL -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
@@ -775,14 +781,29 @@
       return `${head}***@${domain}`;
     }
 
+    let toastTimer = null;
     function showToast(msg, type = 'ok') {
       const el = document.getElementById('globalToast');
       el.textContent = msg;
-      el.className = type === 'err'
-        ? 'text-xs rounded-xl px-4 py-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300'
-        : 'text-xs rounded-xl px-4 py-2.5 border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 5000);
+      el.className = 'fixed bottom-4 left-4 right-4 sm:left-auto sm:max-w-md z-[60] shadow-2xl text-xs rounded-xl px-4 py-2.5 border bg-slate-900 '
+        + (type === 'err' ? 'border-rose-500/60 text-rose-300' : 'border-emerald-500/60 text-emerald-300');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    // Chống XSS: mọi dữ liệu người dùng/DB đều được escape trước khi đưa vào innerHTML
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
+    function safeColor(c) { return /^(#[0-9a-f]{3,8}|[a-z]+)$/i.test(c || '') ? c : '#10b981'; }
+    function publicLabel(v) { return String(v || '').includes('@') ? maskEmail(v) : String(v || ''); }
+
+    // Điểm BXH = tỷ trọng (reserve + base_points) trên quỹ 1.000.000 điểm
+    function weightOf(p) { return Number(p?.reserve || 0) + Number(p?.base_points || 0); }
+    function pointsOf(p) {
+      const total = profiles.reduce((s, x) => s + weightOf(x), 0);
+      return total > 0 ? Math.round((weightOf(p) / total) * TOTAL_PIE) : 0;
     }
 
     function getHoldingValue(p, qty) {
@@ -825,22 +846,17 @@
       return result;
     }
 
+    let refreshSeq = 0;
     async function refreshAll() {
-      const { data: profData, error: profErr } = await sb
-        .from('profiles')
-        .select('*')
-        .order('reserve', { ascending: false });
+      const seq = ++refreshSeq;
+      const { data: { session: s0 } } = await sb.auth.getSession();
+      const { data: profData, error: profErr } = await sb.from('profiles').select('*');
+      if (seq !== refreshSeq) return;
 
-      if (profErr) {
-        showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
-        return;
-      }
-
-      profiles = profData || [];
+      session = s0;
+      if (profErr) showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
+      else profiles = (profData || []).sort((a, b) => weightOf(b) - weightOf(a));
       if (!selectedCode && profiles.length) selectedCode = profiles[0].code;
-
-      const { data: { session: s } } = await sb.auth.getSession();
-      session = s;
 
       const [gainersRes, todayRes, boardRes] = await Promise.all([
         sb.rpc('get_weekly_top_gainers').then(r => r).catch(() => ({ data: null, error: true })),
@@ -857,9 +873,10 @@
         const [wRes, hRes, tRes] = await Promise.all([
           sb.from('wallets').select('*').eq('user_id', uid).maybeSingle(),
           sb.from('holdings').select('*').eq('user_id', uid),
-          sb.from('transactions').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(200)
+          sb.from('transactions').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(1000)
         ]);
 
+        if (seq !== refreshSeq) return;
         wallet = wRes.data || { gold: INITIAL_CREDIT, owner_code: null };
         holdings = {};
         (hRes.data || []).forEach(r => { holdings[r.profile_code] = Number(r.qty); });
@@ -870,7 +887,10 @@
         txLog = [];
       }
 
+      if (seq !== refreshSeq) return;
       renderAll();
+      loadMyListingRequest();
+      loadInvitesAndNotifications();
     }
 
     function renderAll() {
@@ -885,52 +905,53 @@
         : 'Chưa đăng nhập (chế độ xem)';
 
       const totalEquity = getTotalEquity();
-       const totalWeight = profiles.reduce((s, p) => s + Number(p.reserve || 0) + Number(p.base_points || 0), 0);
+      const totalReserve = profiles.reduce((s, p) => s + Number(p.reserve || 0), 0);
       document.getElementById('walletGold').textContent = fmt(wallet.gold);
       document.getElementById('totalEquity').textContent = fmt(totalEquity);
-      document.getElementById('totalReserve').textContent = fmt(totalRes);
+      document.getElementById('totalReserve').textContent = fmt(totalReserve);
 
-    renderVerticalRank(totalWeight);
+      renderVerticalRank();
       renderOverview(loggedIn, totalEquity);
       renderPriceBoard();
-      renderProfileList(totalRes);
-      renderTradePanel(totalRes, totalEquity, loggedIn);
+      renderProfileList();
+      renderTradePanel(totalEquity, loggedIn);
       renderPortfolio(loggedIn);
       renderTopGainers();
       populateCardSelect();
       renderShareCard();
-      loadMyListingRequest();
-      loadInvitesAndNotifications();
     }
 
-    function renderVerticalRank(totalRes) {
+    function renderTrade() {
+      renderTradePanel(getTotalEquity(), Boolean(session?.user));
+    }
+
+    function renderVerticalRank() {
       const list = document.getElementById('verticalRankList');
       if (!profiles.length) {
         list.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">Chưa có dữ liệu xếp hạng.</div>';
         return;
       }
 
-      const maxRes = Math.max(...profiles.map(p => Number(p.reserve || 0)), 1);
+      const maxW = Math.max(...profiles.map(weightOf), 1);
       list.innerHTML = profiles.map((p, idx) => {
-        const res = Number(p.reserve || 0);
-        const pts = totalRes > 0 ? Math.round((res / totalRes) * TOTAL_PIE) : 0;
-        const barW = Math.max(4, Math.round((res / maxRes) * 100));
+        const pts = pointsOf(p);
+        const barW = Math.max(4, Math.round((weightOf(p) / maxW) * 100));
         const rankColor = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-400' : 'text-slate-400';
         const titleBadge = p.title_badge
-          ? `<span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">${p.title_badge}</span>`
+          ? `<span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">${esc(p.title_badge)}</span>`
           : '';
         const relistBtn = p.status === 'delisted'
-          ? `<button type="button" onclick="event.stopPropagation(); requestRelistProfile('${p.id}')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>`
+          ? `<button type="button" onclick="event.stopPropagation(); requestRelistProfile(${jsArg(p.id)})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>`
           : '';
 
         return `
-          <div onclick="selectProfile('${p.code}'); switchTab('market');" class="cursor-pointer flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 transition">
+          <div onclick="selectProfile(${jsArg(p.code)}); switchTab('market');" class="cursor-pointer flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 transition">
             <span class="w-7 text-center text-xs font-bold ${rankColor}">#${idx + 1}</span>
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color || '#10b981'}"></span>
-            <span class="font-bold text-white w-14 text-sm shrink-0">${p.code}</span>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${safeColor(p.color)}"></span>
+            <span class="font-bold text-white w-14 text-sm shrink-0">${esc(p.code)}</span>
             ${titleBadge}
             <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
-              <div class="bar-seg h-full rounded-full" style="width:${barW}%; background:${p.color || '#10b981'}"></div>
+              <div class="bar-seg h-full rounded-full" style="width:${barW}%; background:${safeColor(p.color)}"></div>
             </div>
             ${relistBtn}
             <span class="text-xs sm:text-sm font-semibold text-emerald-300 tabular-nums whitespace-nowrap">${pts.toLocaleString()} điểm</span>
@@ -967,7 +988,7 @@
       }
 
       if (!filteredBoard.length) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400 font-sans">${q ? `Không tìm thấy mã nào khớp "${searchInput.value.trim()}".` : 'Chưa có dữ liệu bảng điện.'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400 font-sans">${q ? `Không tìm thấy mã nào khớp "${esc(searchInput.value.trim())}".` : 'Chưa có dữ liệu bảng điện.'}</td></tr>`;
         return;
       }
 
@@ -998,7 +1019,7 @@
           ? profiles.find(p => p.code === item.code)
           : null;
 
-        const mcap = Number(item.market_cap ?? item.points ?? matchedProfile?.points ?? 0);
+        const mcap = Number(item.market_cap ?? item.points ?? matchedProfile?.points ?? (price * Number(item.supply ?? matchedProfile?.supply ?? 0)));
         const supply = Number(item.supply ?? matchedProfile?.supply ?? 0);
         const totalVol = Number(item.total_volume ?? item.volume_24h ?? 0);
         const buys24h = Number(item.buys_24h ?? 0);
@@ -1015,11 +1036,11 @@
         const rowBg = idx % 2 === 0 ? 'bg-[#090d16]' : 'bg-[#0c111d]';
 
         return `
-          <tr onclick="selectProfile('${item.code}'); switchTab('market');"
+          <tr onclick="selectProfile(${jsArg(item.code)}); switchTab('market');"
               class="${rowBg} hover:bg-slate-800/70 cursor-pointer transition">
             <td class="py-2 px-3 border-r border-slate-800/80 whitespace-nowrap">
-              <div class="font-bold text-sm ${colorCls}">${item.code || ''}</div>
-              <div class="text-[10px] text-slate-400 font-sans truncate max-w-[120px]">${item.full_name || item.name || matchedProfile?.name || ''}</div>
+              <div class="font-bold text-sm ${colorCls}">${esc(item.code)}</div>
+              <div class="text-[10px] text-slate-400 font-sans truncate max-w-[120px]">${esc(item.full_name || item.name || matchedProfile?.name)}</div>
             </td>
             <td class="py-2 px-2 text-right text-amber-300 border-r border-slate-800/80">${fmt(refPrice)}</td>
             <td class="py-2 px-2 text-right font-bold ${colorCls} ${badgeBg} border-r border-slate-800/80">${fmt(price)}</td>
@@ -1054,7 +1075,7 @@
         if (marketToday.top_gainer_email) {
           const pnl = Number(marketToday.top_gainer_pnl || 0);
           const sign = pnl > 0 ? '+' : '';
-          gainerEl.textContent = marketToday.top_gainer_email;
+          gainerEl.textContent = publicLabel(marketToday.top_gainer_email);
           gainerSub.textContent = `${sign}${fmt(pnl)} credit (${sign}${Number(marketToday.top_gainer_pct || 0).toFixed(1)}%)`;
         } else {
           gainerEl.textContent = 'Chưa có dữ liệu';
@@ -1086,7 +1107,7 @@
 
       const activeCodes = Object.values(holdings).filter(q => q > 0).length;
       const roleBadge = wallet.owner_code
-        ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Đã niêm yết: ${wallet.owner_code}</span>`
+        ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Đã niêm yết: ${esc(wallet.owner_code)}</span>`
         : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600 font-semibold">👤 Scout (Người chơi)</span>`;
 
       const pnl = totalEquity - INITIAL_CREDIT;
@@ -1099,15 +1120,15 @@
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
             <div class="w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center">
               ${session.user.user_metadata?.avatar_url
-                ? `<img src="${session.user.user_metadata.avatar_url}" alt="Avatar" class="w-full h-full object-cover" />`
-                : `<span class="text-sm font-bold text-emerald-400">${(session.user.email || 'U')[0].toUpperCase()}</span>`}
+                ? `<img src="${esc(session.user.user_metadata.avatar_url)}" alt="Avatar" class="w-full h-full object-cover" />`
+                : `<span class="text-sm font-bold text-emerald-400">${esc((session.user.email || 'U')[0].toUpperCase())}</span>`}
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-slate-400">Scout</span>
                 ${roleBadge}
               </div>
-              <div class="font-semibold text-white truncate mt-0.5" title="${session.user.email}">${session.user.email}</div>
+              <div class="font-semibold text-white truncate mt-0.5" title="${esc(session.user.email)}">${esc(session.user.email)}</div>
               <label for="avatarFileInput" class="inline-block mt-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 cursor-pointer transition">
                 📷 Tải ảnh đại diện
               </label>
@@ -1133,7 +1154,7 @@
         </div>`;
     }
 
-    function renderProfileList(totalRes) {
+    function renderProfileList() {
       const list = document.getElementById('profileList');
       if (!profiles.length) {
         list.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">Chưa có hồ sơ nào trên bảng xếp hạng.</div>';
@@ -1141,32 +1162,31 @@
       }
 
       list.innerHTML = profiles.map((p, idx) => {
-        const res = Number(p.reserve || 0);
-        const pts = totalRes > 0 ? Math.round((res / totalRes) * TOTAL_PIE) : 0;
+        const pts = pointsOf(p);
         const price = spotPrice(p.supply);
         const owned = holdings[p.code] || 0;
         const isSel = p.code === selectedCode;
         const isSelf = wallet.owner_code === p.code || (session?.user && p.owner_user_id === session.user.id);
         const titleBadge = p.title_badge
-          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">${p.title_badge}</span>`
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">${esc(p.title_badge)}</span>`
           : '';
         const achPts = Number(p.achievement_points || 0);
 
         return `
-          <div onclick="selectProfile('${p.code}')"
+          <div onclick="selectProfile(${jsArg(p.code)})"
             class="glass rounded-2xl p-4 cursor-pointer transition border ${isSel ? 'border-emerald-400 bg-slate-800/80' : 'border-slate-800 hover:border-slate-600'}">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-slate-950" style="background:${p.color || '#10b981'}">#${idx + 1}</div>
+                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-slate-950" style="background:${safeColor(p.color)}">#${idx + 1}</div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-white">${p.code}</span>
-                    <span class="text-sm text-slate-200">${p.name}</span>
+                    <span class="font-bold text-white">${esc(p.code)}</span>
+                    <span class="text-sm text-slate-200">${esc(p.name)}</span>
                     ${titleBadge}
                     ${isSelf ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Chính chủ (0%)</span>' : ''}
                   </div>
                   <div class="text-xs text-slate-400">
-                    ${p.tag || ''} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong>
+                    ${esc(p.tag)} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong>
                     ${achPts > 0 ? ` · Thành tích: <strong class="text-purple-300">+${achPts}</strong>` : ''}
                   </div>
                 </div>
@@ -1180,11 +1200,11 @@
       }).join('');
     }
 
-    function renderTradePanel(totalRes, totalEquity, loggedIn) {
+    function renderTradePanel(totalEquity, loggedIn) {
       const p = profiles.find(x => x.code === selectedCode);
       if (!p) return;
 
-      const pts = totalRes > 0 ? Math.round((Number(p.reserve) / totalRes) * TOTAL_PIE) : 0;
+      const pts = pointsOf(p);
       const owned = holdings[p.code] || 0;
       const qty = Math.max(1, Math.floor(Number(document.getElementById('tradeQty').value) || 1));
 
@@ -1216,6 +1236,7 @@
         estRatio.textContent = `${totalEquity > 0 ? ((projected / totalEquity) * 100).toFixed(1) : 0}%`;
 
         if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để bắt đầu phân bổ credit.';
+        else if (p.status === 'delisted') warningMsg = `Mã ${p.code} đã hủy niêm yết, chỉ có thể rút phân bổ.`;
         else if (isSelf) warningMsg = 'Luật MVP: Chính chủ không được tự phân bổ vào mã của chính mình (0%).';
         else if (cost > Number(wallet.gold)) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(cost)}, hiện có ${fmt(wallet.gold)}).`;
         else if (projected > capAmount + 0.001) warningMsg = `Vượt trần 40% mỗi ví / 1 mã (Tối đa ${fmt(capAmount)} credit cho mã ${p.code}).`;
@@ -1252,22 +1273,19 @@
       if (!p || isBusy) return;
       const qty = Math.max(1, Math.floor(Number(document.getElementById('tradeQty').value) || 1));
 
+      const mode = tradeMode;
       isBusy = true;
       renderAll();
-
-      const { data, error } = await sb.rpc('execute_trade', {
-        p_code: p.code,
-        p_action: tradeMode,
-        p_qty: qty
-      });
-
-      isBusy = false;
-
-      if (error) {
-        showToast(error.message, 'err');
-      } else {
-        const label = tradeMode === 'buy' ? 'Phân bổ' : 'Rút phân bổ';
-        showToast(`${label} thành công ${qty} đơn vị mã ${p.code} (${fmt(data.amount)} credit).`, 'ok');
+      try {
+        const { data, error } = await sb.rpc('execute_trade', { p_code: p.code, p_action: mode, p_qty: qty });
+        if (error) throw error;
+        const amount = data?.amount ?? data?.[0]?.amount;
+        const label = mode === 'buy' ? 'Phân bổ' : 'Rút phân bổ';
+        showToast(`${label} thành công ${qty} đơn vị mã ${p.code}${amount != null ? ` (${fmt(amount)} credit)` : ''}.`, 'ok');
+      } catch (err) {
+        showToast(err.message || 'Giao dịch thất bại.', 'err');
+      } finally {
+        isBusy = false;
       }
       await refreshAll();
     }
@@ -1310,8 +1328,8 @@
 
           return `<tr class="border-b border-slate-800 text-xs">
             <td class="py-3 pr-2">
-              <div class="font-bold text-white">${code}</div>
-              <div class="text-[11px] text-slate-400">${p ? p.name : ''}</div>
+              <div class="font-bold text-white">${esc(code)}</div>
+              <div class="text-[11px] text-slate-400">${esc(p?.name)}</div>
             </td>
             <td class="py-3 px-2 text-right text-cyan-400 font-semibold tabular-nums">${qty}</td>
             <td class="py-3 px-2 text-right text-slate-300 tabular-nums">${fmt(avgCost)}</td>
@@ -1362,7 +1380,7 @@
           const time = new Date(t.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
           const act = t.action === 'buy' ? 'Phân bổ' : 'Rút phân bổ';
           return `<div class="flex justify-between gap-3 bg-slate-900/70 rounded-lg px-3 py-2 border border-slate-800">
-            <span><strong>${act}</strong> ${t.qty} đơn vị mã <strong>${t.profile_code}</strong> (${fmt(t.amount)} credit)</span>
+            <span><strong>${act}</strong> ${t.qty} đơn vị mã <strong>${esc(t.profile_code)}</strong> (${fmt(t.amount)} credit)</span>
             <span class="text-slate-500 font-mono whitespace-nowrap">${time}</span>
           </div>`;
         }).join('');
@@ -1390,9 +1408,9 @@
             <span class="w-7 h-7 rounded-full ${badge} flex items-center justify-center text-xs font-bold shrink-0">#${idx + 1}</span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-semibold text-white truncate">${g.player_label}</span>
+                <span class="font-semibold text-white truncate">${esc(publicLabel(g.player_label))}</span>
                 ${g.owner_code
-                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${g.owner_code}</span>`
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Chủ mã ${esc(g.owner_code)}</span>`
                   : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Scout</span>`}
               </div>
               <div class="text-[11px] text-slate-400">Tổng tài sản: ${fmt(g.equity)} credit</div>
@@ -1408,7 +1426,7 @@
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
       const prev = sel.value || selectedCode;
-      sel.innerHTML = profiles.map(p => `<option value="${p.code}" class="bg-slate-900">${p.code} — ${p.name}</option>`).join('');
+      sel.innerHTML = profiles.map(p => `<option value="${esc(p.code)}" class="bg-slate-900">${esc(p.code)} — ${esc(p.name)}</option>`).join('');
       if (profiles.some(p => p.code === prev)) sel.value = prev;
     }
 
@@ -1420,8 +1438,7 @@
       if (!p) return;
 
       const consent = document.getElementById('cardConsentCheck').checked;
-      const totalRes = profiles.reduce((s, x) => s + Number(x.reserve || 0), 0);
-      const pts = totalRes > 0 ? Math.round((Number(p.reserve) / totalRes) * TOTAL_PIE) : 0;
+      const pts = pointsOf(p);
 
       const grad = ctx.createLinearGradient(0, 0, 600, 360);
       grad.addColorStop(0, '#0f172a');
@@ -1477,9 +1494,9 @@
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px system-ui, sans-serif';
       ctx.fillText(p.code, 44, 134);
       ctx.fillStyle = '#e2e8f0'; ctx.font = '600 22px system-ui, sans-serif';
-      ctx.fillText(p.name, 44, 166);
+      ctx.fillText(p.name || '', 44, 166, 512);
       ctx.fillStyle = p.title_badge ? '#d8b4fe' : '#94a3b8'; ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(p.title_badge ? `${p.title_badge} · ${p.tag || ''}` : (p.tag || ''), 44, 192);
+      ctx.fillText(p.title_badge ? `${p.title_badge} · ${p.tag || ''}` : (p.tag || ''), 44, 192, 512);
 
       ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
       ctx.fillRect(44, 218, 512, 72);
@@ -1498,9 +1515,17 @@
 
     function downloadShareCard() {
       const canvas = document.getElementById('shareCanvas');
+      if (!profiles.length) { showToast('Chưa có hồ sơ để tạo thẻ.', 'err'); return; }
+      if (!document.getElementById('cardConsentCheck').checked) { showToast('Cần xác nhận quyền Opt-in trước khi tải thẻ.', 'err'); return; }
+      renderShareCard();
       const link = document.createElement('a');
       link.download = `scoutx-${document.getElementById('cardProfileSelect').value || 'card'}.png`;
-      link.href = canvas.toDataURL('image/png');
+      try {
+        link.href = canvas.toDataURL('image/png');
+      } catch {
+        showToast('Không xuất được ảnh khi mở file trực tiếp. Hãy chạy trang qua web server.', 'err');
+        return;
+      }
       link.click();
     }
 
@@ -1517,10 +1542,14 @@
       const panel = document.getElementById(`tab-${target}`);
       if (panel) panel.classList.remove('hidden');
       if (target === 'share') renderShareCard();
+      if (target === 'community') {
+        const box = document.getElementById('chatMessages');
+        box.scrollTop = box.scrollHeight;
+      }
     }
 
     function selectProfile(code) { selectedCode = code; renderAll(); }
-    function setQty(n) { document.getElementById('tradeQty').value = n; renderAll(); }
+    function setQty(n) { document.getElementById('tradeQty').value = n; renderTrade(); }
 
     function setTradeMode(mode) {
       tradeMode = mode;
@@ -1613,17 +1642,18 @@
 
       summaryEl.innerHTML = `
         <div class="font-semibold text-white text-sm mb-2">Hồ sơ đã gửi của bạn</div>
-        <div><span class="text-slate-400">Họ và Tên:</span> <strong class="text-white">${data.full_name}</strong></div>
-        <div><span class="text-slate-400">MSSV:</span> <strong class="text-cyan-300">${data.student_id}</strong></div>
-        <div><span class="text-slate-400">Trường:</span> <span class="text-slate-200">${data.school}</span></div>
-        <div><span class="text-slate-400">Ngành:</span> <span class="text-slate-200">${data.major}</span></div>
+        <div><span class="text-slate-400">Họ và Tên:</span> <strong class="text-white">${esc(data.full_name)}</strong></div>
+        <div><span class="text-slate-400">MSSV:</span> <strong class="text-cyan-300">${esc(data.student_id)}</strong></div>
+        <div><span class="text-slate-400">Trường:</span> <span class="text-slate-200">${esc(data.school)}</span></div>
+        <div><span class="text-slate-400">Ngành:</span> <span class="text-slate-200">${esc(data.major)}</span></div>
         <div class="pt-1">
           <span class="text-slate-400 block mb-1">Thành tích:</span>
-          <div class="whitespace-pre-line bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 text-slate-200">${data.achievements}</div>
+          <div class="whitespace-pre-line bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 text-slate-200">${esc(data.achievements)}</div>
         </div>
       `;
       summaryEl.classList.remove('hidden');
       formWrap.classList.toggle('hidden', data.status !== 'rejected');
+      return data;
     }
 
     async function submitListingRequest() {
@@ -1672,12 +1702,14 @@
         return;
       }
 
-      showToast('Đăng ký niêm yết thành công! Hệ thống đang tạo mã và sẽ tự động hiển thị trên bảng xếp hạng sau 10 giây.', 'ok');
+      showToast('Đã gửi đăng ký niêm yết! Hệ thống đang tạo mã, vui lòng chờ khoảng 10 giây.', 'ok');
       await loadMyListingRequest();
 
       setTimeout(async () => {
         await refreshAll();
-        showToast('Hồ sơ của bạn đã được niêm yết trên Bảng xếp hạng & Hồ sơ!', 'ok');
+        const req = await loadMyListingRequest();
+        if (req?.status === 'approved') showToast('Hồ sơ của bạn đã được niêm yết trên Bảng xếp hạng & Hồ sơ!', 'ok');
+        else showToast('Hồ sơ đang chờ duyệt. Bấm "Làm mới" sau ít phút.', 'ok');
       }, 10000);
     }
 
@@ -1739,6 +1771,13 @@
         return;
       }
 
+      if (authMode === 'signup' && !/@[^@\s]+\.edu(\.vn)?$/i.test(email)) {
+        msgEl.textContent = 'Vui lòng dùng email sinh viên (.edu hoặc .edu.vn) để đăng ký.';
+        msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
       const res = authMode === 'login'
         ? await sb.auth.signInWithPassword({ email, password })
         : await sb.auth.signUp({ email, password });
@@ -1750,7 +1789,14 @@
         return;
       }
 
-      if (authMode !== 'login') {
+      if (authMode !== 'login' && res.data?.user?.identities?.length === 0) {
+        msgEl.textContent = 'Email này đã được đăng ký. Hãy chuyển sang tab Đăng nhập.';
+        msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      if (authMode !== 'login' && !res.data?.session) {
         document.getElementById('otpBox').style.display = 'block';
         msgEl.textContent = 'Đã gửi mã 6 số về email! Hãy kiểm tra hộp thư (hoặc Spam) rồi nhập vào ô bên dưới.';
         msgEl.className = 'text-xs rounded-xl p-2.5 border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
@@ -1769,12 +1815,17 @@
       await refreshAll();
     }
 
-    document.getElementById('tradeQty').addEventListener('input', () => renderAll());
+    document.getElementById('tradeQty').addEventListener('input', renderTrade);
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    sb.auth.onAuthStateChange(() => { refreshAll(); });
+    // setTimeout để tránh treo (deadlock) khi gọi Supabase bên trong callback auth
+    let authTimer = null;
+    sb.auth.onAuthStateChange(() => {
+      clearTimeout(authTimer);
+      authTimer = setTimeout(() => { refreshAll(); loadCommunityMessages(); }, 0);
+    });
 
     const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY';
     let lastChatSentAt = 0;
@@ -1818,14 +1869,14 @@
           ? (m.owner_code || 'Thành viên')
           : (m.sender_label || 'Thành viên');
         const badge = m.owner_code
-          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 ml-1">${m.owner_code}</span>`
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 ml-1">${esc(m.owner_code)}</span>`
           : '';
         return `<div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
           <div class="flex justify-between text-[11px] text-slate-400">
-            <span><strong class="text-white">${nameText}</strong>${badge}</span>
+            <span><strong class="text-white">${esc(nameText)}</strong>${badge}</span>
             <span>${time}</span>
           </div>
-          <div class="text-slate-200 mt-1 break-words">${m.body}</div>
+          <div class="text-slate-200 mt-1 break-words">${esc(m.body)}</div>
         </div>`;
       }).join('') : '<div class="text-slate-500 text-center py-8">Chưa có tin nhắn nào.</div>';
       box.scrollTop = box.scrollHeight;
@@ -1865,13 +1916,20 @@
         showToast('Bạn chưa cấp quyền thông báo trên trình duyệt.', 'err');
         return;
       }
-      const reg = await navigator.serviceWorker.register('sw.js');
+      if (VAPID_PUBLIC_KEY.startsWith('YOUR_')) {
+        showToast('Đã cấp quyền. Thông báo đẩy chưa được cấu hình (thiếu VAPID key).', 'err');
+        return;
+      }
+      let error;
+      try {
+      await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
       });
       const json = sub.toJSON();
-      const { error } = await sb.from('push_subscriptions').upsert({
+      ({ error } = await sb.from('push_subscriptions').upsert({
         user_id: session.user.id,
         endpoint: json.endpoint,
         p256dh: json.keys.p256dh,
@@ -1880,7 +1938,8 @@
         notify_delisted: true,
         notify_digest: false,
         updated_at: new Date().toISOString()
-      }, { onConflict: 'endpoint' });
+      }, { onConflict: 'endpoint' }));
+      } catch (err) { error = err; }
 
       if (error) { showToast('Lỗi lưu đăng ký push: ' + error.message, 'err'); return; }
       showToast(buildPersonalAlertText('digest', wallet.owner_code), 'ok');
@@ -1937,9 +1996,15 @@
         return;
       }
 
+      if (!session?.user) { openAuthModal(); return; }
+      const sugBtn = document.getElementById('sugSubmitBtn');
+      if (sugBtn.disabled) return;
+      sugBtn.disabled = true;
+
       const { data: existingCode } = await sb.rpc('check_email_listed', { p_email: targetEmail });
       if (existingCode) {
         showToast(`Email này đã được niêm yết trên sàn với mã ${existingCode}!`, 'err');
+        sugBtn.disabled = false;
         return;
       }
 
@@ -1953,6 +2018,7 @@
         base_points: basePoints,
         status: 'pending'
       });
+      sugBtn.disabled = false;
 
       if (error) {
         showToast('Lỗi gửi đề xuất: ' + error.message, 'err');
@@ -1973,7 +2039,11 @@
     async function loadInvitesAndNotifications() {
       const invBox = document.getElementById('pendingInvitesBox');
       const notifBox = document.getElementById('notifListBox');
-      if (!session?.user || !invBox || !notifBox) return;
+      if (!invBox || !notifBox) return;
+      if (!session?.user) {
+        [invBox, notifBox].forEach(b => { b.innerHTML = ''; b.classList.add('hidden'); });
+        return;
+      }
 
       const myEmail = (session.user.email || '').toLowerCase();
 
@@ -1986,20 +2056,22 @@
         .order('created_at', { ascending: false });
 
       if (invites && invites.length) {
+        const typed = Object.fromEntries([...invBox.querySelectorAll('input')].map(i => [i.id, i.value]));
         invBox.innerHTML = invites.map(inv => `
           <div class="glass rounded-xl p-3.5 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="space-y-0.5">
-              <div class="font-bold text-amber-300">📩 Lời mời niêm yết hồ sơ: ${inv.full_name}</div>
-              <div class="text-slate-300">${inv.note || 'Bạn được cộng đồng đề xuất đưa hồ sơ lên ScoutX.'}</div>
+              <div class="font-bold text-amber-300">📩 Lời mời niêm yết hồ sơ: ${esc(inv.full_name)}</div>
+              <div class="text-slate-300">${esc(inv.note) || 'Bạn được cộng đồng đề xuất đưa hồ sơ lên ScoutX.'}</div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <input id="customCode_${inv.id}" type="text" maxlength="4" placeholder="Mã 3-4 chữ"
                 class="w-28 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white uppercase outline-none focus:border-emerald-400" />
-              <button onclick="respondInvite(${inv.id}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
-              <button onclick="respondInvite(${inv.id}, false)" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800">Từ chối</button>
+              <button onclick="respondInvite(${jsArg(inv.id)}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
+              <button onclick="respondInvite(${jsArg(inv.id)}, false)" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800">Từ chối</button>
             </div>
           </div>
         `).join('');
+        invBox.querySelectorAll('input').forEach(i => { i.value = typed[i.id] || ''; });
         invBox.classList.remove('hidden');
       } else {
         invBox.classList.add('hidden');
@@ -2017,8 +2089,8 @@
       if (notifs && notifs.length) {
         notifBox.innerHTML = notifs.map(n => `
           <div class="glass rounded-xl px-3.5 py-2.5 border border-cyan-500/30 flex items-center justify-between gap-2 text-xs">
-            <div><strong class="text-cyan-300">${n.title}:</strong> <span class="text-slate-200">${n.body}</span></div>
-            <button onclick="markNotifRead(${n.id})" class="text-[11px] text-slate-400 hover:text-white shrink-0">Đã xem</button>
+            <div><strong class="text-cyan-300">${esc(n.title)}:</strong> <span class="text-slate-200">${esc(n.body)}</span></div>
+            <button onclick="markNotifRead(${jsArg(n.id)})" class="text-[11px] text-slate-400 hover:text-white shrink-0">Đã xem</button>
           </div>
         `).join('');
         notifBox.classList.remove('hidden');
@@ -2042,73 +2114,9 @@
         p_custom_code: customCode
       });
       if (error) { showToast(error.message, 'err'); return; }
-      if (accept) showToast(`Chúc mừng! Hồ sơ của bạn đã lên sàn với mã ${data.code}.`, 'ok');
+      if (accept) showToast(`Chúc mừng! Hồ sơ của bạn đã lên sàn với mã ${data?.code ?? data?.[0]?.code ?? customCode}.`, 'ok');
       else showToast('Bạn đã từ chối lời mời niêm yết.', 'ok');
       await refreshAll();
-      await loadInvitesAndNotifications();
-    }
-
-      const invBox = document.getElementById('pendingInvitesBox');
-      const notifBox = document.getElementById('notifListBox');
-      if (!session?.user || !invBox || !notifBox) return;
-
-      const myEmail = (session.user.email || '').toLowerCase();
-
-      // 1) Lời mời đang chờ B phản hồi
-      const { data: invites } = await sb
-        .from('profile_suggestions')
-        .select('*')
-        .eq('target_email', myEmail)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false });
-
-      if (invites && invites.length) {
-        invBox.innerHTML = invites.map(inv => `
-          <div class="glass rounded-xl p-3.5 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div>
-              <div class="font-bold text-amber-300">📩 Lời mời niêm yết hồ sơ: ${inv.full_name}</div>
-              <div class="text-slate-300 mt-0.5">${inv.note || 'Bạn được cộng đồng đề xuất đưa hồ sơ lên ScoutX.'}</div>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="respondInvite(${inv.id}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
-              <button onclick="respondInvite(${inv.id}, false)" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800">Từ chối</button>
-            </div>
-          </div>
-        `).join('');
-        invBox.classList.remove('hidden');
-      } else {
-        invBox.classList.add('hidden');
-      }
-
-      // 2) Thông báo kết quả gửi về cho A
-      const { data: notifs } = await sb
-        .from('notifications')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('is_read', false)
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      if (notifs && notifs.length) {
-        notifBox.innerHTML = notifs.map(n => `
-          <div class="glass rounded-xl px-3.5 py-2.5 border border-cyan-500/30 flex items-center justify-between gap-2 text-xs">
-            <div><strong class="text-cyan-300">${n.title}:</strong> <span class="text-slate-200">${n.body}</span></div>
-            <button onclick="markNotifRead(${n.id})" class="text-[11px] text-slate-400 hover:text-white shrink-0">Đã xem</button>
-          </div>
-        `).join('');
-        notifBox.classList.remove('hidden');
-      } else {
-        notifBox.classList.add('hidden');
-      }
-    }
-
-    async function respondInvite(id, accept) {
-      const { data, error } = await sb.rpc('respond_profile_suggestion', { p_suggestion_id: id, p_accept: accept });
-      if (error) { showToast(error.message, 'err'); return; }
-      if (accept) showToast(`Chúc mừng! Hồ sơ của bạn đã lên sàn với mã ${data.code}.`, 'ok');
-      else showToast('Bạn đã từ chối lời mời niêm yết.', 'ok');
-      await refreshAll();
-      await loadInvitesAndNotifications();
     }
 
     async function markNotifRead(id) {
