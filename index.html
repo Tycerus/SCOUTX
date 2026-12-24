@@ -75,6 +75,7 @@
           <div class="text-[11px] text-slate-400">Chốt bảng tuần: Chủ nhật 21:00</div>
         </div>
       </div>
+
       <!-- Auth & Wallet -->
       <div class="flex flex-wrap items-center gap-3">
         <div id="walletBox" class="hidden flex-col items-end gap-1">
@@ -110,8 +111,18 @@
         </button>
       </div>
     </div>
-    
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto text-sm">
+      <button data-tab="overview" class="tab-btn px-4 py-2.5 border-b-2 border-emerald-400 text-emerald-400 font-semibold whitespace-nowrap">Tổng quan</button>
+      <button data-tab="market" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Hồ sơ niêm yết</button>
+      <button data-tab="portfolio" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Danh mục của tôi</button>
+      <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Top BXH</button>
+      <button data-tab="community" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Cộng đồng</button>
+      <button data-tab="legal" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Luật chơi &amp; Pháp lý</button>
+    </nav>
   </header>
+
   <!-- Main Content -->
   <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
 
@@ -1059,13 +1070,13 @@
     }
 
     function renderAll() {
-   const loggedIn = Boolean(session?.user);
-  document.getElementById('authBtn')?.classList.toggle('hidden', loggedIn);
-  document.getElementById('guestBanner')?.classList.toggle('hidden', loggedIn);
-  document.getElementById('logoutBtn')?.classList.toggle('hidden', !loggedIn);
-  document.getElementById('walletBox')?.classList.toggle('hidden', !loggedIn);
-  document.getElementById('walletBox')?.classList.toggle('flex', loggedIn);
-  document.getElementById('walletBox')?.classList.toggle('flex-col', loggedIn);
+        const loggedIn = Boolean(session?.user);
+      document.getElementById('authBtn')?.classList.toggle('hidden', loggedIn);
+      document.getElementById('guestBanner')?.classList.toggle('hidden', loggedIn);
+      document.getElementById('logoutBtn')?.classList.toggle('hidden', !loggedIn);
+      document.getElementById('walletBox')?.classList.toggle('hidden', !loggedIn);
+      document.getElementById('walletBox')?.classList.toggle('flex', loggedIn);
+      document.getElementById('walletBox')?.classList.toggle('flex-col', loggedIn);
         ? `Đã đăng nhập: ${session.user.email}`
         : 'Chưa đăng nhập (chế độ xem)';
 
