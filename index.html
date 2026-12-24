@@ -1159,7 +1159,11 @@
         let badgeBg = '';
         let sign = '';
 
-        if (pct > 0) {
+              if (pct >= 5) {
+          colorCls = 'text-purple-400';
+          badgeBg = 'bg-purple-500/15';
+          sign = '+';
+        } else if (pct > 0) {
           colorCls = 'text-emerald-400';
           badgeBg = 'bg-emerald-500/10';
           sign = '+';
