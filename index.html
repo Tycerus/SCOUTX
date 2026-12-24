@@ -199,7 +199,7 @@
                    <div class="flex flex-wrap items-center gap-2 mb-3">
             <div class="relative flex-1 min-w-[180px] max-w-xs">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
-              <input id="priceBoardSearch" type="text" placeholder="Tìm mã hoặc tên (VD: DTT, Tùng)..."
+              <input id="priceBoardSearch" type="text" autocomplete="off" placeholder="Tìm mã hoặc tên (VD: DTT, Tùng)..."
                 oninput="renderPriceBoard()"
                 class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400 transition" />
               <button type="button" id="clearSearchBtn"
@@ -1070,16 +1070,19 @@
     }
 
     function renderAll() {
-        const loggedIn = Boolean(session?.user);
+      const loggedIn = Boolean(session?.user);
       document.getElementById('authBtn')?.classList.toggle('hidden', loggedIn);
       document.getElementById('guestBanner')?.classList.toggle('hidden', loggedIn);
       document.getElementById('logoutBtn')?.classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox')?.classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox')?.classList.toggle('flex', loggedIn);
       document.getElementById('walletBox')?.classList.toggle('flex-col', loggedIn);
-        ? `Đã đăng nhập: ${session.user.email}`
-        : 'Chưa đăng nhập (chế độ xem)';
-
+      const statusEl = document.getElementById('userStatusLabel');
+      if (statusEl) {
+        statusEl.textContent = loggedIn
+          ? `Đã đăng nhập: ${session.user.email}`
+          : 'Chưa đăng nhập (chế độ xem)';
+      }
       const totalEquity = getTotalEquity();
       const totalReserve = profiles.reduce((s, p) => s + Number(p.reserve || 0), 0);
       document.getElementById('walletGold').textContent = fmt(wallet.gold);
