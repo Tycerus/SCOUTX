@@ -58,6 +58,7 @@
       <button data-tab="market" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Bảng xếp hạng &amp; Hồ sơ</button>
       <button data-tab="portfolio" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Danh mục của tôi</button>
       <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Squad thi đua</button>
+      <button data-tab="community" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Cộng đồng</button>
       <button data-tab="share" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Share Card</button>
       <button data-tab="legal" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Opt-in &amp; Pháp lý</button>
     </nav>
@@ -342,7 +343,29 @@
         <div id="squadList" class="space-y-2.5"></div>
       </div>
     </section>
+    <section id="tab-community" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base">Chat cộng đồng ScoutX</h3>
+            <p class="text-xs text-slate-400">Trao đổi nhanh · Lịch nhắc Thứ 3 &amp; Thứ 7 (19:30) · Chốt bảng Chủ nhật 21:00.</p>
+          </div>
+          <button type="button" onclick="enableWebPush()" class="text-xs px-3.5 py-2 rounded-xl font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
+            🔔 Bật thông báo
+          </button>
+        </div>
 
+        <div id="chatMessages" class="h-72 overflow-y-auto space-y-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-xs"></div>
+
+        <form onsubmit="sendCommunityMessage(event)" class="flex gap-2">
+          <input id="chatInput" type="text" maxlength="400" placeholder="Nhắn nhanh cho cộng đồng (tối đa 400 ký tự)..."
+            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-emerald-400" />
+          <button type="submit" class="px-4 py-2 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            Gửi
+          </button>
+        </form>
+      </div>
+    </section>
     <!-- TAB 5: SHARE CARD -->
     <section id="tab-share" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
       <div class="glass rounded-2xl p-5 space-y-4">
@@ -1498,6 +1521,122 @@
     });
 
     sb.auth.onAuthStateChange(() => { refreshAll(); });
+      const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY';
+    let lastChatSentAt = 0;
+    let chatChannel = null;
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+    }
+
+    function buildPersonalAlertText(eventType, code) {
+      const prefix = eventType === 'delisted' ? '[Hủy niêm yết]' : eventType === 'watchlist' ? '[Watchlist]' : '[Nhịp tuần]';
+      const target = code || wallet.owner_code || 'danh mục của bạn';
+      const action = eventType === 'delisted'
+        ? 'mở Rút phân bổ để bảo toàn credit'
+        : eventType === 'watchlist'
+          ? 'kéo thanh khoản trước khi khóa mua'
+          : `ví ${fmt(wallet.gold)} credit (trần 40%/mã)`;
+      return `ScoutX ${prefix} ${target} — ${action} · Chốt CN 21:00.`;
+    }
+
+    async function loadCommunityMessages() {
+      const box = document.getElementById('chatMessages');
+      if (!box) return;
+      const { data, error } = await sb
+        .from('community_messages')
+        .select('id, sender_label, owner_code, body, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        box.innerHTML = '<div class="text-rose-300">Không tải được phòng chat.</div>';
+        return;
+      }
+      const rows = (data || []).reverse();
+      box.innerHTML = rows.length ? rows.map(m => {
+        const time = new Date(m.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const badge = m.owner_code ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 ml-1">${m.owner_code}</span>` : '';
+        return `<div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span><strong class="text-white">${m.sender_label}</strong>${badge}</span>
+            <span>${time}</span>
+          </div>
+          <div class="text-slate-200 mt-1 break-words">${m.body}</div>
+        </div>`;
+      }).join('') : '<div class="text-slate-500 text-center py-8">Chưa có tin nhắn nào.</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendCommunityMessage(e) {
+      e.preventDefault();
+      if (!session?.user) { openAuthModal(); return; }
+      const now = Date.now();
+      if (now - lastChatSentAt < 3000) { showToast('Gửi chậm lại 3 giây nhé.', 'err'); return; }
+
+      const input = document.getElementById('chatInput');
+      const body = (input.value || '').trim();
+      if (!body) return;
+
+      const { error } = await sb.from('community_messages').insert({
+        user_id: session.user.id,
+        sender_label: maskEmail(session.user.email),
+        owner_code: wallet.owner_code || null,
+        body
+      });
+      if (error) { showToast('Lỗi gửi tin: ' + error.message, 'err'); return; }
+
+      lastChatSentAt = now;
+      input.value = '';
+      await loadCommunityMessages();
+    }
+
+    async function enableWebPush() {
+      if (!session?.user) { openAuthModal(); return; }
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        showToast('Trình duyệt không hỗ trợ thông báo web.', 'err');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        showToast('Bạn chưa cấp quyền thông báo trên trình duyệt.', 'err');
+        return;
+      }
+      const reg = await navigator.serviceWorker.register('sw.js');
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+      const json = sub.toJSON();
+      const { error } = await sb.from('push_subscriptions').upsert({
+        user_id: session.user.id,
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+        notify_watchlist: true,
+        notify_delisted: true,
+        notify_digest: false,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'endpoint' });
+
+      if (error) { showToast('Lỗi lưu đăng ký push: ' + error.message, 'err'); return; }
+      showToast(buildPersonalAlertText('digest', wallet.owner_code), 'ok');
+    }
+
+    function subscribeCommunityChat() {
+      if (chatChannel) return;
+      chatChannel = sb.channel('scoutx-community-chat')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
+          loadCommunityMessages();
+        })
+        .subscribe();
+    }
+
+    subscribeCommunityChat();
+    loadCommunityMessages();
     refreshAll();
   </script>
 </body>
