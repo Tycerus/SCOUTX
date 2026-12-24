@@ -78,25 +78,33 @@
 
       <!-- Auth & Wallet -->
       <div class="flex flex-wrap items-center gap-3">
-        <div id="walletBox" class="hidden items-center gap-4 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
-          <div>
-            <div class="text-[10px] text-slate-400">Credit khả dụng</div>
-            <div id="walletGold" class="font-bold text-amber-400 text-sm">0.00</div>
+        <div id="walletBox" class="hidden flex-col items-end gap-1">
+          <div class="flex items-center gap-3.5 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-emerald-950/50 border border-emerald-500/30 rounded-xl px-4 py-2 shadow-[0_0_24px_rgba(16,185,129,0.12)] backdrop-blur-md">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xs">💰</span>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Credit khả dụng</div>
+                <div id="walletGold" class="font-black text-amber-400 text-sm leading-tight tabular-nums">0.00</div>
+              </div>
+            </div>
+            <div class="w-px h-7 bg-slate-700/80"></div>
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xs">📈</span>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Tổng tài sản mô phỏng</div>
+                <div id="totalEquity" class="font-black text-emerald-400 text-sm leading-tight tabular-nums">0.00</div>
+              </div>
+            </div>
+            <div class="w-px h-7 bg-slate-700/80"></div>
+            <button onclick="signOut()" id="logoutBtn" class="hidden text-xs px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-semibold transition">
+              Đăng xuất
+            </button>
           </div>
-          <div class="w-px h-6 bg-slate-700"></div>
-          <div>
-            <div class="text-[10px] text-slate-400">Tổng tài sản mô phỏng</div>
-            <div id="totalEquity" class="font-bold text-emerald-400 text-sm">0.00</div>
-          </div>
+          <button type="button" onclick="openListing()" class="text-[11px] text-slate-400 hover:text-emerald-300 transition pr-1 flex items-center gap-1">
+            <span>ℹ️</span>
+            <span><strong class="text-emerald-400 underline underline-offset-2">Niêm yết hồ sơ</strong> để có điểm BXH</span>
+          </button>
         </div>
-
-        <button onclick="openAuthModal()" id="authBtn" class="text-xs px-3.5 py-2 rounded-lg font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-          Đăng nhập / Đăng ký
-        </button>
-
-        <button onclick="signOut()" id="logoutBtn" class="hidden text-xs px-3 py-2 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 transition">
-          Đăng xuất
-        </button>
       </div>
     </div>
 
@@ -122,7 +130,7 @@
     <section id="rankBoard" class="glass rounded-2xl p-5 space-y-3.5 border border-emerald-500/30 shadow-[0_0_40px_rgba(16,185,129,0.12)]">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="font-semibold text-sm flex flex-wrap items-center gap-2">
+          <h2 class="font-bold text-base flex flex-wrap items-center gap-2">
             Top 10 Hồ sơ niêm yết
         <span class="text-[11px] font-semibold px-3.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700">Chốt BXH vào 21h tối CN</span>
           </h2>
@@ -1063,8 +1071,8 @@
       document.getElementById('guestBanner').classList.toggle('hidden', loggedIn);
       document.getElementById('logoutBtn').classList.toggle('hidden', !loggedIn);
       document.getElementById('walletBox').classList.toggle('hidden', !loggedIn);
-      document.getElementById('walletBox').classList.toggle('flex', loggedIn);
-
+      document.getElementById('walletBox').classList.toggle('flex', loggedIn);       
+      document.getElementById('walletBox').classList.toggle('flex-col', loggedIn);
       document.getElementById('userStatusLabel').textContent = loggedIn
         ? `Đã đăng nhập: ${session.user.email}`
         : 'Chưa đăng nhập (chế độ xem)';
