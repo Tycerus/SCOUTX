@@ -751,8 +751,14 @@
       }
 
       const res = authMode === 'login'
-        ? await sb.auth.signInWithPassword({ email, password })
-        : await sb.auth.signUp({ email, password });
+  ? await sb.auth.signInWithPassword({ email, password })
+  : await sb.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: 'https://tycerus.github.io/SCOUTX/'
+      }
+    });
 
       if (res.error) {
         msgEl.textContent = res.error.message;
