@@ -55,12 +55,10 @@
     <!-- Navigation Tabs -->
     <nav class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto text-sm">
       <button data-tab="overview" class="tab-btn px-4 py-2.5 border-b-2 border-emerald-400 text-emerald-400 font-semibold whitespace-nowrap">Tổng quan</button>
-      <button data-tab="market" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Bảng xếp hạng &amp; Hồ sơ</button>
+      <button data-tab="market" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Hồ sơ niêm yết</button>
       <button data-tab="portfolio" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Danh mục của tôi</button>
-      <button data-tab="members" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Thành viên</button>
-      <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">BXH Scout (Top 10)</button>
+      <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Top BXH</button>
       <button data-tab="community" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Cộng đồng</button>
-      <button data-tab="share" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Share Card</button>
       <button data-tab="legal" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Luật chơi &amp; Pháp lý</button>
     </nav>
   </header>
@@ -73,11 +71,11 @@
     <div id="pendingInvitesBox" class="hidden space-y-2"></div>
     <div id="notifListBox" class="hidden space-y-1.5"></div>
     <!-- Vertical Leaderboard -->
-    <section class="glass rounded-2xl p-4 space-y-3">
+    <section id="rankBoard" class="glass rounded-2xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-semibold text-sm flex flex-wrap items-center gap-2">
-            Bảng xếp hạng Hồ sơ niêm yết
+            Top 10 Hồ sơ niêm yết
         <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700">Chốt BXH vào 21h tối CN</span>
           </h2>
           <p class="text-xs text-slate-400">Tổng quỹ dự trữ hiện tại: <span id="totalReserve" class="text-white font-semibold">0</span> credit mô phỏng · Dữ liệu đồng bộ trực tiếp từ Supabase.</p>
@@ -88,6 +86,7 @@
         </div>
       </div>
       <div id="verticalRankList" class="space-y-2"></div>
+      <button type="button" onclick="switchTab('market')" class="w-full text-xs py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300">Xem tất cả mã niêm yết</button>
     </section>
 
     <!-- TAB 1: OVERVIEW -->
@@ -181,7 +180,7 @@
           </div>
           <div class="flex gap-2">
             <button onclick="switchTab('portfolio')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Xem danh mục</button>
-            <button onclick="switchTab('share')" class="text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 transition">Tạo Share Card</button>
+            <button onclick="openShareCard()" class="text-xs px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 transition">Tạo Share Card</button>
           </div>
         </div>
         <div id="personalOverviewBox"></div>
@@ -249,8 +248,21 @@
     <!-- TAB 2: MARKET / LEADERBOARD -->
     <section id="tab-market" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 space-y-3">
+        <details id="myDirectory" class="glass rounded-2xl p-4 text-sm scroll-mt-32">
+          <summary class="cursor-pointer font-bold">Hồ sơ của tôi (xem và sửa)</summary>
+          <div class="space-y-3 mt-3">
+        <input id="dirName" maxlength="80" placeholder="Họ và tên" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <input id="dirStudentId" maxlength="20" placeholder="MSSV" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <input id="dirSchool" maxlength="200" placeholder="Trường" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <input id="dirMajor" maxlength="200" placeholder="Ngành học" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <textarea id="dirAch" rows="3" maxlength="2000" placeholder="Thành tích của bạn" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></textarea>
+        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirShowAch" type="checkbox" checked class="mt-0.5 accent-emerald-400" /> Hiện mục thành tích trên hồ sơ (bỏ tích để ẩn)</label>
+        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirVisible" type="checkbox" class="mt-0.5 accent-emerald-400" /> Cho phép thành viên đã đăng nhập xem họ tên, email, trường, ngành và thành tích của tôi.</label>
+        <button type="button" onclick="saveMyDirectory()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Lưu hồ sơ</button>
+          </div>
+        </details>
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-base">Danh sách Mã định danh / Hồ sơ niêm yết</h3>
+          <h3 class="font-bold text-base">Toàn bộ hồ sơ niêm yết <span id="profileCount" class="text-xs font-normal text-slate-400"></span></h3>
           <span id="userStatusLabel" class="text-xs text-slate-400">Chưa đăng nhập (chế độ xem)</span>
         </div>
         <div id="profileList" class="space-y-3">
@@ -353,27 +365,6 @@
       </div>
     </section>
 
-    <!-- TAB: THÀNH VIÊN -->
-    <section id="tab-members" class="tab-panel hidden space-y-4">
-      <div class="glass rounded-2xl p-5 space-y-3 text-sm">
-        <h3 class="font-bold text-base">Hồ sơ của tôi</h3>
-        <input id="dirName" maxlength="80" placeholder="Họ và tên" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-        <input id="dirStudentId" maxlength="20" placeholder="MSSV" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-        <input id="dirSchool" maxlength="200" placeholder="Trường" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-        <input id="dirMajor" maxlength="200" placeholder="Ngành học" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-        <textarea id="dirAch" rows="3" maxlength="2000" placeholder="Thành tích của bạn" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></textarea>
-        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirShowAch" type="checkbox" checked class="mt-0.5 accent-emerald-400" /> Hiện mục thành tích trên hồ sơ (bỏ tích để ẩn)</label>
-        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirVisible" type="checkbox" class="mt-0.5 accent-emerald-400" /> Cho phép thành viên đã đăng nhập xem họ tên, email, trường, ngành và thành tích của tôi.</label>
-        <button type="button" onclick="saveMyDirectory()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Lưu hồ sơ</button>
-      </div>
-      <div class="glass rounded-2xl p-5 space-y-3 text-sm">
-        <h3 class="font-bold text-base">Xem thành viên</h3>
-        <p class="text-xs text-slate-400">Thành tích do thành viên tự khai. Điểm chỉ được tính khi hồ sơ IPO.</p>
-        <input id="memberSearch" placeholder="Tìm theo tên hoặc email..." oninput="loadMembers()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
-        <div id="memberList" class="space-y-2"></div>
-      </div>
-    </section>
-
     <!-- TAB 4: TOP 10 SCOUTS -->
     <section id="tab-squad" class="tab-panel hidden space-y-6">
       <div class="glass rounded-2xl p-5">
@@ -388,6 +379,31 @@
           <span class="text-xs px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">Top 10 tuần</span>
         </div>
         <div id="topGainersList" class="space-y-2"></div>
+      </div>
+
+      <div id="shareCardBox" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start scroll-mt-32">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <h3 class="font-bold text-base">Tạo Share Card — Early Believer</h3>
+        <p class="text-xs text-slate-400">Xuất ảnh khoe mắt nhìn người sớm kèm logo ScoutX và tên người chơi để chia sẻ lên Threads / Facebook.</p>
+
+        <div class="space-y-2">
+          <label class="text-xs text-slate-300">Chọn hồ sơ muốn xuất thẻ:</label>
+          <select id="cardProfileSelect" onchange="renderShareCard()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none"></select>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-slate-300 bg-slate-900/70 p-3 rounded-xl border border-slate-800 cursor-pointer">
+          <input id="cardConsentCheck" type="checkbox" checked onchange="renderShareCard()" class="mt-0.5 accent-emerald-400" />
+          <span>Xác nhận hồ sơ đã bật quyền cho phép tạo Share Card (Opt-in theo Luật BVDLCN 91/2025).</span>
+        </label>
+
+        <button onclick="downloadShareCard()" class="w-full py-2.5 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+          Tải ảnh Share Card (.png)
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center">
+        <canvas id="shareCanvas" width="600" height="360" class="w-full max-w-[600px] rounded-2xl border border-slate-700 shadow-2xl"></canvas>
+      </div>
       </div>
     </section>
 
@@ -413,32 +429,6 @@
             Gửi
           </button>
         </form>
-      </div>
-    </section>
-
-    <!-- TAB 6: SHARE CARD -->
-    <section id="tab-share" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-      <div class="glass rounded-2xl p-5 space-y-4">
-        <h3 class="font-bold text-base">Tạo Share Card — Early Believer</h3>
-        <p class="text-xs text-slate-400">Xuất ảnh khoe mắt nhìn người sớm kèm logo ScoutX và tên người chơi để chia sẻ lên Threads / Facebook.</p>
-
-        <div class="space-y-2">
-          <label class="text-xs text-slate-300">Chọn hồ sơ muốn xuất thẻ:</label>
-          <select id="cardProfileSelect" onchange="renderShareCard()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none"></select>
-        </div>
-
-        <label class="flex items-start gap-2.5 text-xs text-slate-300 bg-slate-900/70 p-3 rounded-xl border border-slate-800 cursor-pointer">
-          <input id="cardConsentCheck" type="checkbox" checked onchange="renderShareCard()" class="mt-0.5 accent-emerald-400" />
-          <span>Xác nhận hồ sơ đã bật quyền cho phép tạo Share Card (Opt-in theo Luật BVDLCN 91/2025).</span>
-        </label>
-
-        <button onclick="downloadShareCard()" class="w-full py-2.5 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
-          Tải ảnh Share Card (.png)
-        </button>
-      </div>
-
-      <div class="flex flex-col items-center">
-        <canvas id="shareCanvas" width="600" height="360" class="w-full max-w-[600px] rounded-2xl border border-slate-700 shadow-2xl"></canvas>
       </div>
     </section>
 
@@ -973,21 +963,19 @@
 
     function renderVerticalRank() {
       const list = document.getElementById('verticalRankList');
-      if (!profiles.length) {
+      const top = profiles.filter(p => p.status !== 'delisted').slice(0, 10);
+      if (!top.length) {
         list.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">Chưa có dữ liệu xếp hạng.</div>';
         return;
       }
 
-      const maxW = Math.max(...profiles.map(weightOf), 1);
-      list.innerHTML = profiles.map((p, idx) => {
+      const maxW = Math.max(...top.map(weightOf), 1);
+      list.innerHTML = top.map((p, idx) => {
         const pts = pointsOf(p);
         const barW = Math.max(4, Math.round((weightOf(p) / maxW) * 100));
         const rankColor = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-400' : 'text-slate-400';
         const titleBadge = p.title_badge
           ? `<span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">${esc(p.title_badge)}</span>`
-          : '';
-        const relistBtn = p.status === 'delisted'
-          ? `<button type="button" onclick="event.stopPropagation(); requestRelistProfile(${jsArg(p.id)})" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>`
           : '';
 
         return `
@@ -999,7 +987,6 @@
             <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
               <div class="bar-seg h-full rounded-full" style="width:${barW}%; background:${safeColor(p.color)}"></div>
             </div>
-            ${relistBtn}
             <span class="text-xs sm:text-sm font-semibold text-emerald-300 tabular-nums whitespace-nowrap">${pts.toLocaleString()} điểm</span>
           </div>`;
       }).join('');
@@ -1202,6 +1189,7 @@
 
     function renderProfileList() {
       const list = document.getElementById('profileList');
+      document.getElementById('profileCount').textContent = `(${profiles.length} mã)`;
       if (!profiles.length) {
         list.innerHTML = '<div class="text-xs text-slate-400 py-8 text-center">Chưa có hồ sơ nào trên bảng xếp hạng.</div>';
         return;
@@ -1230,6 +1218,8 @@
                     <span class="text-sm text-slate-200">${esc(p.name)}</span>
                     ${titleBadge}
                     ${isSelf ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Chính chủ (0%)</span>' : ''}
+                    ${p.status === 'delisted' ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Hủy niêm yết</span>
+                    <button type="button" onclick="event.stopPropagation(); requestRelistProfile(${jsArg(p.id)})" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>` : ''}
                   </div>
                   <div class="text-xs text-slate-400 line-clamp-2">
                     ${esc(tagOf(p))} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong>
@@ -1587,12 +1577,26 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const panel = document.getElementById(`tab-${target}`);
       if (panel) panel.classList.remove('hidden');
-      if (target === 'share') renderShareCard();
-      if (target === 'members') { loadMyDirectory(); loadMembers(); }
+      document.getElementById('rankBoard').classList.toggle('hidden', !['overview', 'squad'].includes(target));
+      if (target === 'squad') renderShareCard();
+      if (target === 'market') loadMyDirectory();
       if (target === 'community') {
         const box = document.getElementById('chatMessages');
         box.scrollTop = box.scrollHeight;
       }
+    }
+
+    function openShareCard() {
+      switchTab('squad');
+      document.getElementById('shareCardBox').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function editMyProfile() {
+      closeProfile();
+      switchTab('market');
+      const box = document.getElementById('myDirectory');
+      box.open = true;
+      box.scrollIntoView({ behavior: 'smooth' });
     }
 
     function selectProfile(code) {
@@ -1760,7 +1764,7 @@
       setTimeout(async () => {
         await refreshAll();
         const req = await loadMyListingRequest();
-        if (req?.status === 'approved') showToast('Hồ sơ của bạn đã được niêm yết trên Bảng xếp hạng & Hồ sơ!', 'ok');
+        if (req?.status === 'approved') showToast('Hồ sơ của bạn đã được niêm yết trong mục Hồ sơ niêm yết!', 'ok');
         else showToast('Hồ sơ đang chờ duyệt. Bấm "Làm mới" sau ít phút.', 'ok');
       }, 10000);
     }
@@ -1888,7 +1892,7 @@
     let authTimer = null;
     sb.auth.onAuthStateChange(() => {
       clearTimeout(authTimer);
-      authTimer = setTimeout(() => { refreshAll(); loadCommunityMessages(); loadMyDirectory(); loadMembers(); }, 0);
+      authTimer = setTimeout(() => { refreshAll(); loadCommunityMessages(); loadMyDirectory(); }, 0);
     });
 
     const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY';
@@ -2245,14 +2249,6 @@
       return data || [];
     }
 
-    function personCard(m) {
-      return `<button type="button" onclick="openProfile(${jsArg(m.user_id)})" class="block w-full text-left bg-slate-900/80 hover:bg-slate-800 border border-slate-800 rounded-xl p-3 text-xs">
-        <div class="font-bold text-white">${esc(m.full_name)}</div>
-        <div class="text-cyan-300 break-all">${esc(m.email)}</div>
-        <div class="text-slate-400">${esc([m.school, m.major].filter(Boolean).join(' · '))}</div>
-      </button>`;
-    }
-
     let profileSeq = 0;
     function closeProfile() { profileSeq++; $id('profileModal').classList.add('hidden'); }
     function tradeFromProfile(code) { closeProfile(); selectedCode = code; renderAll(); switchTab('market'); }
@@ -2291,7 +2287,7 @@
         : '<div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-3">Chưa IPO — chưa được định giá.</div>';
 
       const edit = userId && userId === session?.user?.id
-        ? `<button type="button" onclick="closeProfile(); switchTab('members')" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>` : '';
+        ? `<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>` : '';
 
       body.innerHTML = `<div class="flex items-center gap-3">${avatar}<div class="font-bold text-lg text-white">${esc(m?.full_name || p?.name)}</div></div>${personal}${valuation}${edit}`;
     }
@@ -2352,20 +2348,6 @@
       });
     })();
 
-    let memberSeq = 0;
-    async function loadMembers() {
-      const list = $id('memberList');
-      const mine = ++memberSeq;
-      if (!session?.user) { list.innerHTML = '<div class="text-xs text-slate-400">Đăng nhập để xem thành viên.</div>'; return; }
-      try {
-        const rows = await searchDirectory($id('memberSearch').value.trim());
-        if (mine !== memberSeq) return;
-        list.innerHTML = rows.map(personCard).join('') || '<div class="text-xs text-slate-400">Chưa có thành viên phù hợp.</div>';
-      } catch (err) {
-        list.innerHTML = `<div class="text-xs text-rose-300">${esc(err.message)}</div>`;
-      }
-    }
-
     let dirLoadedFor = null;
     async function loadMyDirectory() {
       const uid = session?.user?.id || null;
@@ -2398,7 +2380,6 @@
       await sb.auth.updateUser({ data: { full_name: name } });
       showToast('Đã lưu hồ sơ.', 'ok');
       await refreshAll();
-      loadMembers();
     }
 
     subscribeCommunityChat();
