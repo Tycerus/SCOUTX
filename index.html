@@ -8,9 +8,39 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { background: #0b0f19; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
-    .glass { background: rgba(17, 24, 39, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(10px); }
+       body {
+      background-color: #060913;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.16) 0px, transparent 48%),
+        radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.14) 0px, transparent 45%),
+        radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 50%),
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
     .bar-seg { transition: width 0.35s ease; }
+    .rank-top1 {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(15, 23, 42, 0.75)) !important;
+      border-color: rgba(245, 158, 11, 0.55) !important;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+    }
+    .rank-top2 {
+      background: linear-gradient(90deg, rgba(226, 232, 240, 0.12), rgba(15, 23, 42, 0.75)) !important;
+      border-color: rgba(203, 213, 225, 0.4) !important;
+    }
+    .rank-top3 {
+      background: linear-gradient(90deg, rgba(249, 115, 22, 0.14), rgba(15, 23, 42, 0.75)) !important;
+      border-color: rgba(249, 115, 22, 0.4) !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -71,7 +101,7 @@
     <div id="pendingInvitesBox" class="hidden space-y-2"></div>
     <div id="notifListBox" class="hidden space-y-1.5"></div>
     <!-- Vertical Leaderboard -->
-    <section id="rankBoard" class="glass rounded-2xl p-4 space-y-3">
+    <section id="rankBoard" class="glass rounded-2xl p-5 space-y-3.5 border border-emerald-500/30 shadow-[0_0_40px_rgba(16,185,129,0.12)]">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-semibold text-sm flex flex-wrap items-center gap-2">
@@ -1054,14 +1084,16 @@
       list.innerHTML = top.map((p, idx) => {
         const pts = pointsOf(p);
         const barW = Math.max(4, Math.round((weightOf(p) / maxW) * 100));
-        const rankColor = idx === 0 ? 'text-amber-400' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-400' : 'text-slate-400';
+              const rankColor = idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-300' : 'text-slate-400';
+        const rowCls = idx === 0 ? 'rank-top1' : idx === 1 ? 'rank-top2' : idx === 2 ? 'rank-top3' : 'bg-slate-900/70 border-slate-800';
+        const medal = idx === 0 ? '👑 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`;
         const titleBadge = p.title_badge
           ? `<span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">${esc(p.title_badge)}</span>`
           : '';
 
         return `
-          <div onclick="selectProfile(${jsArg(p.code)}); switchTab('market');" class="cursor-pointer flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 transition">
-            <span class="w-7 text-center text-xs font-bold ${rankColor}">#${idx + 1}</span>
+          <div onclick="selectProfile(${jsArg(p.code)}); switchTab('market');" class="cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-xl ${rowCls} hover:scale-[1.01] border transition">
+            <span class="w-12 text-center text-xs font-black ${rankColor}">${medal}</span>
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${safeColor(p.color)}"></span>
             <span class="font-bold text-white w-14 text-sm shrink-0">${esc(p.code)}</span>
             ${titleBadge}
@@ -2128,10 +2160,12 @@
       showToast(buildPersonalAlertText('digest', wallet.owner_code), 'ok');
     }
 
-    function subscribeCommunityChat() {
+       function subscribeCommunityChat() {
       if (chatChannel) return;
       chatChannel = sb.channel('scoutx-community-chat')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, () => {
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_messages' }, (payload) => {
+          const senderId = payload?.new?.user_id;
+          if (senderId && senderId !== session?.user?.id) playSfx('msg');
           loadCommunityMessages();
         })
         .subscribe();
@@ -2681,7 +2715,8 @@
         };
         if (type === 'buy') { beep(523, 0, 0.09, 0.09); beep(659, 0.07, 0.09, 0.09); beep(784, 0.14, 0.18, 0.1); }
         else if (type === 'sell') { beep(659, 0, 0.09, 0.08); beep(494, 0.08, 0.18, 0.09); }
-        else if (type === 'vote' || type === 'fanfare') { beep(523, 0, 0.08, 0.08, 'triangle'); beep(659, 0.07, 0.08, 0.08, 'triangle'); beep(1046, 0.14, 0.25, 0.09, 'triangle'); }
+               else if (type === 'vote' || type === 'fanfare') { beep(523, 0, 0.08, 0.08, 'triangle'); beep(659, 0.07, 0.08, 0.08, 'triangle'); beep(1046, 0.14, 0.25, 0.09, 'triangle'); }
+        else if (type === 'msg') { beep(880, 0, 0.08, 0.07, 'sine'); beep(1175, 0.07, 0.14, 0.06, 'sine'); }
         else { beep(700, 0, 0.04, 0.035); }
       } catch {}
     }
