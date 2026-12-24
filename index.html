@@ -57,6 +57,7 @@
       <button data-tab="overview" class="tab-btn px-4 py-2.5 border-b-2 border-emerald-400 text-emerald-400 font-semibold whitespace-nowrap">Tổng quan</button>
       <button data-tab="market" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Bảng xếp hạng &amp; Hồ sơ</button>
       <button data-tab="portfolio" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Danh mục của tôi</button>
+      <button data-tab="members" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Thành viên</button>
       <button data-tab="squad" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">BXH Scout (Top 10)</button>
       <button data-tab="community" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Cộng đồng</button>
       <button data-tab="share" class="tab-btn px-4 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Share Card</button>
@@ -352,6 +353,25 @@
       </div>
     </section>
 
+    <!-- TAB: THÀNH VIÊN -->
+    <section id="tab-members" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-2xl p-5 space-y-3 text-sm">
+        <h3 class="font-bold text-base">Hồ sơ của tôi</h3>
+        <input id="dirName" maxlength="80" placeholder="Họ và tên" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <input id="dirSchool" maxlength="200" placeholder="Trường" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <input id="dirMajor" maxlength="200" placeholder="Ngành học" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <textarea id="dirAch" rows="3" maxlength="2000" placeholder="Thành tích của bạn" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></textarea>
+        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirVisible" type="checkbox" class="mt-0.5 accent-emerald-400" /> Cho phép thành viên đã đăng nhập xem họ tên, email, trường, ngành và thành tích của tôi.</label>
+        <button type="button" onclick="saveMyDirectory()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Lưu hồ sơ</button>
+      </div>
+      <div class="glass rounded-2xl p-5 space-y-3 text-sm">
+        <h3 class="font-bold text-base">Xem thành viên</h3>
+        <p class="text-xs text-slate-400">Thành tích do thành viên tự khai. Điểm chỉ được tính khi hồ sơ IPO.</p>
+        <input id="memberSearch" placeholder="Tìm theo tên hoặc email..." oninput="loadMembers()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
+        <div id="memberList" class="space-y-2"></div>
+      </div>
+    </section>
+
     <!-- TAB 4: TOP 10 SCOUTS -->
     <section id="tab-squad" class="tab-panel hidden space-y-6">
       <div class="glass rounded-2xl p-5">
@@ -551,7 +571,7 @@
 
   <!-- SUGGEST PROFILE MODAL -->
   <div id="suggestModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
+    <div class="glass rounded-2xl p-6 w-full max-w-md max-h-[92vh] overflow-y-auto space-y-4 border border-slate-700">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg text-white">Đề xuất niêm yết hồ sơ</h3>
         <button onclick="closeSuggestProfileModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
@@ -561,14 +581,17 @@
           <label class="block text-xs text-slate-300 mb-1">Email người được đề xuất</label>
           <input id="sugEmail" type="email" autocomplete="off" placeholder="banb@st.ueh.edu.vn"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
+          <div id="sugEmailResults" class="hidden mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 text-xs"></div>
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1">Họ và tên người được đề xuất</label>
           <input id="sugFullName" type="text" autocomplete="off" placeholder="Nguyễn Văn A"
             class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-400" />
+          <div id="sugNameResults" class="hidden mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 text-xs"></div>
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1.5">Danh hiệu / Thành tích nổi bật (chọn nhiều mục)</label>
+                   <div id="sugPersonInfo" class="mb-2"></div>
                    <div id="sugTagsGroup" class="max-h-56 overflow-y-auto pr-1 space-y-2.5 text-xs">
             <div>
               <div class="text-[10px] font-semibold uppercase tracking-wide text-amber-300 mb-1">1. Cuộc thi / Startup (chỉ Top 5 trở lên)</div>
@@ -1547,6 +1570,7 @@
       const panel = document.getElementById(`tab-${target}`);
       if (panel) panel.classList.remove('hidden');
       if (target === 'share') renderShareCard();
+      if (target === 'members') { loadMyDirectory(); loadMembers(); }
       if (target === 'community') {
         const box = document.getElementById('chatMessages');
         box.scrollTop = box.scrollHeight;
@@ -1718,6 +1742,9 @@
       }, 10000);
     }
 
+    // Chỉ nhận email sinh viên
+    const isStudentEmail = v => /@[^@\s]+\.edu(\.vn)?$/i.test(v);
+
     // AUTH MODAL
     function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
     function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
@@ -1777,16 +1804,16 @@
         return;
       }
 
-      if (authMode === 'signup' && !/@[^@\s]+\.edu(\.vn)?$/i.test(email)) {
-        msgEl.textContent = 'Vui lòng dùng email sinh viên (.edu hoặc .edu.vn) để đăng ký.';
+      const fullName = document.getElementById('authFullName').value.trim();
+      if (authMode === 'signup' && fullName.length < 2) {
+        msgEl.textContent = 'Vui lòng nhập Họ và tên của bạn.';
         msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
         msgEl.classList.remove('hidden');
         return;
       }
 
-      const fullName = document.getElementById('authFullName').value.trim();
-      if (authMode === 'signup' && fullName.length < 2) {
-        msgEl.textContent = 'Vui lòng nhập Họ và tên của bạn.';
+      if (authMode === 'signup' && !isStudentEmail(email)) {
+        msgEl.textContent = 'Chỉ chấp nhận email sinh viên (đuôi .edu hoặc .edu.vn).';
         msgEl.className = 'text-xs rounded-xl p-2.5 border border-rose-500/40 bg-rose-500/10 text-rose-300';
         msgEl.classList.remove('hidden');
         return;
@@ -1838,7 +1865,7 @@
     let authTimer = null;
     sb.auth.onAuthStateChange(() => {
       clearTimeout(authTimer);
-      authTimer = setTimeout(() => { refreshAll(); loadCommunityMessages(); }, 0);
+      authTimer = setTimeout(() => { refreshAll(); loadCommunityMessages(); loadMyDirectory(); loadMembers(); }, 0);
     });
 
     const VAPID_PUBLIC_KEY = 'YOUR_VAPID_PUBLIC_KEY';
@@ -1975,6 +2002,8 @@
     }
     function closeSuggestProfileModal() {
       document.getElementById('suggestModal').classList.add('hidden');
+      document.getElementById('sugPersonInfo').innerHTML = '';
+      ['sugEmailResults', 'sugNameResults'].forEach(id => document.getElementById(id).classList.add('hidden'));
     }
       function getTierFromPoints(pts) {
       if (pts >= 1000) return 'S';
@@ -1993,21 +2022,6 @@
       }
     }
 
-    // Tự điền Họ và tên khi email đã có tài khoản ScoutX
-    document.getElementById('sugEmail').addEventListener('change', async (e) => {
-      const email = e.target.value.trim().toLowerCase();
-      const nameInput = document.getElementById('sugFullName');
-      if (nameInput.dataset.auto) { nameInput.value = ''; delete nameInput.dataset.auto; }
-      nameInput.oninput = () => delete nameInput.dataset.auto;
-      if (!session?.user || !email.includes('@')) return;
-
-      const { data } = await sb.rpc('lookup_name_by_email', { p_email: email });
-      if (data && !nameInput.value && e.target.value.trim().toLowerCase() === email) {
-        nameInput.value = data;
-        nameInput.dataset.auto = '1';
-      }
-    });
-
     async function handleSuggestSubmit() {
       const targetEmail = (document.getElementById('sugEmail')?.value || '').trim().toLowerCase();
       const fullName = (document.getElementById('sugFullName')?.value || '').trim();
@@ -2018,6 +2032,10 @@
 
       if (!targetEmail || !fullName) {
         showToast('Vui lòng nhập đầy đủ email và họ tên người được đề xuất.', 'err');
+        return;
+      }
+      if (!isStudentEmail(targetEmail)) {
+        showToast('Chỉ đề xuất được email sinh viên (.edu / .edu.vn).', 'err');
         return;
       }
       if (!selectedTags.length) {
@@ -2192,6 +2210,109 @@
       }
       showToast('Đã niêm yết lại thành công!', 'ok');
       await refreshAll();
+    }
+
+    // DANH BẠ THÀNH VIÊN
+    const $id = id => document.getElementById(id);
+
+    async function searchDirectory(q) {
+      const { data, error } = await sb.rpc('search_directory', { p_q: q });
+      if (error) throw error;
+      return data || [];
+    }
+
+    function personCard(m) {
+      return `<div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+        <div class="font-bold text-white">${esc(m.full_name)}</div>
+        <div class="text-cyan-300 break-all">${esc(m.email)}</div>
+        <div class="text-slate-400">${esc([m.school, m.major].filter(Boolean).join(' · '))}</div>
+        <div class="text-slate-200 whitespace-pre-line">${esc(m.achievements || 'Chưa khai thành tích')}</div>
+      </div>`;
+    }
+
+    function pickPerson(m) {
+      $id('sugEmail').value = m.email;
+      $id('sugFullName').value = m.full_name;
+      $id('sugPersonInfo').innerHTML = personCard(m);
+      $id('sugEmailResults').classList.add('hidden');
+      $id('sugNameResults').classList.add('hidden');
+    }
+
+    // Gõ email -> hiện tên bên dưới; gõ tên -> hiện email bên dưới
+    function bindSuggest(inputId, boxId) {
+      const input = $id(inputId), box = $id(boxId);
+      let timer, seq = 0;
+      input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const mine = ++seq;
+        const q = input.value.trim();
+        $id('sugPersonInfo').innerHTML = '';
+        if (q.length < 3 || !session?.user) { box.classList.add('hidden'); return; }
+        timer = setTimeout(async () => {
+          let rows;
+          try { rows = await searchDirectory(q); }
+          catch (err) {
+            box.innerHTML = `<div class="px-3 py-2 text-rose-300">Chưa tra được: ${esc(err.message)}</div>`;
+            box.classList.remove('hidden');
+            return;
+          }
+          if (mine !== seq) return;
+          box.innerHTML = rows.length
+            ? rows.slice(0, 5).map((m, i) => `<button type="button" data-i="${i}" class="block w-full text-left px-3 py-2 hover:bg-slate-800">
+                <span class="font-semibold text-white">${esc(m.full_name)}</span> <span class="text-slate-400 break-all">${esc(m.email)}</span></button>`).join('')
+            : '<div class="px-3 py-2 text-slate-400">Chưa tìm thấy (chưa lưu hồ sơ hoặc chưa bật hiển thị). Bạn vẫn có thể nhập tay.</div>';
+          box.querySelectorAll('button').forEach(b => b.onclick = () => pickPerson(rows[b.dataset.i]));
+          box.classList.remove('hidden');
+          const exact = rows.find(m => m.email === q.toLowerCase());
+          if (exact) pickPerson(exact);
+        }, 300);
+      });
+    }
+    bindSuggest('sugEmail', 'sugEmailResults');
+    bindSuggest('sugFullName', 'sugNameResults');
+
+    let memberSeq = 0;
+    async function loadMembers() {
+      const list = $id('memberList');
+      const mine = ++memberSeq;
+      if (!session?.user) { list.innerHTML = '<div class="text-xs text-slate-400">Đăng nhập để xem thành viên.</div>'; return; }
+      try {
+        const rows = await searchDirectory($id('memberSearch').value.trim());
+        if (mine !== memberSeq) return;
+        list.innerHTML = rows.map(personCard).join('') || '<div class="text-xs text-slate-400">Chưa có thành viên phù hợp.</div>';
+      } catch (err) {
+        list.innerHTML = `<div class="text-xs text-rose-300">${esc(err.message)}</div>`;
+      }
+    }
+
+    let dirLoadedFor = null;
+    async function loadMyDirectory() {
+      const uid = session?.user?.id || null;
+      if (uid === dirLoadedFor) return;
+      dirLoadedFor = uid;
+      const { data } = uid ? await sb.rpc('get_my_directory') : { data: null };
+      const me = data?.[0] || {};
+      $id('dirName').value = me.full_name || session?.user?.user_metadata?.full_name || '';
+      $id('dirSchool').value = me.school || '';
+      $id('dirMajor').value = me.major || '';
+      $id('dirAch').value = me.achievements || '';
+      $id('dirVisible').checked = Boolean(me.is_visible);
+    }
+
+    async function saveMyDirectory() {
+      if (!session?.user) { openAuthModal(); return; }
+      const name = $id('dirName').value.trim();
+      const { error } = await sb.rpc('save_my_directory', {
+        p_full_name: name,
+        p_school: $id('dirSchool').value.trim(),
+        p_major: $id('dirMajor').value.trim(),
+        p_achievements: $id('dirAch').value.trim(),
+        p_visible: $id('dirVisible').checked
+      });
+      if (error) { showToast('Lỗi lưu hồ sơ: ' + error.message, 'err'); return; }
+      await sb.auth.updateUser({ data: { full_name: name } });
+      showToast('Đã lưu hồ sơ.', 'ok');
+      loadMembers();
     }
 
     subscribeCommunityChat();
