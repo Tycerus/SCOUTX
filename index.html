@@ -1636,16 +1636,43 @@
         </div>`).join('')
         : '<div class="ux-empty">Bạn chưa phân bổ vào hồ sơ nào.<br><button type="button" class="ux-btn go" onclick="switchTab(\'market\')">Xem hồ sơ niêm yết</button></div>';
 
-      log.innerHTML = txLog.slice(0, 15).map(t => {
-        const buy = t.action === 'buy';
-        const time = new Date(t.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
-        return `<div class="ux-row">
-          <span class="ux-medal">${buy ? '🟢' : '🟡'}</span>
-          <div class="ux-main"><span class="ux-name">${buy ? 'Phân bổ' : 'Rút phân bổ'} ${t.qty} đơn vị ${esc(t.profile_code)}</span><span class="ux-sub">${time}</span></div>
-          <div class="ux-val ${buy ? '' : 'ux-up'}">${buy ? '−' : '+'}${fmt(t.amount)}</div>
-        </div>`;
-      }).join('') || '<div class="ux-empty">Chưa có giao dịch nào.</div>';
-    }
+    const byCode = {};
+for (const t of txLog) {
+  const code = t.profile_code;
+  if (!byCode[code]) byCode[code] = { buyQty: 0, buyAmt: 0, sellQty: 0, sellAmt: 0 };
+  const q = Number(t.qty || 0), a = Number(t.amount || 0);
+  if (t.action === 'buy') { byCode[code].buyQty += q; byCode[code].buyAmt += a; }
+  else { byCode[code].sellQty += q; byCode[code].sellAmt += a; }
+}
+const hist = Object.entries(byCode).map(([code, d]) => {
+  const p = profiles.find(x => x.code === code);
+  const held = holdings[code] || 0;
+  const mark = getHoldingValue(p, held);
+  const buyPx = d.buyQty > 0 ? d.buyAmt / d.buyQty : 0;
+  const sellPx = d.sellQty > 0 ? d.sellAmt / d.sellQty : (held > 0 ? mark / held : 0);
+  const pnl = d.sellAmt + mark - d.buyAmt;
+  return { code, p, ...d, buyPx, sellPx, pnl, sold: d.sellQty > 0 };
+}).sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
+log.innerHTML = hist.length ? `<div class="overflow-x-auto"><table class="w-full text-left min-w-[640px] text-xs">
+  <thead><tr class="text-[11px] text-slate-400 border-b border-slate-800">
+    <th class="py-2 pr-2">Mã</th>
+    <th class="py-2 px-2 text-right">Lượng mua</th>
+    <th class="py-2 px-2 text-right">Giá lúc mua</th>
+    <th class="py-2 px-2 text-right">Giá lúc bán</th>
+    <th class="py-2 pl-2 text-right">Lời / lỗ</th>
+  </tr></thead>
+  <tbody>${hist.map(x => {
+    const sign = x.pnl > 0.004 ? '+' : '';
+    const cls = x.pnl > 0.004 ? 'ux-up' : x.pnl < -0.004 ? 'ux-down' : 'text-slate-300';
+    const base = x.buyAmt || 1;
+    return `<tr class="border-b border-slate-800/80">
+      <td class="py-2.5 pr-2"><div class="font-bold text-white">${esc(x.code)}</div><div class="text-[11px] text-slate-400">${esc(x.p?.name || '')}${x.sold ? '' : ' · chưa bán, giá rút hiện tại'}</div></td>
+      <td class="py-2.5 px-2 text-right tabular-nums text-cyan-300 font-semibold">${x.buyQty}</td>
+      <td class="py-2.5 px-2 text-right tabular-nums">${fmt(x.buyPx)}</td>
+      <td class="py-2.5 px-2 text-right tabular-nums">${x.sellPx ? fmt(x.sellPx) : '—'}</td>
+      <td class="py-2.5 pl-2 text-right tabular-nums font-semibold ${cls}">${sign}${fmt(x.pnl)} <span class="text-[11px] font-normal">(${sign}${(x.pnl / base * 100).toFixed(1)}%)</span></td>
+    </tr>`;
+  }).join('')}</tbody></table></div>` : '<div class="ux-empty">Chưa có giao dịch nào.</div>';
 
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
