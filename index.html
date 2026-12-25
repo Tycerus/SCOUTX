@@ -1678,24 +1678,45 @@
     }
 
     function renderShareCard() {
-  const c=$id('shareCanvas'), x=c.getContext('2d'); c.width=600; c.height=840;
+  const c=$id('shareCanvas'), x=c.getContext('2d'); c.width=600; c.height=900;
+  c.style.cssText='width:100%;max-width:360px;height:auto;display:block;margin:auto';
+  let sel=$id('cardStyle');
+  if(!sel){sel=document.createElement('select');sel.id='cardStyle';sel.className='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm mb-2';sel.innerHTML='<option value="early">Thẻ Early Believer</option><option value="rank">Thẻ ScoutX Rank</option>';sel.onchange=renderShareCard;c.before(sel)}
   const p=profiles.find(a=>a.code===($id('cardProfileSelect').value||selectedCode))||profiles[0]; if(!p) return;
-  const txt=(s,y,size,col,xx=300)=>{x.font='bold '+size+'px system-ui';x.fillStyle=col;x.textAlign='center';x.fillText(s,xx,y,520)};
-  x.fillStyle='#0b1120';x.fillRect(0,0,600,840);
-  if(!$id('cardConsentCheck').checked) return txt('Chưa bật quyền tạo Share Card',420,24,'#fca5a5');
-  const rank=[...profiles].sort((a,b)=>pointsOf(b)-pointsOf(a)).indexOf(p)+1;
-  const tier=rank===1?'S':rank<=3?'A':rank<=10?'B':'C', col={S:'#fbbf24',A:'#c084fc',B:'#38bdf8',C:'#34d399'}[tier];
-  x.save();x.shadowColor=col;x.shadowBlur=35;x.strokeStyle=col;x.lineWidth=8;x.strokeRect(30,30,540,780);x.restore();
-  txt(rank===1?'#1':rank<=3?'Top 3':holdings[p.code]?'Early Believer':'#'+rank,95,30,col);
-  const disc=()=>{x.beginPath();x.arc(300,260,120,0,7)};
-  disc();x.fillStyle=p.color||col;x.fill();txt(p.code.slice(0,3),282,60,'#fff');
-  if(p.avatar_url){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{x.save();disc();x.clip();x.drawImage(im,180,140,240,240);x.restore()};im.src=p.avatar_url}
-  txt(p.code,460,60,'#fff');txt(p.name||'',505,28,'#e2e8f0');
-  txt('ĐIỂM BXH',590,18,'#94a3b8');txt(pointsOf(p).toLocaleString(),640,48,col);
-  txt(fmt(spotPrice(p))+' credit',710,34,'#fff');
-  const own=holdings[p.code]?getHoldingValue(p,holdings[p.code]):0;
-  txt(own?'Bạn đang giữ: '+fmt(own)+' credit':'Giá mô phỏng',745,18,'#94a3b8');
-  txt('ScoutX',785,24,col,500);
+  const gold=sel.value==='rank', col=gold?'#fbbf24':'#2ee6b8';
+  const txt=(s,y,size,color,xx=300,w=480,al='center')=>{x.font='italic 800 '+size+'px system-ui';x.fillStyle=color;x.textAlign=al;x.fillText(s,xx,y,w)};
+  const line=(pts,color,w)=>{x.strokeStyle=color;x.lineWidth=w;x.beginPath();pts.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.stroke()};
+  const g=x.createLinearGradient(0,0,600,900);g.addColorStop(0,'#04101f');g.addColorStop(.6,gold?'#1c1606':'#04261f');g.addColorStop(1,'#030712');x.fillStyle=g;x.fillRect(0,0,600,900);
+  x.save();x.shadowColor=col;x.shadowBlur=30;line([[60,24],[540,24],[576,60],[576,840],[540,876],[60,876],[24,840],[24,60],[60,24]],col,5);x.restore();
+  x.lineCap='round';line([[62,62],[112,112]],'#1456D9',13);line([[62,112],[112,62]],'#12b886',13);line([[92,92],[112,112]],'#e5252a',13);
+  txt('ScoutX',100,36,'#fff',128,220,'left');
+  if(!$id('cardConsentCheck').checked) return txt('Chưa bật quyền tạo Share Card',450,24,'#fca5a5');
+  const panel=(y,hh)=>{x.fillStyle='rgba(255,255,255,.06)';x.fillRect(64,y,472,hh);x.strokeStyle=col;x.lineWidth=2;x.strokeRect(64,y,472,hh)};
+  const badge=p.title_badge?' · ['+p.title_badge+']':'';
+  if(!gold){
+    txt('EARLY BELIEVER',200,58,col);txt('— I BACKED THEM EARLY —',245,23,'#e2e8f0');
+    const qty=holdings[p.code]||0, avg=getCostBasisMap()[p.code]||0;
+    const ret=qty&&avg?(getHoldingValue(p,qty)/qty/avg-1)*100:null;
+    const rc=ret<0?'#fb7185':'#7CFFB2';
+    txt(ret===null?'—':(ret>=0?'+':'')+ret.toFixed(1)+'%',390,110,rc);
+    txt(ret===null?'CHƯA NẮM GIỮ MÃ NÀY':'SIMULATED RETURN',435,22,'#94a3b8');
+    if(ret!==null){const up=ret>=0, pts=[0,8,5,20,16,34,30,52,48,70].map((v,i)=>[70+i*51,up?560-v:490+v]);line(pts,rc,5)}
+    panel(585,76);txt(fmt(spotPrice(p))+' CREDIT',637,40,'#fff');
+    panel(682,70);txt(p.code+badge,730,38,'#fff');
+    txt(p.name||'',798,26,'#e2e8f0');txt('SIMULATION • NO REAL MONEY',850,18,'#94a3b8');
+  } else {
+    const rank=[...profiles].sort((a,b)=>pointsOf(b)-pointsOf(a)).findIndex(a=>a.code===p.code)+1;
+    const top=Math.max(1,Math.ceil(rank/profiles.length*100));
+    txt('SCOUTX RANK',200,58,col);txt('— TOP '+top+'% SCOUT —',245,24,'#fff');
+    const star=[];for(let i=0;i<=10;i++){const r=i%2?75:160,a=-Math.PI/2+i*Math.PI/5;star.push([300+r*Math.cos(a),440+r*Math.sin(a)])}
+    x.save();x.shadowColor=col;x.shadowBlur=40;line(star,col,8);x.fillStyle='#7c5a0c';x.fill();x.restore();
+    txt('#'+String(rank).padStart(2,'0'),462,62,'#fff',300,140);
+    panel(590,48);txt('WEEKLY LEADERBOARD',623,24,col);
+    txt((p.name||p.code),690,30,'#fff');txt(p.code+badge,722,20,'#cbd5e1');
+    panel(742,88);txt(pointsOf(p).toLocaleString(),788,40,col,182,210);txt('SCORE',816,18,'#94a3b8',182);
+    txt('TOP '+top+'%',800,40,col,418,210);
+    txt('WEEKLY RANK • SIMULATION',858,16,'#94a3b8');
+  }
 }
 
     function downloadShareCard() {
@@ -2959,6 +2980,26 @@ setTimeout(lucky,3000);
 const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;box.append(b)};
 add('📎 Gửi minh chứng',()=>{if(!session?.user)return openAuthModal();const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{const file=f.files[0];const{error}=await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()+'-'+file.name.replace(/[^\w.]/g,'_'),file);showToast(error?error.message:'Đã gửi minh chứng.',error?'err':'ok')};f.click()});
 box.style.flexWrap='wrap';})();
+</script>
+<script>
+(()=>{const d=document.createElement('dialog');d.className='bg-slate-900 text-white rounded-2xl p-4 w-full max-w-md text-sm';document.body.append(d);
+const openScore=()=>{if(!session?.user)return openAuthModal();
+d.innerHTML='<b>Thành tích</b><textarea id="st" rows="5" class="w-full text-black rounded p-2" placeholder="- Giải Nhất cuộc thi X cấp Trường 2026&#10;- Học bổng Giỏi HK1 2026"></textarea><button id="sg" class="bg-emerald-600 rounded-xl px-3 py-1">AI Chấm Điểm</button> <button id="sx" class="underline">Đóng</button><div id="sr"></div>';
+$id('st').value=$id('regAchievements').value;d.showModal();$id('sx').onclick=()=>d.close();
+$id('sg').onclick=async()=>{$id('sg').disabled=true;const{data,error}=await sb.functions.invoke('score-achievements',{body:{text:$id('st').value}});$id('sg').disabled=false;
+if(error||data.error)return showToast(data?.error||error.message,'err');
+const t=data.total_offer;if(!t){$id('sr').textContent='Không có mục nào khớp barem. '+data.note;return}
+$id('sr').innerHTML='<table class="w-full my-2 text-xs"><tr><th>Tên thành tích</th><th>Nhóm</th><th>Điểm đề xuất</th></tr>'+data.items.map(i=>'<tr><td>'+esc(i.title)+'</td><td>'+esc(i.category)+'</td><td>'+i.points+'</td></tr>').join('')+'</table><p>Tổng Offer: <b>'+t+'</b> · Bạn chốt: <b id="sv">'+t+'</b></p><input id="sl" type="range" class="w-full" min="'+Math.round(t*.9)+'" max="'+Math.round(t*1.1)+'" value="'+t+'"><button id="sk" class="bg-emerald-600 rounded-xl px-3 py-1">Xác nhận & Lưu</button>';
+$id('sl').oninput=()=>$id('sv').textContent=$id('sl').value;
+$id('sk').onclick=async()=>{const r=await sb.rpc('confirm_score',{p_id:data.id,p_points:Number($id('sl').value)});if(r.error)return showToast(r.error.message,'err');showToast(r.data,'ok');d.close();await refreshAll()}}};
+const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;return b};
+$id('regAchievements').after(mk('🤖 AI Chấm Điểm',openScore));
+[...document.querySelectorAll('button')].find(b=>b.textContent==='📎 Gửi minh chứng').parentElement.append(mk('➕ Cập nhật thành tích',openScore));
+const T=['Xàm xàm','Đa năng','Tinh tế','Quyết đoán','Điềm tĩnh','Chân thành','Sáng tạo','Nhiệt huyết','Gia trưởng','Gánh team','Hướng nội','Ngoại giao'];
+const tb=document.createElement('div');tb.className='flex flex-wrap gap-1 mt-3';$id('profileBody').after(tb);
+let cur;const draw=async code=>{cur=code;const{data,error}=await sb.rpc('get_traits',{p_code:code});if(cur!==code)return;tb.innerHTML='';if(error)return;
+T.forEach(n=>{const r=data.find(x=>x.trait===n);const b=mk(n+' '+(r?r.votes:0),async()=>{if(!session?.user)return openAuthModal();const res=await sb.rpc('toggle_trait',{p_code:code,p_trait:n});if(res.error)return showToast(res.error.message,'err');await refreshAll();draw(code)});if(r?.mine)b.style.borderColor='#34d399';tb.append(b)})};
+const orig=openProfile;openProfile=function(u,p){tb.innerHTML='';if(p?.code)draw(p.code);return orig.apply(this,arguments)};})();
 </script>
 </body>
 </html>
