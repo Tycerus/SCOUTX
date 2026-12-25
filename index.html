@@ -60,6 +60,10 @@
       border-color: rgba(249, 115, 22, 0.4) !important;
     }
   </style>
+<style>
+  .sx-hero { background: linear-gradient(120deg,#0b1f4d,#0a1228 55%,#10233a); border: 1px solid #22d3ee66; box-shadow: 0 0 24px #22d3ee22; }
+  .sx-card { background: #0a1228; border: 1px solid #1e3a6e; }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -932,7 +936,7 @@
         <h3 class="font-bold text-lg text-white">Trang cá nhân</h3>
       </div>
     </div>
-    <div class="w-full max-w-2xl mx-auto px-4 pt-4 pb-24 space-y-3">
+    <div class="w-full max-w-3xl mx-auto px-4 pt-4 pb-24 space-y-3">
       <div id="profileBody" class="space-y-3 text-sm"></div>
     </div>
   </div>
@@ -2515,53 +2519,96 @@
       if (seq !== profileSeq) return;
       p = p || profiles.find(x => userId && x.owner_user_id === userId);
 
-      const row = (label, value) => `<div class="flex justify-between gap-3 border-b border-slate-800 py-1.5"><span class="text-slate-400">${label}</span><span class="text-white text-right break-all">${esc(value || '—')}</span></div>`;
-      const avatar = /^https:\/\//.test(m?.avatar_url || '')
-        ? `<img src="${esc(m.avatar_url)}" alt="" class="w-14 h-14 rounded-full object-cover" />`
-        : `<div class="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center font-bold text-emerald-400">${esc((m?.full_name || p?.name || '?')[0])}</div>`;
+      const RANKS = [/^(quán quân|giải nhất|vô địch)/i, /^(á quân|giải nhì)/i, /^(quý quân|giải ba)/i, /^top\s*\d/i, /^(khuyến khích|giải khuyến khích)/i];
+      const rankOf = t => RANKS.findIndex(r => r.test(t));
+      const lvOf = t => (t.match(/(?:cấp|quân|giải nhất|giải nhì|giải ba|khuyến khích|top\s*[\d-]+) (quốc tế|quốc gia)/i)?.[1] || '').toLowerCase();
 
-            // Lấy danh sách thành tích lẻ của mã này (nếu có)
+      const avatar = /^https:\/\//.test(m?.avatar_url || '')
+        ? `<img src="${esc(m.avatar_url)}" alt="" class="w-full h-full rounded-full object-cover" />`
+        : `<div class="w-full h-full rounded-full bg-blue-700 flex items-center justify-center text-4xl font-black text-white">${esc((m?.full_name || p?.name || '?')[0])}</div>`;
+
       let achList = [];
       if (p?.code) {
-        const { data: aData } = await sb
-          .from('profile_achievements')
-          .select('*')
-          .eq('profile_code', p.code)
-          .order('points', { ascending: false });
+        const { data: aData } = await sb.from('profile_achievements').select('*').eq('profile_code', p.code).order('points', { ascending: false });
         achList = Array.isArray(aData) ? aData : [];
       }
+      if (seq !== profileSeq) return;
 
-      const achHtml = achList.length
-        ? `<div class="space-y-2">${achList.map(renderAchievementRow).join('')}</div>`
-        : (m && !m.ach_hidden && m.achievements
-            ? `<div class="bg-slate-950/60 border border-slate-800 rounded-lg px-2.5 text-slate-200 divide-y divide-slate-800">${m.achievements.split('\n').map(t => t.trim()).filter(Boolean).map(t =>
-                `<div class="flex items-start justify-between gap-2 py-1.5"><span class="min-w-0 break-words">${esc(t)}</span>${reportBtn(userId, t, '⚑')}</div>`).join('')}</div>`
-            : `<div class="text-xs text-slate-500">${m?.ach_hidden ? 'Chủ hồ sơ đã ẩn mục này.' : 'Chưa có thành tích nào được ghi nhận.'}</div>`);
+      const lines = !achList.length && m && !m.ach_hidden ? formatAchievements(m.achievements) : [];
+      const titles = achList.length ? achList.map(a => String(a.title || '')) : lines;
+      const card = (title, inner) => `<section class="sx-card rounded-2xl p-4"><h4 class="font-bold text-base text-white mb-3">${title}</h4>${inner}</section>`;
 
-      const personal = `
-        ${m ? row('Họ và tên', m.full_name) + row('Email', m.email) + row('MSSV', m.student_id) + row('Trường', m.school) + row('Chuyên ngành', m.major)
-            : `<div class="text-xs text-slate-400 mb-2">${esc(errMsg || (session?.user ? 'Người này chưa công khai thông tin cá nhân.' : 'Đăng nhập để xem thông tin cá nhân.'))}</div>`}
-        <div class="pt-2">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-slate-400 font-semibold">Thành tích</span>
-            <span class="text-[10px] text-slate-500">Bấm ⚑ để báo cáo mục đáng ngờ</span>
+      let achHtml;
+      if (achList.length) achHtml = `<div class="space-y-2">${achList.map(renderAchievementRow).join('')}</div>`;
+      else if (lines.length) {
+        const group = t => rankOf(t) < 0 ? 3 : lvOf(t) === 'quốc tế' ? 0 : lvOf(t) === 'quốc gia' ? 1 : 2;
+        achHtml = ['Cấp Quốc tế', 'Cấp Quốc gia', 'Cuộc thi khác', 'Hoạt động và học tập'].map((name, g) => {
+          const part = lines.filter(t => group(t) === g).sort((a, b) => rankOf(a) - rankOf(b));
+          if (!part.length) return '';
+          return `<div class="font-semibold text-slate-300 text-xs mt-3 mb-2">${name}</div><ul class="space-y-2">${part.map(t => {
+            const r = rankOf(t);
+            return `<li class="flex items-center gap-3 rounded-xl border px-3 py-2 ${r === 0 ? 'border-amber-500/50 bg-amber-500/10 text-amber-200' : 'border-slate-800 bg-slate-950/60 text-slate-200'}"><span class="text-lg" aria-hidden="true">${['🥇', '🥈', '🥉', '🏅', '🎖️'][r] || '⭐'}</span><span class="flex-1 min-w-0 break-words">${esc(t)}</span>${reportBtn(userId, t, '⚑')}</li>`;
+          }).join('')}</ul>`;
+        }).join('');
+      } else achHtml = `<div class="text-xs text-slate-400">${m?.ach_hidden ? 'Chủ hồ sơ đã ẩn mục này.' : 'Chưa có thành tích nào được ghi nhận.'}</div>`;
+
+      const rank = p ? 1 + profiles.filter(x => pointsOf(x) > pointsOf(p)).length : 0;
+      const top = p ? Math.max(1, Math.ceil(rank / profiles.length * 100)) : 0;
+      const chips = [m?.school, m?.major].filter(Boolean).map(t => `<span class="text-xs px-3 py-1 rounded-full border border-slate-700 text-slate-300">${esc(t)}</span>`).join('');
+      const hero = `<section class="sx-hero rounded-2xl p-5 flex flex-wrap items-center gap-4">
+          <div class="relative w-24 h-24 shrink-0 rounded-full p-1 border-2 border-amber-400">${avatar}${p && rank <= 3 ? '<span class="absolute -top-4 left-1/2 -translate-x-1/2 text-2xl" aria-hidden="true">👑</span>' : ''}</div>
+          <div class="flex-1 min-w-[12rem] space-y-2">
+            <div class="text-2xl font-black text-white break-words">${esc(m?.full_name || p?.name || 'Thành viên')}</div>
+            <span class="inline-block text-xs font-bold px-3 py-1 rounded-full border border-amber-400/60 text-amber-200">${p ? `★ Đã niêm yết, mã ${esc(p.code)}` : 'Chưa niêm yết'}</span>
+            <div class="flex flex-wrap gap-2">${chips}</div>
           </div>
-          ${achHtml}
+          ${p ? `<div class="rounded-2xl border border-amber-400/50 bg-slate-950/60 px-5 py-3 text-center">
+            <div class="text-xs text-slate-300">Điểm BXH</div>
+            <div class="text-3xl font-black text-amber-300">${pointsOf(p).toLocaleString()}</div>
+            <div class="text-xs font-bold text-amber-200">Top ${top}%</div></div>` : ''}
+        </section>`;
+      const stat = (icon, value, label, color) => `<div class="rounded-xl border ${color} bg-slate-950/60 p-3 text-center"><div class="text-2xl" aria-hidden="true">${icon}</div><div class="text-xl font-black text-white">${value}</div><div class="text-[11px] text-slate-400">${label}</div></div>`;
+      const stats = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${p ? stat('💰', fmt(spotPrice(p)), 'Giá (credit)', 'border-cyan-500/40') + stat('👑', '#' + rank, 'Hạng hồ sơ niêm yết', 'border-violet-500/40') : ''}
+          ${titles.length ? stat('🏆', titles.filter(t => rankOf(t) === 0).length, 'Lần quán quân', 'border-amber-500/40') + stat('🎖️', titles.length, 'Thành tích', 'border-emerald-500/40') : ''}
         </div>`;
-      const valuation = p
-        ? `<div class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3 text-xs space-y-1">
-             <div class="font-bold text-emerald-400">Đã niêm yết · Mã ${esc(p.code)}</div>
-             <div>Giá: <strong>${fmt(spotPrice(p))}</strong> credit · Điểm BXH: <strong class="text-amber-300">${pointsOf(p).toLocaleString()}</strong> · Lưu hành: ${esc(p.supply)}</div>
-             <div class="text-slate-400">${esc(tagOf(p))}</div>
-             <button type="button" onclick="tradeFromProfile(${jsArg(p.code)})" class="mt-1 px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950">Giao dịch mã này</button>
-           </div>`
-        : '<div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-3">Chưa niêm yết — chưa được định giá.</div>';
+      const trade = p ? `<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-slate-400 flex-1">${esc(tagOf(p))}</span>
+          <button type="button" onclick="tradeFromProfile(${jsArg(p.code)})" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 text-slate-950">Giao dịch mã này</button></div>` : '';
+      const row = (label, value) => `<div class="flex justify-between gap-3 border-b border-slate-800 py-1.5"><span class="text-slate-400">${label}</span><span class="text-white text-right break-all">${esc(value || '—')}</span></div>`;
+      const info = m ? row('Email', m.email) + row('MSSV', m.student_id) + row('Trường', m.school) + row('Chuyên ngành', m.major)
+        : `<div class="text-xs text-slate-400">${esc(errMsg || (session?.user ? 'Người này chưa công khai thông tin cá nhân.' : 'Đăng nhập để xem thông tin cá nhân.'))}</div>`;
+      const own = userId && userId === session?.user?.id;
+      const actions = own
+        ? '<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>'
+        : reportBtn(userId || p?.code, '', '⚑ Báo cáo trang này');
 
-      const edit = userId && userId === session?.user?.id
-        ? `<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>` : '';
-
-      body.innerHTML = `<div class="flex items-center gap-3">${avatar}<div class="font-bold text-lg text-white flex-1">${esc(m?.full_name || p?.name || 'Thành viên')}</div>${reportBtn(userId || p?.code, '', '⚑ Báo cáo')}</div>${personal}${valuation}${edit}`;
+      body.innerHTML = hero + stats + trade + card('🏆 Danh sách thành tích', achHtml) + card('Thông tin cá nhân', info) + actions +
+        '<div class="sx-hero rounded-2xl p-5 text-lg font-bold italic text-white">🎯 Một Scout thực thụ luôn nhìn <span class="text-emerald-300">xa hơn thị trường.</span></div>';
     }
+    // Đưa mọi dòng thành tích về một kiểu chung và bỏ dòng trùng
+    function formatAchievements(text) {
+      const RANK = /^(quán quân|á quân|quý quân|giải nhất|giải nhì|giải ba|khuyến khích|giải khuyến khích|vô địch|top\s*[\d-]+)/i;
+      const LEVEL = /\s*(cấp )?(quốc tế|quốc gia|tỉnh|thành phố|trường|khoa)/i;
+      const seen = new Map();
+      for (const raw of String(text || '').normalize('NFC').split('\n')) {
+        let t = raw.replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
+        const m = t.match(/^([^:]{3,45}):\s*(.+)$/);
+        if (m && RANK.test(m[1])) {
+          const [, prefix, detail] = m;
+          const high = prefix.match(/(cấp )?quốc (tế|gia)/i)?.[0];
+          if (!RANK.test(detail)) t = `${prefix} ${/^cuộc thi/i.test(detail) ? '' : 'cuộc thi '}${detail}`;
+          else t = high && !/quốc (tế|gia)/i.test(detail) ? detail.replace(RANK, `$& ${high}`) : detail;
+        }
+        if (!t) continue;
+        // khoá so trùng: bỏ cấp đứng ngay sau tên giải
+        const rank = t.match(RANK)?.[0] || '';
+        const rest = t.slice(rank.length).replace(new RegExp('^' + LEVEL.source, 'i'), '');
+        const key = (rank + rest).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+        if (!seen.has(key) || t.length > seen.get(key).length) seen.set(key, t);
+      }
+      return [...seen.values()];
+    }
+
     function reportBtn(target, item, label) {
       if (!target || target === session?.user?.id) return '';
       return `<button type="button" onclick="reportProfile(${esc(JSON.stringify(String(target)))}, ${esc(JSON.stringify(item))})" title="Báo cáo" class="shrink-0 text-xs px-2 py-1 rounded-lg border border-slate-700 text-slate-400 hover:text-rose-300 hover:bg-rose-500/20">${label}</button>`;
@@ -2700,7 +2747,7 @@
         p_full_name: name,
         p_school: $id('dirSchool').value.trim(),
         p_major: $id('dirMajor').value.trim(),
-        p_achievements: $id('dirAch').value.trim(),
+        p_achievements: formatAchievements($id('dirAch').value).map(t => '🎖 ' + t).join('\n'),
         p_visible: $id('dirVisible').checked,
         p_student_id: $id('dirStudentId').value.trim(),
         p_show_achievements: $id('dirShowAch').checked
