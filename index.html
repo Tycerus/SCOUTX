@@ -842,7 +842,7 @@
     <div class="glass rounded-2xl p-6 w-full max-w-md max-h-[92vh] overflow-y-auto space-y-4 border border-slate-700">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg text-white">Đề xuất niêm yết hồ sơ</h3>
-        <button onclick="closeSuggestProfileModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        <button onclick="closeSuggestProfileModal()" aria-label="Đóng" class="btn-x">&times;</button>
       </div>
       <div class="space-y-3 text-sm">
         <div>
@@ -969,7 +969,7 @@
     <div class="glass rounded-2xl p-6 w-full max-w-md space-y-4 border border-slate-700">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg text-white">Tài khoản ScoutX</h3>
-        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        <button onclick="closeAuthModal()" aria-label="Đóng" class="btn-x">&times;</button>
       </div>
 
       <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl text-sm">
@@ -1028,7 +1028,7 @@
   <div id="profileModal" class="hidden fixed inset-0 bg-slate-950 overflow-y-auto" style="z-index:45">
     <div class="sticky top-0 bg-slate-950 border-b border-slate-800">
       <div class="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-        <button type="button" onclick="closeProfile()" class="text-sm px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 hover:bg-slate-800">← Quay lại</button>
+        <button type="button" onclick="closeProfile()" class="btn-close btn-back">← Quay lại</button>
         <h3 class="font-bold text-lg text-white">Trang cá nhân</h3>
       </div>
     </div>
@@ -1082,6 +1082,57 @@
     function buyCost(p, n) { return Math.max(n * 1, n * (floorOf(p) + crossAdj(p)) + K * n * Number(p.supply) + K * (n * (n - 1)) / 2); }
     function sellPayout(p, m) { return Math.max(m * 1, m * (floorOf(p) + crossAdj(p)) + K * m * Number(p.supply) - K * (m * (m + 1)) / 2); }
     function fmt(n) { return Number(n || 0).toFixed(2); }
+
+    // Hiệu ứng tiền chảy về ví mỗi khi số dư tăng
+    let fxLast = { uid: null, v: 0 }, fxRaf = 0, fxFrom = null, fxClick = null;
+    addEventListener('pointerdown', e => { fxClick = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+    function walletFx() {
+      const el = document.getElementById('walletGold'), v = Number(wallet.gold || 0), uid = wallet.user_id || null;
+      if (!uid || uid !== fxLast.uid) { cancelAnimationFrame(fxRaf); fxLast = { uid, v }; el.textContent = fmt(v); return; }
+      // Đang quay thì giữ số cũ để không lộ kết quả
+      if (document.querySelector('dialog.wheel-dlg[open]')) { el.textContent = fmt(fxLast.v); return; }
+      const old = fxLast.v;
+      if (Math.abs(v - old) < 0.001) return;
+      fxLast.v = v;
+      cancelAnimationFrame(fxRaf);
+      if (v < old || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(v); return; }
+      el.textContent = fmt(old);
+      flyCoins(el, v - old);
+      const start = performance.now() + 800;
+      const tick = now => {
+        const k = Math.min(1, Math.max(0, (now - start) / 700));
+        el.textContent = fmt(old + (v - old) * k);
+        if (k < 1) fxRaf = requestAnimationFrame(tick);
+      };
+      fxRaf = requestAnimationFrame(tick);
+    }
+    function flyCoins(target, amount) {
+      let r = target.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) { target.scrollIntoView({ block: 'nearest', behavior: 'instant' }); r = target.getBoundingClientRect(); }
+      const from = fxFrom || (fxClick && Date.now() - fxClick.t < 6000 ? fxClick : { x: innerWidth / 2, y: innerHeight / 2 });
+      fxFrom = null;
+      const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+      const add = (cls, text, x, y) => {
+        const n = document.createElement('div');
+        n.className = cls; n.textContent = text; n.style.left = x + 'px'; n.style.top = y + 'px';
+        document.body.append(n); return n;
+      };
+      for (let i = 0; i < 18; i++) {
+        const c = add('fx-coin', '$', from.x, from.y);
+        const bx = (Math.random() - .5) * 220, by = (Math.random() - .5) * 180;
+        c.animate([
+          { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) scale(1.15)`, opacity: 1, offset: .3 },
+          { transform: `translate(calc(-50% + ${tx - from.x}px), calc(-50% + ${ty - from.y}px)) scale(.55)`, opacity: 1 }
+        ], { duration: 900, delay: i * 35, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'both' }).onfinish = () => c.remove();
+      }
+      setTimeout(() => {
+        const box = target.closest('.rounded-xl') || target;
+        box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)', boxShadow: '0 0 36px #fbbf24' }, { transform: 'scale(1)' }], { duration: 450, iterations: 2 });
+        const p = add('fx-plus', '+' + fmt(amount), tx, r.bottom + 8);
+        p.animate([{ opacity: 0, transform: 'translate(-50%,10px)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0, transform: 'translate(-50%,-14px)' }], { duration: 1600, fill: 'both' }).onfinish = () => p.remove();
+      }, 850);
+    }
 
     function maskEmail(email) {
       if (!email || !email.includes('@')) return 'Sinh viên ẩn danh';
@@ -1230,7 +1281,7 @@
       }
       const totalEquity = getTotalEquity();
       const totalReserve = profiles.reduce((s, p) => s + Number(p.reserve || 0), 0);
-      document.getElementById('walletGold').textContent = fmt(wallet.gold);
+      walletFx();
       document.getElementById('totalEquity').textContent = fmt(totalEquity);
       document.getElementById('totalReserve').textContent = fmt(totalReserve);
 
@@ -3235,7 +3286,7 @@ document.body.append(box);})();
 </script>
 <script>
 (()=>{const d=document.createElement('dialog');d.className='bg-slate-900 text-white rounded-2xl p-4 w-80 text-sm';document.body.append(d);
-const open=html=>{d.innerHTML=html+'<button class="mt-3 underline" onclick="this.closest(\'dialog\').close()">Đóng</button>';d.showModal()};
+const open=html=>{d.innerHTML=html+'<button class="btn-close" onclick="this.closest(\'dialog\').close()">Đóng</button>';d.showModal()};
 const bar=[...document.querySelectorAll('button')].find(b=>b.textContent==='🎡 Quay thưởng'), box=bar.parentElement;
 const seg=[['+5',25,'#047857'],['+10',20,'#0369a1'],['+20',18,'#1d4ed8'],['+50',17,'#7e22ce'],['Hụt',10,'#334155'],['Lucky',5,'#be185d'],['+100',5,'#b45309']];
 const pt=(r,a)=>(300+r*Math.sin(a*Math.PI/180)).toFixed(1)+' '+(300-r*Math.cos(a*Math.PI/180)).toFixed(1);
@@ -3245,7 +3296,7 @@ let ac,deg=0,busy=false;
 const beep=(f,at,len,type)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)};
 bar.onclick=()=>{if(!session?.user)return openAuthModal();deg=0;busy=false;
 open('<div style="position:relative;width:100%;aspect-ratio:1"><svg viewBox="0 0 600 600" style="position:absolute;inset:0;width:100%"><circle cx="300" cy="300" r="296" fill="#92400e" stroke="#fcd34d" stroke-width="6"/>'+bulbs+'</svg><svg id="wh" viewBox="0 0 600 600" style="position:absolute;inset:0;width:100%;transition:transform 4s cubic-bezier(.15,.8,.15,1)">'+slices+'</svg><svg viewBox="0 0 60 72" style="position:absolute;left:45%;width:10%;top:0"><path d="M4 4H56L30 68Z" fill="#ef4444" stroke="#fff" stroke-width="5"/></svg><button id="go" style="position:absolute;left:39%;top:39%;width:22%;height:22%;border-radius:50%;border:6px solid #fcd34d;background:#0b1224;font-weight:800;font-size:22px">QUAY</button><div id="pop" role="status" style="display:none;position:absolute;left:12%;top:34%;width:76%;padding:24px 8px;border:5px solid #fcd34d;border-radius:20px;background:#0b1224;text-align:center;font-weight:800;font-size:28px;color:#fcd34d;box-shadow:0 0 50px #fbbf24"></div></div>');
-d.className='bg-slate-900 text-white rounded-2xl p-3 text-sm';d.style.width='min(94vw,600px)';
+d.className='wheel-dlg';
 const pop=t=>{const e=$id('pop');e.textContent=t;e.style.display='block';setTimeout(()=>{e.style.display='none';busy=false},3000)};
 $id('go').onclick=async()=>{if(busy)return;busy=true;ac=ac||new AudioContext();ac.resume();
 const{data,error}=await sb.rpc('daily_spin');if(error)return pop(error.message);
@@ -3254,7 +3305,9 @@ const mid=(seg.slice(0,i).reduce((t,s)=>t+s[1],0)+seg[i][1]/2)*3.6;
 deg=deg-(deg%360)+2160-mid;$id('wh').style.transform='rotate('+deg+'deg)';
 for(let k=0;k<36;k++)beep(700+(k%2)*200,4*Math.pow(k/36,1.8),.05,'square');
 if(i!==4)[523,659,784,1047].forEach((f,n)=>beep(f,4.1+n*.14,.4,'triangle'));else[330,247].forEach((f,n)=>beep(f,4.1+n*.25,.4,'sawtooth'));
-setTimeout(async()=>{pop(i===4?l:'🎉 '+l);await refreshAll();lucky()},4100)}};
+setTimeout(async()=>{pop(i===4?l:'🎉 '+l);
+if(seg[i][0][0]==='+'){await new Promise(r=>setTimeout(r,1600));if(d.open){const b=$id('go').getBoundingClientRect();fxFrom={x:b.left+b.width/2,y:b.top+b.height/2};d.close()}}
+await refreshAll();lucky()},4100)}};
 const lucky=async()=>{if(!session?.user)return;const{data}=await sb.from('spin_log').select('lucky_until').gt('lucky_until',new Date().toISOString()).limit(1);bar.textContent=data?.length?'🎡 Quay thưởng · 🍀 Lucky Scout':'🎡 Quay thưởng'};
 setTimeout(lucky,3000);
 const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;box.append(b)};
@@ -3264,7 +3317,7 @@ box.style.flexWrap='wrap';})();
 <script>
 (()=>{const d=document.createElement('dialog');d.className='bg-slate-900 text-white rounded-2xl p-4 w-full max-w-md text-sm';document.body.append(d);
 const openScore=()=>{if(!session?.user)return openAuthModal();
-d.innerHTML='<b>Thành tích</b><textarea id="st" rows="5" class="w-full text-black rounded p-2" placeholder="- Giải Nhất cuộc thi X cấp Trường 2026&#10;- Học bổng Giỏi HK1 2026"></textarea><button id="sg" class="bg-emerald-600 rounded-xl px-3 py-1">AI Chấm Điểm</button> <button id="sx" class="underline">Đóng</button><div id="sr"></div>';
+d.innerHTML='<b>Thành tích</b><textarea id="st" rows="5" class="w-full text-black rounded p-2" placeholder="- Giải Nhất cuộc thi X cấp Trường 2026&#10;- Học bổng Giỏi HK1 2026"></textarea><button id="sg" class="bg-emerald-600 rounded-xl px-3 py-1">AI Chấm Điểm</button> <button id="sx" class="btn-close">Đóng</button><div id="sr"></div>';
 $id('st').value=$id('regAchievements').value;d.showModal();$id('sx').onclick=()=>d.close();
 $id('sg').onclick=async()=>{$id('sg').disabled=true;const myCode=wallet?.owner_code||selectedCode;const{data:ex}=myCode?await sb.from('profile_achievements').select('title').eq('profile_code',myCode):{data:[]};const existing_titles=(ex||[]).map(r=>r.title);const{data,error}=await sb.functions.invoke('score-achievements',{body:{text:$id('st').value,existing_titles}});$id('sg').disabled=false;if(data?.skipped_duplicates?.length)showToast('Đã bỏ qua '+data.skipped_duplicates.length+' thành tích trùng: '+data.skipped_duplicates.join(', '),'ok');
 if(error||data.error)return showToast(data?.error||error.message,'err');
@@ -3290,7 +3343,7 @@ const item=r=>'<label class="block py-1"><input type="checkbox" value="'+r.id+'"
 const html=[...new Set(data.map(r=>r.grp))].map(grp=>{const rows=data.filter(r=>r.grp===grp),split=rows.some(r=>level(r)<LV.length);
 return '<p class="mt-3 font-bold text-emerald-300">'+esc(grp)+'</p>'+[...LV.map(v=>v[0]),'Khác'].map((name,i)=>{const part=rows.filter(r=>level(r)===i).sort((x,y)=>rank(x)-rank(y)||x.id-y.id);
 return part.length?(split?'<p class="mt-2 mb-1 border-b border-slate-700 font-semibold">'+(i<LV.length?'Cấp ':'')+name+'</p>':'')+part.map(item).join(''):''}).join('')}).join('');
-d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh minh chứng <span class="text-rose-400">* (bắt buộc)</span></label><input id="achEvidence" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="underline">Đóng</button>';
+d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh minh chứng <span class="text-rose-400">* (bắt buộc)</span></label><input id="achEvidence" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="btn-close">Đóng</button>';
 d.showModal();$id('cx').onclick=()=>d.close();
 d.onchange=e=>{if(e.target.type==='range')return;if(e.target.type==='checkbox')d.querySelector('[data-for="'+e.target.value+'"]').classList.toggle('hidden',!e.target.checked);$id('cr').innerHTML=''};
 $id('co').onclick=async()=>{const picks=[...d.querySelectorAll('input:checked')].map(c=>({id:Number(c.value),detail:d.querySelector('[data-for="'+c.value+'"]').value.trim()}));
@@ -3376,7 +3429,7 @@ dlg.addEventListener('cancel',e=>{if(must)e.preventDefault()});
 function showLaw(d,force){
   if(!d)return showToast('Chưa tải được luật chơi.','err');
   must=force;
-  dlg.innerHTML=`<b>${esc(d.title)} (${esc(d.version)})</b><div class="whitespace-pre-line text-sm my-3 overflow-auto" style="max-height:55vh">${esc(d.content)}</div>${force?'<label class="block text-sm mb-3"><input type="checkbox"> Tôi đã đọc và đồng ý</label>':''}<button class="${B}"${force?' disabled':''}>${force?'Tiếp tục':'Đóng'}</button>`;
+  dlg.innerHTML=`<b>${esc(d.title)} (${esc(d.version)})</b><div class="whitespace-pre-line text-sm my-3 overflow-auto" style="max-height:55vh">${esc(d.content)}</div>${force?'<label class="block text-sm mb-3"><input type="checkbox"> Tôi đã đọc và đồng ý</label>':''}<button class="${force?B:'btn-close'}"${force?' disabled':''}>${force?'Tiếp tục':'Đóng'}</button>`;
   const ok=dlg.querySelector('button'),c=dlg.querySelector('input');
   if(c)c.onchange=()=>ok.disabled=!c.checked;
   ok.onclick=async()=>{if(force&&fail(await sb.from('legal_acceptances').insert({version:d.version,user_id:uid()})))return;dlg.close()};
@@ -3703,5 +3756,18 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   });
 })();
 </script>
+<style>
+  .wheel-dlg{width:min(94vw,600px,calc(100dvh - 100px));max-width:none;max-height:none;margin:auto;padding:0;border:0;background:transparent;color:#fff;overflow:visible;text-align:center;outline:none}
+  .wheel-dlg::backdrop{background:rgba(2,6,23,.7);backdrop-filter:blur(4px)}
+  .btn-close{display:inline-flex;align-items:center;justify-content:center;margin-top:.75rem;min-height:38px;padding:.45rem 1.4rem;border-radius:999px;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-weight:700;font-size:.85rem;box-shadow:0 4px 12px rgba(0,0,0,.3);transition:background .15s,border-color .15s,transform .15s}
+  .btn-close:hover{background:#334155;border-color:#fbbf24;transform:translateY(-1px)}
+  .btn-back{margin-top:0}
+  .btn-x{display:inline-flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:22px;line-height:1;transition:background .15s,color .15s,transform .2s}
+  .btn-x:hover{background:#e11d48;border-color:#e11d48;color:#fff;transform:rotate(90deg)}
+  .btn-close:focus-visible,.btn-x:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+  .fx-coin,.fx-plus{position:fixed;z-index:9999;pointer-events:none}
+  .fx-coin{width:28px;height:28px;border-radius:50%;border:3px solid #f59e0b;background:#fde047;color:#92400e;font:900 14px/22px system-ui;text-align:center;box-shadow:0 0 12px #fbbf24}
+  .fx-plus{color:#fde047;font-weight:900;font-size:20px;text-shadow:0 2px 8px #000}
+</style>
 </body>
 </html>
