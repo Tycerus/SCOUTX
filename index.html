@@ -472,7 +472,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h3 class="font-bold text-base flex flex-wrap items-center gap-2">
-              Top 10 Mã người chơi (Scout) lời nhất tuần
+              🔥 Top 10 Weekly Scouters 
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Không giao dịch được</span>
             </h3>
             <p class="text-xs text-slate-400">Xếp hạng dựa trên lợi nhuận giao dịch của người chơi — khác với Bảng xếp hạng Hồ sơ niêm yết.</p>
@@ -2601,6 +2601,7 @@
       body.innerHTML = (own ? `<div id="sxAccount">${mySummary}</div>` : '') + hero + vote + stats + trade + card('🏆 Danh sách thành tích', achHtml) + card('Thông tin cá nhân', info) + actions +
         '<div class="sx-hero rounded-2xl p-5 text-lg font-bold italic text-white">🎯 Một Scout thực thụ luôn nhìn <span class="text-emerald-300">xa hơn thị trường.</span></div>';
       if (p) renderTraits(p.code, seq);
+      window.sxExtra?.(userId, p);
     }
     // Đưa mọi dòng thành tích về một kiểu chung và bỏ dòng trùng
     function formatAchievements(text) {
@@ -3322,6 +3323,111 @@ const watch=new MutationObserver(sync);
 [overview,profile].forEach(el=>watch.observe(el,{attributes:true,attributeFilter:['class']}));
 document.addEventListener('visibilitychange',sync);
 sync();sync();
+})();
+</script>
+<script>
+(()=>{
+const h=(html,cls='')=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;return d};
+const uid=()=>session?.user?.id;
+const need=()=>uid()?true:(openAuthModal(),false);
+const fail=r=>{if(r.error)showToast(r.error.code==='23505'?'Bạn đã làm việc này rồi.':r.error.message,'err');return !!r.error};
+const B='text-xs px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200';
+
+/* 1. Luật chơi */
+const dlg=document.createElement('dialog');dlg.className='rounded-2xl bg-slate-900 text-slate-100 p-5 max-w-lg w-full';document.body.append(dlg);
+let law=[],must=false;
+dlg.addEventListener('cancel',e=>{if(must)e.preventDefault()});
+function showLaw(d,force){
+  if(!d)return showToast('Chưa tải được luật chơi.','err');
+  must=force;
+  dlg.innerHTML=`<b>${esc(d.title)} (${esc(d.version)})</b><div class="whitespace-pre-line text-sm my-3 overflow-auto" style="max-height:55vh">${esc(d.content)}</div>${force?'<label class="block text-sm mb-3"><input type="checkbox"> Tôi đã đọc và đồng ý</label>':''}<button class="${B}"${force?' disabled':''}>${force?'Tiếp tục':'Đóng'}</button>`;
+  const ok=dlg.querySelector('button'),c=dlg.querySelector('input');
+  if(c)c.onchange=()=>ok.disabled=!c.checked;
+  ok.onclick=async()=>{if(force&&fail(await sb.from('legal_acceptances').insert({version:d.version,user_id:uid()})))return;dlg.close()};
+  if(!dlg.open)dlg.showModal();
+}
+async function loadLaw(){
+  law=(await sb.from('app_legal_docs').select('*').lte('effective_at',new Date().toISOString()).order('effective_at',{ascending:false})).data||[];
+  lawBtn.textContent='📜 Luật chơi'+(law[0]&&Date.now()-new Date(law[0].effective_at)<6048e5?' · Mới cập nhật':'');
+  const major=law.find(d=>d.is_major_update);
+  if(!major||!uid())return;
+  const r=await sb.from('legal_acceptances').select('version').eq('version',major.version).maybeSingle();
+  if(!r.error&&!r.data)showLaw(major,true);
+}
+
+/* 2. Bảng xếp hạng */
+const board=$id('rankBoard');[...board.children].forEach(c=>c.style.display='none');
+const head=h(`<b class="text-lg text-white">🏆 Top 10 Aura</b><button type="button" class="${B}"></button>`,'flex justify-between items-center gap-2 flex-wrap');
+const tabs=h('','flex gap-2 flex-wrap'),list=h('','space-y-2');board.append(head,tabs,list);
+const lawBtn=head.querySelector('button');lawBtn.onclick=()=>showLaw(law[0],false);
+let tab='Aura',D={rows:[],traits:[]};
+async function loadBoard(){
+  const [o,c,t,m]=await Promise.all([sb.from('board_optin').select('*'),sb.from('look_counts').select('*'),sb.rpc('get_all_traits'),uid()?sb.from('look_votes').select('target').eq('voter',uid()):{data:[]}]);
+  const opt=o.data||[],cnt=Object.fromEntries((c.data||[]).map(x=>[x.target,+x.votes])),mine=new Set((m.data||[]).map(x=>x.target));
+  D={opt,traits:t.data||[],error:o.error||c.error||t.error};
+  const rows=profiles.map(p=>{const g=opt.find(x=>x.user_id===p.owner_user_id);return{p,g,ach:+(p.verified_base_points??pointsOf(p))||0,look:g?cnt[g.user_id]||0:0,tr:D.traits.filter(x=>x.code===p.code).reduce((s,x)=>s+ +x.votes,0),mine:g&&mine.has(g.user_id)}});
+  const max=k=>Math.max(1,...rows.map(r=>r[k])),A=max('ach'),L=max('look'),T=max('tr');
+  rows.forEach(r=>r.aura=45*r.ach/A+30*r.look/L+25*r.tr/T);
+  D.rows=rows;draw();
+}
+const leaders=()=>Object.keys(TRAITS).map(n=>({n,top:D.traits.filter(x=>x.trait===n&&+x.votes>0).sort((a,b)=>b.votes-a.votes||a.code.localeCompare(b.code))[0]}));
+function draw(){
+  tabs.innerHTML='';
+  ['Aura','Thành tích','Nam','Nữ','Tính cách'].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n==='Nam'||n==='Nữ'?'Diện mạo '+n:n;b.className=B+(n===tab?' bg-emerald-600':'');b.onclick=()=>{tab=n;draw()};tabs.append(b)});
+  list.innerHTML=D.error?'<div class="text-xs text-amber-300">Chưa tải đủ dữ liệu. Hãy kiểm tra đã chạy update_v2.sql.</div>':'';
+  const row=(left,right,p,extra)=>{const d=h(`<button type="button" class="flex-1 text-left min-w-0 break-words">${left}</button><b>${right}</b>`,'flex items-center gap-2 rounded-xl border border-slate-800 px-3 py-2 text-sm text-white');d.firstChild.onclick=()=>p&&openProfile(p.owner_user_id,p);if(extra)d.append(extra);list.append(d)};
+  if(tab==='Tính cách')return leaders().forEach(({n,top})=>{const p=top&&profiles.find(x=>x.code===top.code);row(`${TRAITS[n][0]} ${n}: ${p?esc(p.name):'chưa có'}`,top?+top.votes:'',p)});
+  const g=tab==='Nam'?'nam':tab==='Nữ'?'nu':null,key=g?'look':tab==='Aura'?'aura':'ach';
+  if(g){const me=D.opt?.find(x=>x.user_id===uid()),b=document.createElement('button');b.className=B;b.textContent=me?'Rời BXH Diện mạo':`Tham gia BXH ${tab} bằng ảnh đại diện của tôi`;
+    b.onclick=async()=>{if(!need())return;const url=session.user.user_metadata?.avatar_url;if(!me&&!url)return showToast('Bạn cần tải ảnh đại diện trước.','err');
+      if(!fail(me?await sb.from('board_optin').delete().eq('user_id',uid()):await sb.from('board_optin').insert({user_id:uid(),gender:g,avatar_url:url})))loadBoard()};list.append(b)}
+  D.rows.filter(r=>!g||r.g?.gender===g).sort((a,b)=>b[key]-a[key]).slice(0,10).forEach((r,i)=>{
+    let v;if(g&&r.g.user_id!==uid()){v=document.createElement('button');v.className=B;v.textContent=r.mine?'💖 Đã vote':'🤍 Vote';v.onclick=async()=>{if(!need())return;const q=sb.from('look_votes');if(!fail(r.mine?await q.delete().eq('target',r.g.user_id).eq('voter',uid()):await q.insert({target:r.g.user_id,voter:uid()})))loadBoard()}}
+    row(`#${i+1} ${g?`<img src="${esc(r.g.avatar_url)}" alt="" class="inline w-8 h-8 rounded-full object-cover"> `:''}${esc(r.p.name)}`,key==='aura'?r.aura.toFixed(1):r[key].toLocaleString(),r.p,v)});
+}
+
+/* 3. Bài viết trên trang cá nhân */
+const shrink=async f=>{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))};
+const seconds=f=>new Promise(res=>{const v=document.createElement('video'),u=URL.createObjectURL(f),done=d=>{URL.revokeObjectURL(u);res(d)};v.preload='metadata';v.onloadedmetadata=()=>done(v.duration);v.onerror=()=>done(Infinity);v.src=u});
+async function send(text,file){
+  let url=null,type=null;
+  if(file){
+    type=file.type.startsWith('video/')?'video':'image';
+    if(type==='video'&&!(await seconds(file)<=15))return showToast('Video phải dài tối đa 15 giây.','err');
+    let blob=file;try{if(type==='image')blob=await shrink(file)}catch(e){return showToast('Không đọc được ảnh này.','err')}
+    if(blob.size>15728640)return showToast('File tối đa 15MB.','err');
+    const path=`${uid()}/${crypto.randomUUID()}.${type==='image'?'jpg':file.name.split('.').pop().toLowerCase()}`,s=sb.storage.from('profile-media');
+    if(fail(await s.upload(path,blob,{contentType:type==='image'?'image/jpeg':file.type})))return;
+    url=s.getPublicUrl(path).data.publicUrl;
+  }
+  return !fail(await sb.from('profile_posts').insert({user_id:uid(),body:text,media_url:url,media_type:type}));
+}
+async function feed(box,id){
+  const r=await sb.from('profile_posts').select('*,post_likes(user_id)').eq('user_id',id).order('created_at',{ascending:false}).limit(20);
+  box.innerHTML='';
+  if(r.error)return box.append(h('Chưa tải được bài viết.','text-sm text-amber-300'));
+  if(id===uid()){const f=h(`<textarea maxlength="1000" placeholder="Bạn đang làm gì?" class="w-full rounded-lg p-2 text-black"></textarea><input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="text-xs text-slate-300 block my-2"><button class="${B}">Đăng</button>`,'sx-card rounded-2xl p-3'),b=f.querySelector('button');
+    b.onclick=async()=>{const text=f.querySelector('textarea').value.trim(),file=f.querySelector('input').files[0];if(!text&&!file)return;b.disabled=true;if(await send(text,file))feed(box,id);else b.disabled=false};box.append(f)}
+  if(!r.data.length)box.append(h('Chưa có bài viết.','text-sm text-slate-400'));
+  r.data.forEach(x=>{const liked=x.post_likes.some(l=>l.user_id===uid()),own=x.user_id===uid(),src=esc(x.media_url||'');
+    const c=h(`<div class="whitespace-pre-line break-words text-sm text-white">${esc(x.body)}</div>${x.media_type==='video'?`<video src="${src}" controls playsinline preload="metadata" class="w-full rounded-lg mt-2"></video>`:src?`<img src="${src}" alt="" class="w-full rounded-lg mt-2">`:''}<div class="flex gap-2 mt-2 text-xs text-slate-400"><button class="${B}">${liked?'❤️':'🤍'} ${x.post_likes.length}</button><button class="${B}">${own?'Xoá':'⚑ Report'}</button>${x.status==='verifying'?'Đang chờ duyệt':new Date(x.created_at).toLocaleDateString('vi-VN')}</div>`,'sx-card rounded-2xl p-3');
+    const [like,other]=c.querySelectorAll('button');
+    like.onclick=async()=>{if(!need())return;const q=sb.from('post_likes');if(!fail(liked?await q.delete().eq('post_id',x.id).eq('user_id',uid()):await q.insert({post_id:x.id,user_id:uid()})))feed(box,id)};
+    other.onclick=async()=>{if(!need()||!confirm(own?'Xoá bài này?':'Báo cáo bài này?'))return;if(!fail(own?await sb.from('profile_posts').delete().eq('id',x.id):await sb.from('post_reports').insert({post_id:x.id,user_id:uid()}))){showToast(own?'Đã xoá.':'Đã gửi báo cáo.','ok');feed(box,id)}};
+    box.append(c)});
+}
+window.sxExtra=(userId,p)=>{
+  const body=$id('profileBody'),hero=body.querySelector('.sx-hero');
+  if(p){const won=leaders().filter(l=>l.top?.code===p.code);if(won.length)hero.append(h(won.map(l=>`👑 Top 1 ${l.n}`).join(' · '),'w-full text-sm font-bold text-amber-300'))}
+  const id=userId||p?.owner_user_id;if(!id)return;
+  const rest=[];for(let n=hero.nextElementSibling;n;n=n.nextElementSibling)rest.push(n);
+  const nav=h(`<button class="${B}">Hồ sơ</button><button class="${B}">Bài viết</button>`,'flex gap-2'),box=h('','space-y-3');
+  hero.after(nav);body.append(box);box.style.display='none';
+  const [a,b]=nav.children,show=posts=>{rest.forEach(n=>n.style.display=posts?'none':'');box.style.display=posts?'':'none';a.classList.toggle('bg-emerald-600',!posts);b.classList.toggle('bg-emerald-600',posts);if(posts)feed(box,id)};
+  a.onclick=()=>show(false);b.onclick=()=>show(true);a.classList.add('bg-emerald-600');
+};
+let last;
+sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return;last=id;setTimeout(async()=>{await refreshAll();loadBoard();loadLaw();routeProfile()},0)});
 })();
 </script>
 </body>
