@@ -63,6 +63,7 @@
 <style>
   .sx-hero { background: linear-gradient(120deg,#0b1f4d,#0a1228 55%,#10233a); border: 1px solid #22d3ee66; box-shadow: 0 0 24px #22d3ee22; }
   .sx-card { background: #0a1228; border: 1px solid #1e3a6e; }
+  .sx-title { background: linear-gradient(100deg,#fde68a,#f59e0b); color: #1c1004; box-shadow: 0 0 22px #f59e0b88; }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2560,6 +2561,7 @@
           <div class="flex-1 min-w-[12rem] space-y-2">
             <div class="text-2xl font-black text-white break-words">${esc(m?.full_name || p?.name || 'Thành viên')}</div>
             <span class="inline-block text-xs font-bold px-3 py-1 rounded-full border border-amber-400/60 text-amber-200">${p ? `★ Đã niêm yết, mã ${esc(p.code)}` : 'Chưa niêm yết'}</span>
+            ${p ? '<div id="sxTitle"></div>' : ''}
             <div class="flex flex-wrap gap-2">${chips}</div>
           </div>
           ${p ? `<div class="rounded-2xl border border-amber-400/50 bg-slate-950/60 px-5 py-3 text-center">
@@ -2582,8 +2584,11 @@
         ? '<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>'
         : reportBtn(userId || p?.code, '', '⚑ Báo cáo trang này');
 
-      body.innerHTML = hero + stats + trade + card('🏆 Danh sách thành tích', achHtml) + card('Thông tin cá nhân', info) + actions +
+      const vote = p ? card('🗳️ Bạn thấy người này thế nào?', '<div id="sxVote" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div><div class="text-xs text-slate-400 mt-2">Bấm để vote, bấm lại để bỏ. Điểm chính vẫn đến từ thành tích.</div>') : '';
+
+      body.innerHTML = hero + vote + stats + trade + card('🏆 Danh sách thành tích', achHtml) + card('Thông tin cá nhân', info) + actions +
         '<div class="sx-hero rounded-2xl p-5 text-lg font-bold italic text-white">🎯 Một Scout thực thụ luôn nhìn <span class="text-emerald-300">xa hơn thị trường.</span></div>';
+      if (p) renderTraits(p.code, seq);
     }
     // Đưa mọi dòng thành tích về một kiểu chung và bỏ dòng trùng
     function formatAchievements(text) {
@@ -2607,6 +2612,43 @@
         if (!seen.has(key) || t.length > seen.get(key).length) seen.set(key, t);
       }
       return [...seen.values()];
+    }
+
+    // Danh hiệu vui theo tính cách được vote nhiều nhất (không đụng tới cách tính điểm)
+    const TRAITS = {
+      'Xàm xàm': ['🤪', 'Cây hài quốc dân'], 'Đa năng': ['🦸', 'Chiến binh đa năng'], 'Tinh tế': ['💎', 'Bậc thầy tinh tế'],
+      'Quyết đoán': ['⚡', 'Thủ lĩnh quyết đoán'], 'Điềm tĩnh': ['🧊', 'Tảng băng điềm tĩnh'], 'Chân thành': ['💖', 'Trái tim chân thành'],
+      'Sáng tạo': ['💡', 'Phù thuỷ ý tưởng'], 'Nhiệt huyết': ['🔥', 'Ngọn lửa nhiệt huyết'], 'Gia trưởng': ['🎩', 'Chủ tịch gia trưởng'],
+      'Gánh team': ['🏋️', 'Trụ cột gánh team'], 'Hướng nội': ['🌙', 'Cao thủ ẩn mình'], 'Ngoại giao': ['🤝', 'Đại sứ ngoại giao']
+    };
+    async function renderTraits(code, seq) {
+      const { data, error } = await sb.rpc('get_traits', { p_code: code });
+      const title = $id('sxTitle'), box = $id('sxVote');
+      if (seq !== profileSeq || !title || !box) return;
+      if (error) { box.innerHTML = '<div class="text-xs text-slate-400">Chưa tải được phần bình chọn.</div>'; return; }
+      const list = Object.keys(TRAITS).map(n => ({ n, votes: 0, mine: false, ...(data || []).find(x => x.trait === n) }));
+      const max = Math.max(0, ...list.map(x => Number(x.votes)));
+      // đồng hạng thì hiện tối đa 2 danh hiệu
+      title.innerHTML = max ? list.filter(x => Number(x.votes) === max).slice(0, 2).map(x =>
+        `<div class="sx-title inline-flex items-center gap-2 rounded-xl px-4 py-2 mr-2 mt-1"><span class="text-2xl" aria-hidden="true">${TRAITS[x.n][0]}</span><span class="font-black text-lg">${TRAITS[x.n][1]}</span><span class="text-xs font-bold">${max} vote</span></div>`).join('')
+        : '<div class="text-xs text-slate-400">Chưa có danh hiệu. Hãy là người vote đầu tiên.</div>';
+      box.innerHTML = '';
+      list.sort((a, b) => b.votes - a.votes).forEach(x => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', !!x.mine);
+        b.className = 'relative overflow-hidden flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm text-white ' + (x.mine ? 'border-emerald-400' : 'border-slate-700 hover:border-slate-500');
+        b.innerHTML = `<span class="absolute inset-y-0 left-0 bg-fuchsia-500/25" style="width:${max ? x.votes / max * 100 : 0}%"></span><span class="relative">${TRAITS[x.n][0]} ${x.n}</span><span class="relative font-bold">${Number(x.votes)}</span>`;
+        b.onclick = async () => {
+          if (!session?.user) return openAuthModal();
+          b.disabled = true;
+          const res = await sb.rpc('toggle_trait', { p_code: code, p_trait: x.n });
+          if (res.error) { b.disabled = false; return showToast(res.error.message, 'err'); }
+          await refreshAll();
+          renderTraits(code, seq);
+        };
+        box.append(b);
+      });
     }
 
     function reportBtn(target, item, label) {
@@ -3184,11 +3226,7 @@ $id('sk').onclick=async()=>{const r=await sb.rpc('confirm_score',{p_id:data.id,p
 const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;return b};
 $id('regAchievements').after(mk('🤖 AI Chấm Điểm',openScore));
 [...document.querySelectorAll('button')].find(b=>b.textContent==='📎 Gửi minh chứng').parentElement.append(mk('➕ Cập nhật thành tích',openScore));
-const T=['Xàm xàm','Đa năng','Tinh tế','Quyết đoán','Điềm tĩnh','Chân thành','Sáng tạo','Nhiệt huyết','Gia trưởng','Gánh team','Hướng nội','Ngoại giao'];
-const tb=document.createElement('div');tb.className='flex flex-wrap gap-1 mt-3';$id('profileBody').after(tb);
-let cur;const draw=async code=>{cur=code;const{data,error}=await sb.rpc('get_traits',{p_code:code});if(cur!==code)return;tb.innerHTML='';if(error)return;
-T.forEach(n=>{const r=data.find(x=>x.trait===n);const b=mk(n+' '+(r?r.votes:0),async()=>{if(!session?.user)return openAuthModal();const res=await sb.rpc('toggle_trait',{p_code:code,p_trait:n});if(res.error)return showToast(res.error.message,'err');await refreshAll();draw(code)});if(r?.mine)b.style.borderColor='#34d399';tb.append(b)})};
-const orig=openProfile;openProfile=function(u,p){tb.innerHTML='';if(p?.code)draw(p.code);return orig.apply(this,arguments)};})();
+})();
 </script>
 <script>
 (()=>{const btn=[...document.querySelectorAll('button')].find(b=>b.textContent==='➕ Cập nhật thành tích');
