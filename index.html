@@ -3042,5 +3042,20 @@ let cur;const draw=async code=>{cur=code;const{data,error}=await sb.rpc('get_tra
 T.forEach(n=>{const r=data.find(x=>x.trait===n);const b=mk(n+' '+(r?r.votes:0),async()=>{if(!session?.user)return openAuthModal();const res=await sb.rpc('toggle_trait',{p_code:code,p_trait:n});if(res.error)return showToast(res.error.message,'err');await refreshAll();draw(code)});if(r?.mine)b.style.borderColor='#34d399';tb.append(b)})};
 const orig=openProfile;openProfile=function(u,p){tb.innerHTML='';if(p?.code)draw(p.code);return orig.apply(this,arguments)};})();
 </script>
+<script>
+(()=>{const btn=[...document.querySelectorAll('button')].find(b=>b.textContent==='➕ Cập nhật thành tích');
+const d=document.createElement('dialog');d.className='bg-slate-900 text-white rounded-2xl p-4 w-full max-w-md text-sm';document.body.append(d);
+btn.onclick=async()=>{if(!session?.user)return openAuthModal();
+const{data,error}=await sb.from('ach_rubric').select('id,grp,label').order('id');if(error)return showToast(error.message,'err');
+let g='';d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:50vh;overflow:auto">'+data.map(r=>(r.grp!==g?'<p class="mt-3 font-bold text-emerald-300">'+esc(g=r.grp)+'</p>':'')+'<label class="block py-1"><input type="checkbox" value="'+r.id+'"> '+esc(r.label)+'</label><input data-for="'+r.id+'" placeholder="Tên cuộc thi / đơn vị, năm" maxlength="150" class="hidden w-full text-black rounded px-2 py-1">').join('')+'</div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="underline">Đóng</button>';
+d.showModal();$id('cx').onclick=()=>d.close();
+d.onchange=e=>{if(e.target.type==='range')return;if(e.target.type==='checkbox')d.querySelector('[data-for="'+e.target.value+'"]').classList.toggle('hidden',!e.target.checked);$id('cr').innerHTML=''};
+$id('co').onclick=async()=>{const picks=[...d.querySelectorAll('input:checked')].map(c=>({id:Number(c.value),detail:d.querySelector('[data-for="'+c.value+'"]').value.trim()}));
+if(!picks.length||picks.some(a=>a.detail.length<4))return showToast('Hãy tích chọn và ghi tên, năm cho từng mục.','err');
+const{data:o,error}=await sb.rpc('offer_from_checks',{p_picks:picks});if(error)return showToast(error.message,'err');
+const t=o.total;$id('cr').innerHTML='<p>Offer: <b>'+t+'</b> điểm · Bạn chốt: <b id="cv">'+t+'</b></p><input id="cs" type="range" class="w-full" min="'+Math.round(t*.9)+'" max="'+Math.round(t*1.1)+'" value="'+t+'"><button id="ck" class="bg-emerald-600 rounded-xl px-3 py-1">Xác nhận & Lưu</button>';
+$id('cs').oninput=()=>$id('cv').textContent=$id('cs').value;
+$id('ck').onclick=async()=>{const r=await sb.rpc('confirm_score',{p_id:o.id,p_points:Number($id('cs').value)});if(r.error)return showToast(r.error.message,'err');showToast(r.data,'ok');d.close();await refreshAll()}}};})();
+</script>
 </body>
 </html>
