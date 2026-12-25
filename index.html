@@ -2109,7 +2109,8 @@ log.innerHTML = hist.length
     }
 
     // Chỉ nhận email sinh viên
-    const isStudentEmail = v => /@[^@\s]+\.edu(\.vn)?$/i.test(v);
+    const EMAIL_NGOAI_LE = ['duongthetai2013@gmail.com', 'thecharmers@gmail.com', 'duongthetai.hrs@gmail.com'];
+const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /@[^@\s]+\.edu(\.vn)?$/i.test(v);
 
     // AUTH MODAL
     function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
