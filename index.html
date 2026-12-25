@@ -1747,13 +1747,13 @@
     x.save();x.shadowColor=rc;x.shadowBlur=30;
     txt(ret===null?'NEW':(up?'+':'')+ret.toFixed(1)+'%',370,ret===null?90:104,lg(280,375,'#ffffff',rc,up?'#10b981':'#e11d48'),ret===null?300:275,390);x.restore();
     path([[478,up?350:290],[532,up?290:350]],null,rc,10,18);path(up?[[500,286],[535,286],[535,322]]:[[500,354],[535,354],[535,318]],null,rc,10,18);
-    txt(ret===null?'— CHƯA NẮM GIỮ —':'— SIMULATED RETURN —',410,21,'#cbd5e1');
+    txt(ret===null?'— CHƯA NẮM GIỮ —':'— MY RETURN —',410,21,'#cbd5e1');
     panel(80,592,440,78);
     [[140,648],[140,638],[140,628],[162,648],[162,638]].forEach(([cx,cy])=>{x.fillStyle='#f59e0b';x.beginPath();x.ellipse(cx,cy,16,7,0,0,7);x.fill();x.strokeStyle='#fde68a';x.lineWidth=2;x.stroke()});
     txt(fmt(spotPrice(p))+' CREDIT',646,40,'#fff',340,300);
     path([[130,690],[510,690],[470,752],[90,752],[130,690]],lg(690,752,'#0f766e','#064e3b'),col,3,18);
     txt(p.code+badge,734,38,'#fff',300,330);
-    nameRow(800);rule(842);txt('SIMULATION • NO REAL MONEY',848,17,'#94a3b8',300,340);
+    nameRow(800);rule(842);
   } else {
     const honor=honors[pick.value||0];
     if(!honor){txt('CHƯA VÀO TOP 10',430,40,col);return txt('Thẻ này chỉ để khoe thành tích của chính bạn',480,22,'#cbd5e1')}
@@ -1774,7 +1774,6 @@
     panel(72,730,456,98);path([[300,744],[300,814]],null,col,2);
     big(honor.value,784,44,186,200);txt(honor.unit,812,18,'#cbd5e1',186);
     big('TOP 10',792,44,414,200);
-    txt('SCOUTX • SIMULATION',852,16,'#94a3b8');
   }
 }
 
