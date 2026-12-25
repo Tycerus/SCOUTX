@@ -2498,11 +2498,33 @@
         ? `<img src="${esc(m.avatar_url)}" alt="" class="w-14 h-14 rounded-full object-cover" />`
         : `<div class="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center font-bold text-emerald-400">${esc((m?.full_name || p?.name || '?')[0])}</div>`;
 
-      const personal = m
-        ? row('Họ và tên', m.full_name) + row('Email', m.email) + row('MSSV', m.student_id) + row('Trường', m.school) + row('Chuyên ngành', m.major)
-          + `<div class="pt-2"><div class="text-slate-400 mb-1">Thành tích</div><div class="whitespace-pre-line bg-slate-950/60 border border-slate-800 rounded-lg p-2.5">${m.ach_hidden ? '<span class="text-slate-500">Chủ hồ sơ đã ẩn mục này.</span>' : esc(m.achievements || 'Chưa khai')}</div></div>`
-        : `<div class="text-xs text-slate-400">${esc(errMsg || (session?.user ? 'Người này chưa công khai thông tin cá nhân.' : 'Đăng nhập để xem thông tin cá nhân.'))}</div>`;
+            // Lấy danh sách thành tích lẻ của mã này (nếu có)
+      let achList = [];
+      if (p?.code) {
+        const { data: aData } = await sb
+          .from('profile_achievements')
+          .select('*')
+          .eq('profile_code', p.code)
+          .order('points', { ascending: false });
+        achList = Array.isArray(aData) ? aData : [];
+      }
 
+      const achHtml = achList.length
+        ? `<div class="space-y-2">${achList.map(renderAchievementRow).join('')}</div>`
+        : (m && !m.ach_hidden && m.achievements
+            ? `<div class="whitespace-pre-line bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 text-slate-200">${esc(m.achievements)}</div>`
+            : `<div class="text-xs text-slate-500">${m?.ach_hidden ? 'Chủ hồ sơ đã ẩn mục này.' : 'Chưa có thành tích nào được ghi nhận.'}</div>`);
+
+      const personal = `
+        ${m ? row('Họ và tên', m.full_name) + row('Email', m.email) + row('MSSV', m.student_id) + row('Trường', m.school) + row('Chuyên ngành', m.major)
+            : `<div class="text-xs text-slate-400 mb-2">${esc(errMsg || (session?.user ? 'Người này chưa công khai thông tin cá nhân.' : 'Đăng nhập để xem thông tin cá nhân.'))}</div>`}
+        <div class="pt-2">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-slate-400 font-semibold">Thành tích</span>
+            <span class="text-[10px] text-slate-500">Bấm ⚑ để báo cáo mục đáng ngờ</span>
+          </div>
+          ${achHtml}
+        </div>`;
       const valuation = p
         ? `<div class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3 text-xs space-y-1">
              <div class="font-bold text-emerald-400">Đã niêm yết · Mã ${esc(p.code)}</div>
@@ -2516,6 +2538,50 @@
         ? `<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>` : '';
 
       body.innerHTML = `<div class="flex items-center gap-3">${avatar}<div class="font-bold text-lg text-white">${esc(m?.full_name || p?.name)}</div></div>${personal}${valuation}${edit}`;
+    }
+    function renderAchievementRow(ach) {
+      const isVerifying = ach.status === 'verifying';
+      const badge = isVerifying
+        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Đang xác minh</span>`
+        : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">+${ach.points}đ</span>`;
+
+      return `
+        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border ${isVerifying ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl px-3 py-2 text-xs">
+          <div class="min-w-0">
+            <div class="text-[10px] text-slate-400">${esc(ach.category)}</div>
+            <div class="text-slate-100 font-medium break-words">${esc(ach.title)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${badge}
+            ${session?.user && ach.user_id !== session.user.id
+              ? `<button type="button" onclick="reportSingleAchievement(${jsArg(ach.id)}, ${jsArg(ach.profile_code)})"
+                   title="Báo cáo thành tích này"
+                   class="px-1.5 py-1 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-700/80 transition">
+                   ⚑
+                 </button>`
+              : ''}
+          </div>
+        </div>`;
+    }
+
+    async function reportSingleAchievement(achId, code) {
+      if (!session?.user) { openAuthModal(); return; }
+      if (!confirm('Báo cáo thành tích này là đáng ngờ? Đủ 3 người báo cáo sẽ tự động chuyển về "Đang xác minh".')) return;
+
+      const { error } = await sb.from('achievement_reports').insert({
+        achievement_id: achId,
+        reporter_user_id: session.user.id
+      });
+
+      if (error) {
+        showToast(error.code === '23505' ? 'Bạn đã báo cáo thành tích này rồi.' : 'Lỗi gửi báo cáo: ' + error.message, 'err');
+        return;
+      }
+
+      showToast('Đã gửi báo cáo thành tích!', 'ok');
+      const p = profiles.find(x => x.code === code);
+      if (p) openProfile(p.owner_user_id, p);
+      await refreshAll();
     }
 
     function listedBadge(userId) {
