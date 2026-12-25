@@ -3258,7 +3258,7 @@ setTimeout(async()=>{pop(i===4?l:'🎉 '+l);await refreshAll();lucky()},4100)}};
 const lucky=async()=>{if(!session?.user)return;const{data}=await sb.from('spin_log').select('lucky_until').gt('lucky_until',new Date().toISOString()).limit(1);bar.textContent=data?.length?'🎡 Quay thưởng · 🍀 Lucky Scout':'🎡 Quay thưởng'};
 setTimeout(lucky,3000);
 const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;box.append(b)};
-add('📎 Gửi minh chứng',()=>{if(!session?.user)return openAuthModal();const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{const file=f.files[0];const{error}=await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()+'-'+file.name.replace(/[^\w.]/g,'_'),file);showToast(error?error.message:'Đã gửi minh chứng.',error?'err':'ok')};f.click()});
+
 box.style.flexWrap='wrap';})();
 </script>
 <script>
@@ -3290,7 +3290,7 @@ const item=r=>'<label class="block py-1"><input type="checkbox" value="'+r.id+'"
 const html=[...new Set(data.map(r=>r.grp))].map(grp=>{const rows=data.filter(r=>r.grp===grp),split=rows.some(r=>level(r)<LV.length);
 return '<p class="mt-3 font-bold text-emerald-300">'+esc(grp)+'</p>'+[...LV.map(v=>v[0]),'Khác'].map((name,i)=>{const part=rows.filter(r=>level(r)===i).sort((x,y)=>rank(x)-rank(y)||x.id-y.id);
 return part.length?(split?'<p class="mt-2 mb-1 border-b border-slate-700 font-semibold">'+(i<LV.length?'Cấp ':'')+name+'</p>':'')+part.map(item).join(''):''}).join('')}).join('');
-d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:50vh;overflow:auto;color-scheme:dark">'+html+'</div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="underline">Đóng</button>';
+d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh minh chứng (không bắt buộc)</label><input id="achEvidence" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="underline">Đóng</button>';
 d.showModal();$id('cx').onclick=()=>d.close();
 d.onchange=e=>{if(e.target.type==='range')return;if(e.target.type==='checkbox')d.querySelector('[data-for="'+e.target.value+'"]').classList.toggle('hidden',!e.target.checked);$id('cr').innerHTML=''};
 $id('co').onclick=async()=>{const picks=[...d.querySelectorAll('input:checked')].map(c=>({id:Number(c.value),detail:d.querySelector('[data-for="'+c.value+'"]').value.trim()}));
@@ -3298,7 +3298,7 @@ if(!picks.length||picks.some(a=>a.detail.length<4))return showToast('Hãy tích 
 const{data:o,error}=await sb.rpc('offer_from_checks',{p_picks:picks});if(error)return showToast(error.message,'err');
 const t=o.total;$id('cr').innerHTML='<p>Offer: <b>'+t+'</b> điểm · Bạn chốt: <b id="cv">'+t+'</b></p><input id="cs" type="range" class="w-full" min="'+Math.round(t*.9)+'" max="'+Math.round(t*1.1)+'" value="'+t+'"><button id="ck" class="bg-emerald-600 rounded-xl px-3 py-1">Xác nhận & Lưu</button>';
 $id('cs').oninput=()=>$id('cv').textContent=$id('cs').value;
-$id('ck').onclick=async()=>{const r=await sb.rpc('confirm_score',{p_id:o.id,p_points:Number($id('cs').value)});if(r.error)return showToast(r.error.message,'err');showToast(r.data,'ok');d.close();await refreshAll()}}};})();
+$id('ck').onclick=async()=>{const f=$id('achEvidence')?.files?.[0];if(f){const up=await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()+'-'+f.name.replace(/[^\w.]/g,'_'),f);if(up.error)return showToast('Lỗi tải minh chứng: '+up.error.message,'err');}const r=await sb.rpc('confirm_score',{p_id:o.id,p_points:Number($id('cs').value)});if(r.error)return showToast(r.error.message,'err');showToast(f?r.data+' (đã gửi kèm minh chứng)':r.data,'ok');d.close();await refreshAll()}}};})();
 </script>
 <script>
 // Nhạc nền demo cho tab Tổng quan: tự tổng hợp bằng WebAudio, không cần file nhạc
