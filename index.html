@@ -429,6 +429,7 @@
             <span>Tôi xác nhận thông tin chính xác và đồng ý hiển thị hồ sơ mã định danh trên bảng xếp hạng mô phỏng ScoutX.</span>
           </label>
 
+          <p id="listFeeNote" class="text-xs text-amber-300"></p>
           <button id="regSubmitBtn" onclick="submitListingRequest()"
             class="mt-3 w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-40">
             Gửi đăng ký niêm yết
@@ -710,7 +711,7 @@
       <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-emerald-400">💰 Credit mô phỏng (Giá giao dịch)</div>
         <p class="text-slate-300 leading-relaxed">
-          Mỗi mã có <strong>giá sàn = 10 + min(điểm nền đã duyệt / 50, 40)</strong>, tức từ 10 đến 50 credit. Giá mua hiện tại = giá sàn + 0.1 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
+          Mỗi mã có <strong>giá sàn = 10 + min(điểm nền đã duyệt / 50, 40)</strong>, tức từ 10 đến 50 credit. Giá mua hiện tại = giá sàn + thưởng cộng đồng + 0.1 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
         </p>
       </div>
       <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-1">
@@ -729,7 +730,10 @@
       <li><strong class="text-white">Bước 1 – Đề xuất:</strong> Nhập Email, Họ tên và tick chọn các thành tích thực tế của người được đề xuất.</li>
       <li><strong class="text-white">Bước 2 – Xác nhận:</strong> Người được mời đăng nhập bằng đúng email đó, <strong class="text-amber-300">tự đặt mã niêm yết 3–4 chữ cái</strong> rồi bấm <em>Đồng ý lên sàn</em> (hoặc <em>Từ chối</em>).</li>
       <li><strong class="text-white">Bước 3 – Giao dịch:</strong> Dùng <em>Credit khả dụng</em> để Phân bổ / Rút phân bổ trực tiếp với hệ thống (chọn nhanh <strong class="text-white">5 · 10 · 30</strong> đơn vị hoặc nhập tùy ý).</li>
+      <li><strong class="text-white">Phí và cổ tức:</strong> Lên sàn tốn <strong class="text-amber-300">100 credit</strong>. Mỗi lệnh mua trả thêm <strong class="text-amber-300">5%</strong>: 90% cho chủ mã, 10% vào quỹ cổ tức của mã đó. Quỹ chia lúc 21h Chủ nhật cho người đang giữ, theo Thành tích 45%, Diện mạo 30%, Tính cách 25%.</li>
       <li><strong class="text-white">Giới hạn an toàn:</strong> Trần tối đa <strong class="text-white">40% ví</strong> cho mỗi mã. Chủ sở hữu mã <strong class="text-rose-400">không được tự mua mã của chính mình (0%)</strong>.</li>
+      <li><strong class="text-white">Thưởng cộng đồng</strong> (chốt 21h Chủ nhật): Diện mạo tối đa +6 và Tính cách tối đa +4 (so với mã nhiều phiếu nhất), Sức hút +0.5 mỗi người đang giữ (tối đa +5).</li>
+      <li><strong class="text-white">Giá có thể giảm:</strong> quá 4 tuần không có thành tích mới được duyệt thì mỗi tuần sau đó trừ 1 vào thưởng (tối đa 5). Thành tích bị 3 người báo cáo sẽ tạm không tính điểm cho đến khi xác minh xong.</li>
       <li><strong class="text-white">Chốt Bảng xếp hạng:</strong> Chốt định kỳ vào <strong class="text-amber-300">21h tối Chủ nhật</strong> hàng tuần.</li>
     </ul>
   </div>
@@ -1059,6 +1063,9 @@
     function openMyProfile() { if (session?.user) openProfile(session.user.id); }
     function leaveProfile(action) { closeProfile(); action(); }
     let wallet = { gold: 0, owner_code: null };
+    let feeCfg = { list_fee: 0, buy_fee: 0 };
+    // Cùng cách làm tròn với SQL; mã không có chủ thì không thu phí
+    const buyFee = (p, cost) => p.owner_user_id ? Math.round(Math.round(cost * 100) * Number(feeCfg.buy_fee || 0)) / 100 : 0;
     let holdings = {};
     let txLog = [];
     let topGainers = [];
@@ -1068,13 +1075,8 @@
     let tradeMode = 'buy';
     let authMode = 'login';
     let isBusy = false;
-    // Cùng công thức với SQL: giá sàn + cung + ràng buộc chéo theo tỷ trọng toàn sàn (alpha = 50)
-    const CROSS_ALPHA = 0;
-    function crossAdj(p) {
-      const sumW = Math.max(profiles.reduce((s, x) => s + weightOf(x), 0), 1);
-      const nAll = Math.max(profiles.length, 1);
-      return CROSS_ALPHA * ((weightOf(p) / sumW) - (1 / nAll));
-    }
+    // Cùng công thức với SQL: giá sàn + thưởng cộng đồng (chốt Chủ nhật) + cung
+    function crossAdj(p) { return Number(p?.bonus || 0); }
     function floorOf(p) { return Math.round((P0 + Math.min(Math.max(Number(p?.verified_base_points || 0), 0) / 50, 40)) * 100) / 100; }
     function spotPrice(p) { return Math.max(1, floorOf(p) + crossAdj(p) + K * Number(p.supply)); }
     function buyCost(p, n) { return Math.max(n * 1, n * (floorOf(p) + crossAdj(p)) + K * n * Number(p.supply) + K * (n * (n - 1)) / 2); }
@@ -1137,7 +1139,7 @@
         const amt = Number(t.amount || 0);
         if (t.action === 'buy') {
           map[code].qty += qty;
-          map[code].totalCost += amt;
+          map[code].totalCost += amt + Number(t.fee || 0);
         } else if (t.action === 'sell') {
           if (map[code].qty > 0) {
             const avg = map[code].totalCost / map[code].qty;
@@ -1164,6 +1166,10 @@
       const { data: hid } = await sb.rpc('hidden_achievement_ids');
       if (seq !== refreshSeq) return;
       hiddenAch = new Set(Array.isArray(hid) ? hid : []);
+      const { data: cfg } = await sb.from('ipo_config').select('list_fee,buy_fee').maybeSingle();
+      if (seq !== refreshSeq) return;
+      feeCfg = cfg || { list_fee: 0, buy_fee: 0 };
+      document.getElementById('listFeeNote').textContent = Number(feeCfg.list_fee) > 0 ? `Phí lên sàn: ${fmt(feeCfg.list_fee)} credit` : '';
       session = s0;
       if (profErr) showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
       else profiles = (profData || []).sort((a, b) => weightOf(b) - weightOf(a));
@@ -1570,15 +1576,16 @@
 
       if (tradeMode === 'buy') {
         estLabel.textContent = 'Tổng credit cần trả:';
-        const cost = buyCost(p, qty);
-        estTotal.textContent = fmt(cost);
+        const cost = buyCost(p, qty), fee = buyFee(p, cost), total = cost + fee;
+        if (fee) estLabel.textContent = `Tổng cần trả (gồm phí ${fmt(fee)}):`;
+        estTotal.textContent = fmt(total);
         const projected = owned * spotPrice(p) + cost;
         estRatio.textContent = `${totalEquity > 0 ? ((projected / totalEquity) * 100).toFixed(1) : 0}%`;
 
         if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để bắt đầu phân bổ credit.';
         else if (p.status === 'delisted') warningMsg = `Mã ${p.code} đã hủy niêm yết, chỉ có thể rút phân bổ.`;
         else if (isSelf) warningMsg = 'Luật MVP: Chính chủ không được tự phân bổ vào mã của chính mình (0%).';
-        else if (cost > Number(wallet.gold)) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(cost)}, hiện có ${fmt(wallet.gold)}).`;
+        else if (total > Number(wallet.gold) + 0.001) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(total)}, hiện có ${fmt(wallet.gold)}).`;
         else if (projected > capAmount + 0.001) warningMsg = `Vượt trần 40% mỗi ví / 1 mã (Tối đa ${fmt(capAmount)} credit cho mã ${p.code}).`;
 
         btn.textContent = isBusy ? 'Đang xử lý...' : pillarSel ? `Phân bổ vào ${ASPECTS.find(a => a[0] === pillarSel)[1]}` : 'Chọn khía cạnh để phân bổ';
@@ -2432,6 +2439,7 @@ log.innerHTML = hist.length
                 class="w-48 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
               <input id="customCode_${inv.id}" type="text" maxlength="4" placeholder="Mã 3-4 chữ"
                 class="w-28 bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-white uppercase outline-none focus:border-emerald-400" />
+              ${Number(feeCfg.list_fee) > 0 ? `<span class="text-amber-300">Phí lên sàn: ${fmt(feeCfg.list_fee)} credit</span>` : ''}
               <button onclick="respondInvite(${jsArg(inv.id)}, true)" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Đồng ý lên sàn</button>
               <button onclick="respondInvite(${jsArg(inv.id)}, false)" class="px-3 py-1.5 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-800">Từ chối</button>
             </div>
@@ -3449,7 +3457,7 @@ function scouters(box,limit){
 function drawOverview(){
   const box=$id('overviewRank');box.innerHTML='';
   [['✨ Top 5 Aura','Điểm tổng hợp 3 khía cạnh','Aura',l=>ranking(l,D.rows.slice(),'aura',5)],
-   ['🔥 Top 5 Scouter','Lời nhiều nhất tuần','Scouter',l=>scouters(l,5)]].forEach(([t,s,kind,fill])=>{
+   ['🔥 Top 5 Scouter','Lời nhiều nhất từ đầu','Scouter',l=>scouters(l,5)]].forEach(([t,s,kind,fill])=>{
     const card=h(`<div class="ux-head"><div><h3>${t}</h3><p>${s}</p></div><button type="button" class="ux-btn">Xem Top 10 →</button></div>`,'ux-panel'),l=h('','ux-list');
     card.querySelector('button').onclick=()=>{main=kind;tab='Tổng hợp';draw();switchTab('squad')};
     card.append(l);fill(l);box.append(card)});
@@ -3461,7 +3469,7 @@ function draw(){
   tabs.innerHTML='';list.innerHTML=D.error?'<div class="ux-empty">Chưa tải đủ dữ liệu. Hãy chạy update_v2.sql rồi update_v3.sql.</div>':'';
   chips(['Top 10 Aura','Top 10 Scouter'],'Top 10 '+main,n=>{main=n.slice(7);draw()});
   if(main==='Scouter'){
-    title(list,'💰 Top 10 Scouter · lời nhất tuần');scouters(list,10);
+    title(list,'💰 Top 10 Scouter · lời nhiều nhất');scouters(list,10);
     const grid=h('','grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2');
     [['🔁 Trade nhiều nhất',x=>+x.bought+ +x.sold],['📈 Mua nhiều nhất',x=>+x.bought],['📉 Bán nhiều nhất',x=>+x.sold]].forEach(([t,f])=>{
       const col=h('','ux-list');grid.append(col);title(col,t+' · 7 ngày');
@@ -3492,13 +3500,13 @@ function pillars(hero,p){
   const r=D.rows?.find(x=>x.p.code===p.code);if(!r)return;
   const own=p.owner_user_id&&p.owner_user_id===uid(),card=h('<b class="text-white">📊 Niêm yết theo 3 hướng</b>','sx-card rounded-2xl p-4 space-y-3'),grid=h('','grid sm:grid-cols-3 gap-2');card.append(grid);
   P.forEach(([k,n,w])=>{
-    const part=r.aura?spotPrice(p)*w*r[k]/r.aura:0;
-    const c=h(`<div class="font-bold">${n} · ${w*100}%</div>${r.on[k]?`<div class="text-xl font-black text-amber-300">${fmt(part)}</div><div class="text-xs text-slate-400">phần giá · điểm ${r[k].toFixed(1)} · ${(+r.back[k]).toFixed(0)} đơn vị ủng hộ</div><input type="number" min="1" value="1" aria-label="Số lượng" class="w-16 rounded p-1 text-black mt-2"> <button class="${B}">Mua</button>`:'<div class="text-xs text-slate-400">Không niêm yết hướng này</div>'}`,'rounded-xl border border-slate-700 p-3 text-slate-200');
+    const c=h(`<div class="font-bold">${n} · ${w*100}%</div>${r.on[k]?`<div class="text-xl font-black text-amber-300">${r[k].toFixed(1)}</div><div class="text-xs text-slate-400">điểm Aura · ${(+r.back[k]).toFixed(0)} đơn vị ủng hộ</div><input type="number" min="1" value="1" aria-label="Số lượng" class="w-16 rounded p-1 text-black mt-2"> <button class="${B}">Mua</button>`:'<div class="text-xs text-slate-400">Không niêm yết hướng này</div>'}`,'rounded-xl border border-slate-700 p-3 text-slate-200');
     const buy=c.querySelector('button');
-    if(buy)buy.onclick=async()=>{if(!need())return;const q=Math.floor(+c.querySelector('input').value);if(q<1||!confirm(`Mua ${q} đơn vị ${p.code} cho hướng ${n}?`))return;buy.disabled=true;
+    if(buy)buy.onclick=async()=>{if(!need())return;const q=Math.floor(+c.querySelector('input').value);if(q<1)return;const cost=buyCost(p,q),fee=buyFee(p,cost);if(!confirm(`Mua ${q} đơn vị ${p.code} cho hướng ${n}?\nTổng trả: ${fmt(cost+fee)} credit${fee?` (gồm phí ${fmt(fee)})`:''}`))return;buy.disabled=true;
       if(fail(await sb.rpc('buy_pillar',{p_code:p.code,p_qty:q,p_pillar:k}))){buy.disabled=false;return}
       showToast('Đã mua.','ok');await refreshAll();await loadBoard();routeProfile()};
     grid.append(c)});
+  card.append(h(`Giá ${fmt(spotPrice(p))} = sàn ${fmt(floorOf(p))} + thưởng ${fmt(p.bonus)} + cung cầu ${fmt(K*p.supply)}<br>Thưởng: Diện mạo ${fmt(p.bonus_look)} · Tính cách ${fmt(p.bonus_trait)} · Sức hút ${fmt(p.bonus_hold)}${Number(p.idle_penalty)?` · Đứng yên −${fmt(p.idle_penalty)}`:''}`,'text-xs text-slate-300'));
   if(own){const f=h(`<div class="text-xs text-slate-300">Hướng niêm yết của tôi:</div><label><input type="checkbox" ${r.on.ach?'checked':''}> Thành tích</label> <label><input type="checkbox" ${r.on.tr?'checked':''}> Tính cách</label> <label>Diện mạo <select class="text-black rounded"><option value="">Không tham gia</option><option value="nam">Nam</option><option value="nu">Nữ</option></select></label> <button class="${B}">Lưu</button>`,'text-sm text-white flex flex-wrap items-center gap-3');
     const [a,t]=f.querySelectorAll('input'),s=f.querySelector('select');s.value=r.g?.gender||'';
     f.querySelector('button').onclick=async()=>{const url=session.user.user_metadata?.avatar_url;if(s.value&&!url)return showToast('Bạn cần tải ảnh đại diện trước.','err');
