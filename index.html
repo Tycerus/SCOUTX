@@ -1411,7 +1411,7 @@
                     <button type="button" onclick="event.stopPropagation(); requestRelistProfile(${jsArg(p.id)})" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Xin niêm yết lại</button>` : ''}
                   </div>
                   <div class="text-xs text-slate-400 line-clamp-2">
-                    ${esc(tagOf(p))} · Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong> · Giá sàn: <strong class="text-slate-200">${fmt(floorOf(p))}</strong>
+                    ${p.top_traits ? '<span class="text-emerald-300">' + esc(p.top_traits) + '</span> · ' : ''}Lưu hành: <strong class="text-slate-200">${p.supply}</strong> · Đang giữ: <strong class="text-cyan-400">${owned}</strong>
                     ${achPts > 0 ? ` · Thành tích: <strong class="text-purple-300">+${achPts}</strong>` : ''}
                   </div>
                 </div>
