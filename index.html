@@ -1678,87 +1678,25 @@
     }
 
     function renderShareCard() {
-      const canvas = document.getElementById('shareCanvas');
-      const ctx = canvas.getContext('2d');
-      const code = document.getElementById('cardProfileSelect').value || selectedCode;
-      const p = profiles.find(x => x.code === code) || profiles[0];
-      if (!p) return;
-
-      const consent = document.getElementById('cardConsentCheck').checked;
-      const pts = pointsOf(p);
-
-      const grad = ctx.createLinearGradient(0, 0, 600, 360);
-      grad.addColorStop(0, '#0f172a');
-      grad.addColorStop(1, '#064e3b');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 600, 360);
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(18, 18, 564, 324);
-
-      if (!consent) {
-        ctx.fillStyle = '#fca5a5';
-        ctx.font = 'bold 20px system-ui, sans-serif';
-        ctx.fillText('Hồ sơ chưa bật quyền tạo Share Card (Opt-in)', 85, 185);
-        return;
-      }
-
-      if (shareLogo.complete && shareLogo.naturalWidth > 0) {
-        const bx = 468, by = 34, bw = 88, bh = 50, r = 10;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(bx + r, by);
-        ctx.lineTo(bx + bw - r, by);
-        ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + r);
-        ctx.lineTo(bx + bw, by + bh - r);
-        ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - r, by + bh);
-        ctx.lineTo(bx + r, by + bh);
-        ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - r);
-        ctx.lineTo(bx, by + r);
-        ctx.quadraticCurveTo(bx, by, bx + r, by);
-        ctx.closePath();
-        ctx.fill();
-
-        const pad = 6;
-        const maxW = bw - pad * 2;
-        const maxH = bh - pad * 2;
-        const ratio = Math.min(maxW / shareLogo.naturalWidth, maxH / shareLogo.naturalHeight);
-        const dw = shareLogo.naturalWidth * ratio;
-        const dh = shareLogo.naturalHeight * ratio;
-        ctx.drawImage(shareLogo, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
-      }
-
-      const playerMention = session?.user?.email
-        ? `Early Believer · ${maskEmail(session.user.email)}`
-        : 'Early Believer · Cộng đồng ScoutX';
-
-      ctx.fillStyle = '#34d399'; ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText('SCOUTX · EARLY BELIEVER CARD', 44, 58);
-
-      ctx.fillStyle = '#67e8f9'; ctx.font = '600 13px system-ui, sans-serif';
-      ctx.fillText(playerMention, 44, 78);
-
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px system-ui, sans-serif';
-      ctx.fillText(p.code, 44, 134);
-      ctx.fillStyle = '#e2e8f0'; ctx.font = '600 22px system-ui, sans-serif';
-      ctx.fillText(p.name || '', 44, 166, 512);
-      ctx.fillStyle = p.title_badge ? '#d8b4fe' : '#94a3b8'; ctx.font = '15px system-ui, sans-serif';
-      ctx.fillText(p.title_badge ? `${p.title_badge} · ${tagOf(p)}` : tagOf(p), 44, 192, 512);
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.fillRect(44, 218, 512, 72);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('ĐIỂM XẾP HẠNG', 64, 244);
-      ctx.fillText('GIÁ MÔ PHỎNG', 250, 244);
-      ctx.fillText('TỔNG LƯU HÀNH', 420, 244);
-
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 22px system-ui, sans-serif';
-      ctx.fillText(pts.toLocaleString(), 64, 274);
-      ctx.fillStyle = '#34d399'; ctx.fillText(`${fmt(spotPrice(p))} credit`, 250, 274);
-      ctx.fillStyle = '#ffffff'; ctx.fillText(`${p.supply} đơn vị`, 420, 274);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.65)'; ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('Xếp hạng cộng đồng mô phỏng — không quy đổi tiền mặt', 44, 322);
-    }
+  const c=$id('shareCanvas'), x=c.getContext('2d'); c.width=600; c.height=840;
+  const p=profiles.find(a=>a.code===($id('cardProfileSelect').value||selectedCode))||profiles[0]; if(!p) return;
+  const txt=(s,y,size,col,xx=300)=>{x.font='bold '+size+'px system-ui';x.fillStyle=col;x.textAlign='center';x.fillText(s,xx,y,520)};
+  x.fillStyle='#0b1120';x.fillRect(0,0,600,840);
+  if(!$id('cardConsentCheck').checked) return txt('Chưa bật quyền tạo Share Card',420,24,'#fca5a5');
+  const rank=[...profiles].sort((a,b)=>pointsOf(b)-pointsOf(a)).indexOf(p)+1;
+  const tier=rank===1?'S':rank<=3?'A':rank<=10?'B':'C', col={S:'#fbbf24',A:'#c084fc',B:'#38bdf8',C:'#34d399'}[tier];
+  x.save();x.shadowColor=col;x.shadowBlur=35;x.strokeStyle=col;x.lineWidth=8;x.strokeRect(30,30,540,780);x.restore();
+  txt(rank===1?'#1':rank<=3?'Top 3':holdings[p.code]?'Early Believer':'#'+rank,95,30,col);
+  const disc=()=>{x.beginPath();x.arc(300,260,120,0,7)};
+  disc();x.fillStyle=p.color||col;x.fill();txt(p.code.slice(0,3),282,60,'#fff');
+  if(p.avatar_url){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{x.save();disc();x.clip();x.drawImage(im,180,140,240,240);x.restore()};im.src=p.avatar_url}
+  txt(p.code,460,60,'#fff');txt(p.name||'',505,28,'#e2e8f0');
+  txt('ĐIỂM BXH',590,18,'#94a3b8');txt(pointsOf(p).toLocaleString(),640,48,col);
+  txt(fmt(spotPrice(p))+' credit',710,34,'#fff');
+  const own=holdings[p.code]?getHoldingValue(p,holdings[p.code]):0;
+  txt(own?'Bạn đang giữ: '+fmt(own)+' credit':'Giá mô phỏng',745,18,'#94a3b8');
+  txt('ScoutX',785,24,col,500);
+}
 
     function downloadShareCard() {
       const canvas = document.getElementById('shareCanvas');
@@ -2599,6 +2537,7 @@
       $id('dirMajor').value = me.major || '';
       $id('dirAch').value = me.achievements || '';
       $id('dirVisible').checked = Boolean(me.is_visible);
+      for (const [a,b] of [['regFullName','dirName'],['regStudentId','dirStudentId'],['regSchool','dirSchool'],['regMajor','dirMajor']]) if (!$id(a).value) $id(a).value = $id(b).value;
       $id('dirState').textContent = '';
     }
 
@@ -2995,5 +2934,31 @@
     loadCommunityMessages();
     refreshAll().then(loadWeeklyVotes);
   </script>
+<script>
+document.querySelectorAll('input[type=password]').forEach(i=>{const b=document.createElement('button');b.type='button';b.textContent='👁️';b.setAttribute('aria-label','Ẩn/hiện mật khẩu');b.style.cssText='position:absolute;right:10px;top:50%;transform:translateY(-50%)';const w=document.createElement('div');w.style.position='relative';i.before(w);w.append(i,b);i.style.paddingRight='44px';b.onclick=()=>i.type=i.type==='password'?'text':'password';});
+(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:12px;bottom:12px;z-index:40;display:flex;gap:8px';
+const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;box.append(b)};
+const call=async(fn,args,msg)=>{if(!session?.user)return openAuthModal();const{data,error}=await sb.rpc(fn,args);if(error)return showToast(error.message,'err');showToast(msg(data),'ok');await refreshAll();};
+add('🎡 Quay thưởng',()=>call('daily_spin',{},d=>d.label));
+add('🚩 Report thành tích',()=>{const p=profiles.find(x=>x.code===selectedCode);if(!p)return showToast('Hãy chọn một hồ sơ trước.','err');if(confirm('Report thành tích của '+p.name+(p.under_review?' (đang xác minh)':'')+'?'))call('report_achievement',{p_code:p.code},d=>d)});
+document.body.append(box);})();
+</script>
+<script>
+(()=>{const d=document.createElement('dialog');d.className='bg-slate-900 text-white rounded-2xl p-4 w-80 text-sm';document.body.append(d);
+const open=html=>{d.innerHTML=html+'<button class="mt-3 underline" onclick="this.closest(\'dialog\').close()">Đóng</button>';d.showModal()};
+const bar=[...document.querySelectorAll('button')].find(b=>b.textContent==='🎡 Quay thưởng'), box=bar.parentElement;
+const seg=[['+5',25,'#10b981'],['+10',20,'#06b6d4'],['+20',18,'#3b82f6'],['+50',17,'#a855f7'],['May mắn',10,'#64748b'],['Lucky',5,'#ec4899'],['+100',5,'#f59e0b']];
+let a=0;const stops=seg.map(s=>s[2]+' '+a+'% '+(a+=s[1])+'%').join(',');
+bar.onclick=()=>{if(!session?.user)return openAuthModal();open('<div style="text-align:center">▼</div><div id="wh" style="width:220px;height:220px;margin:auto;border-radius:50%;transition:transform 3s ease-out;background:conic-gradient('+stops+')"></div><p>'+seg.map(s=>'<span style="color:'+s[2]+'">● '+s[0]+'</span>').join(' ')+'</p><button id="go" class="bg-emerald-600 rounded-xl px-4 py-2">Quay</button>');
+$id('go').onclick=async()=>{$id('go').disabled=true;const{data,error}=await sb.rpc('daily_spin');if(error)return showToast(error.message,'err');
+const l=data.label,i=l.includes('may mắn')?4:l.includes('Lucky')?5:seg.findIndex(s=>l.split(' ')[0]===s[0]);
+const mid=seg.slice(0,i).reduce((t,s)=>t+s[1],0)+seg[i][1]/2;$id('wh').style.transform='rotate('+(1800-mid*3.6)+'deg)';
+setTimeout(async()=>{showToast(l,'ok');await refreshAll();lucky()},3100)}};
+const lucky=async()=>{if(!session?.user)return;const{data}=await sb.from('spin_log').select('lucky_until').gt('lucky_until',new Date().toISOString()).limit(1);bar.textContent=data?.length?'🎡 Quay thưởng · 🍀 Lucky Scout':'🎡 Quay thưởng'};
+setTimeout(lucky,3000);
+const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;box.append(b)};
+add('📎 Gửi minh chứng',()=>{if(!session?.user)return openAuthModal();const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{const file=f.files[0];const{error}=await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()+'-'+file.name.replace(/[^\w.]/g,'_'),file);showToast(error?error.message:'Đã gửi minh chứng.',error?'err':'ok')};f.click()});
+box.style.flexWrap='wrap';})();
+</script>
 </body>
 </html>
