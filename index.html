@@ -964,6 +964,9 @@
     let session = null;
     let hiddenAch = new Set();
     let profiles = [];
+    let mySummary = ''; // số liệu tài khoản của chính mình, dùng cho trang cá nhân
+    function openMyProfile() { if (session?.user) openProfile(session.user.id); }
+    function leaveProfile(action) { closeProfile(); action(); }
     let wallet = { gold: 0, owner_code: null };
     let holdings = {};
     let txLog = [];
@@ -1165,7 +1168,7 @@
           : '';
 
         return `
-          <div onclick="selectProfile(${jsArg(p.code)}); switchTab('market');" class="cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-xl ${rowCls} hover:scale-[1.01] border transition">
+          <div onclick="selectProfile(${jsArg(p.code)})" class="cursor-pointer flex items-center gap-3 px-3.5 py-2.5 rounded-xl ${rowCls} hover:scale-[1.01] border transition">
             <span class="w-12 text-center text-xs font-black ${rankColor}">${medal}</span>
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${safeColor(p.color)}"></span>
             <span class="font-bold text-white w-14 text-sm shrink-0">${esc(p.code)}</span>
@@ -1345,14 +1348,20 @@
       const pnlClass = pnl > 0 ? 'text-emerald-400' : pnl < 0 ? 'text-rose-400' : 'text-slate-300';
       const sign = pnl > 0 ? '+' : '';
 
+      const tile = (label, value, color) => `<div class="sx-card rounded-xl p-3"><div class="text-xs text-slate-400">${label}</div><div class="font-black text-lg tabular-nums ${color}">${value}</div></div>`;
+      const link = (text, action) => `<button type="button" onclick="leaveProfile(() => ${action})" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200">${text}</button>`;
+      mySummary = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${tile('Credit khả dụng', fmt(wallet.gold), 'text-amber-400')}${tile('Tổng tài sản mô phỏng', fmt(totalEquity), 'text-emerald-400')}${tile(`Lời / Lỗ · ${activeCodes} mã đang giữ`, `${sign}${fmt(pnl)} <span class="text-xs">(${sign}${pnlPct.toFixed(1)}%)</span>`, pnlClass)}</div>
+        <div class="flex flex-wrap gap-2 mt-2">${wallet.owner_code ? '' : link('Niêm yết hồ sơ', 'openListing()')}${link('Xem danh mục', "switchTab('portfolio')")}${link('Tạo Share Card', 'openShareCard()')}</div>`;
+      if ($id('sxAccount')) $id('sxAccount').innerHTML = mySummary;
+
       personalBox.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-3.5 flex items-center gap-3">
-            <div class="w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center">
+            <button type="button" onclick="openMyProfile()" title="Xem trang cá nhân" aria-label="Xem trang cá nhân" class="cursor-pointer hover:ring-2 hover:ring-emerald-400 w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center">
               ${session.user.user_metadata?.avatar_url
                 ? `<img src="${esc(session.user.user_metadata.avatar_url)}" alt="Avatar" class="w-full h-full object-cover" />`
                 : `<span class="text-sm font-bold text-emerald-400">${esc((session.user.email || 'U')[0].toUpperCase())}</span>`}
-            </div>
+            </button>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-slate-400">Scout</span>
@@ -2518,7 +2527,7 @@
         catch (err) { errMsg = err.message; }
       }
       if (seq !== profileSeq) return;
-      p = p || profiles.find(x => userId && x.owner_user_id === userId);
+      p = p || profiles.find(x => userId && (x.owner_user_id === userId || (userId === session?.user?.id && x.code === wallet.owner_code)));
 
       const RANKS = [/^(quán quân|giải nhất|vô địch)/i, /^(á quân|giải nhì)/i, /^(quý quân|giải ba)/i, /^top\s*\d/i, /^(khuyến khích|giải khuyến khích)/i];
       const rankOf = t => RANKS.findIndex(r => r.test(t));
@@ -2586,7 +2595,7 @@
 
       const vote = p ? card('🗳️ Bạn thấy người này thế nào?', '<div id="sxVote" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div><div class="text-xs text-slate-400 mt-2">Bấm để vote, bấm lại để bỏ. Điểm chính vẫn đến từ thành tích.</div>') : '';
 
-      body.innerHTML = hero + vote + stats + trade + card('🏆 Danh sách thành tích', achHtml) + card('Thông tin cá nhân', info) + actions +
+      body.innerHTML = (own ? `<div id="sxAccount">${mySummary}</div>` : '') + hero + vote + stats + trade + card('🏆 Danh sách thành tích', achHtml) + card('Thông tin cá nhân', info) + actions +
         '<div class="sx-hero rounded-2xl p-5 text-lg font-bold italic text-white">🎯 Một Scout thực thụ luôn nhìn <span class="text-emerald-300">xa hơn thị trường.</span></div>';
       if (p) renderTraits(p.code, seq);
     }
