@@ -120,6 +120,52 @@
   [class*="ux-"].hidden{display:none!important}
   @media(min-width:1024px){#tradePanel{max-height:calc(100vh - 10rem);overflow-y:auto}}
 </style>
+<style>
+  /* ===== GIAO DIỆN KIỂU DASHBOARD: nền tối, khối nổi, 4 tông màu ===== */
+  :root{--blue:#1456d9;--red:#e5252a;--green:#12b886;--yellow:#fbbf24}
+  #sxBg{display:none}
+  body{
+    background:
+      radial-gradient(70% 420px at 50% 0,rgba(20,86,217,.55),transparent),
+      radial-gradient(40% 380px at 100% 0,rgba(229,37,42,.28),transparent),
+      radial-gradient(40% 380px at 0 0,rgba(18,184,134,.24),transparent),
+      radial-gradient(45% 320px at 60% 100%,rgba(251,191,36,.12),transparent),
+      #090d2b;
+    background-attachment:fixed;
+  }
+  .glass,header.glass{background:rgba(13,18,56,.92);border-color:rgba(130,150,255,.14)}
+
+  /* khối nội dung: mỗi khối hắt sáng một màu */
+  .tab-panel>*{--glow:rgba(20,86,217,.30)}
+  .tab-panel>*:nth-child(4n+2){--glow:rgba(229,37,42,.20)}
+  .tab-panel>*:nth-child(4n+3){--glow:rgba(18,184,134,.20)}
+  .tab-panel>*:nth-child(4n){--glow:rgba(251,191,36,.16)}
+  .ux-panel,.sx-card{
+    background:radial-gradient(120% 90% at 0 0,var(--glow,rgba(20,86,217,.25)),transparent 60%),#111744;
+    border-color:rgba(130,150,255,.14);
+    box-shadow:0 12px 32px rgba(3,5,24,.45);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  .ux-row,.ux-stat,.ux-prof{background:#171e52;border-color:rgba(130,150,255,.12)}
+  .sx-hero{background:linear-gradient(115deg,#1456d9,#2a2a9e 55%,#7a1f55);border-color:rgba(150,180,255,.35)}
+
+  /* ô số liệu viền màu */
+  .ux-stat{border-top:3px solid var(--blue)}
+  .ux-stat:nth-child(4n+2){border-top-color:var(--green)}
+  .ux-stat:nth-child(4n+3){border-top-color:var(--yellow)}
+  .ux-stat:nth-child(4n){border-top-color:var(--red)}
+
+  /* tab đang chọn thành nút nổi */
+  .tab-btn{border-radius:.75rem;transition:background .2s,color .2s}
+  .tab-btn:hover{background:rgba(130,150,255,.12)}
+  .tab-btn.text-emerald-400{
+    background:linear-gradient(135deg,#2f74ff,var(--blue));
+    color:#fff;border-color:transparent;
+    box-shadow:0 6px 18px rgba(20,86,217,.5);
+  }
+  .ux-seg button[aria-pressed=true]{background:var(--yellow);color:#1c1004}
+  .ux-bar>i{background:linear-gradient(90deg,var(--blue),var(--green))}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1636,7 +1682,7 @@
         </div>`).join('')
         : '<div class="ux-empty">Bạn chưa phân bổ vào hồ sơ nào.<br><button type="button" class="ux-btn go" onclick="switchTab(\'market\')">Xem hồ sơ niêm yết</button></div>';
 
-    const byCode = {};
+   const byCode = {};
 for (const t of txLog) {
   const code = t.profile_code;
   if (!byCode[code]) byCode[code] = { buyQty: 0, buyAmt: 0, sellQty: 0, sellAmt: 0 };
@@ -1653,26 +1699,22 @@ const hist = Object.entries(byCode).map(([code, d]) => {
   const pnl = d.sellAmt + mark - d.buyAmt;
   return { code, p, ...d, buyPx, sellPx, pnl, sold: d.sellQty > 0 };
 }).sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
-log.innerHTML = hist.length ? `<div class="overflow-x-auto"><table class="w-full text-left min-w-[640px] text-xs">
-  <thead><tr class="text-[11px] text-slate-400 border-b border-slate-800">
-    <th class="py-2 pr-2">Mã</th>
-    <th class="py-2 px-2 text-right">Lượng mua</th>
-    <th class="py-2 px-2 text-right">Giá lúc mua</th>
-    <th class="py-2 px-2 text-right">Giá lúc bán</th>
-    <th class="py-2 pl-2 text-right">Lời / lỗ</th>
-  </tr></thead>
-  <tbody>${hist.map(x => {
-    const sign = x.pnl > 0.004 ? '+' : '';
-    const cls = x.pnl > 0.004 ? 'ux-up' : x.pnl < -0.004 ? 'ux-down' : 'text-slate-300';
-    const base = x.buyAmt || 1;
-    return `<tr class="border-b border-slate-800/80">
-      <td class="py-2.5 pr-2"><div class="font-bold text-white">${esc(x.code)}</div><div class="text-[11px] text-slate-400">${esc(x.p?.name || '')}${x.sold ? '' : ' · chưa bán, giá rút hiện tại'}</div></td>
-      <td class="py-2.5 px-2 text-right tabular-nums text-cyan-300 font-semibold">${x.buyQty}</td>
-      <td class="py-2.5 px-2 text-right tabular-nums">${fmt(x.buyPx)}</td>
-      <td class="py-2.5 px-2 text-right tabular-nums">${x.sellPx ? fmt(x.sellPx) : '—'}</td>
-      <td class="py-2.5 pl-2 text-right tabular-nums font-semibold ${cls}">${sign}${fmt(x.pnl)} <span class="text-[11px] font-normal">(${sign}${(x.pnl / base * 100).toFixed(1)}%)</span></td>
-    </tr>`;
-  }).join('')}</tbody></table></div>` : '<div class="ux-empty">Chưa có giao dịch nào.</div>';
+const rowsHtml = hist.map(x => {
+  const sign = x.pnl > 0.004 ? '+' : '';
+  const cls = x.pnl > 0.004 ? 'ux-up' : x.pnl < -0.004 ? 'ux-down' : 'text-slate-300';
+  const base = x.buyAmt || 1;
+  return '<tr class="border-b border-slate-800/80">'
+    + '<td class="py-2.5 pr-2"><div class="font-bold text-white">' + esc(x.code) + '</div><div class="text-[11px] text-slate-400">' + esc(x.p && x.p.name || '') + (x.sold ? '' : ' · chưa bán, giá rút hiện tại') + '</div></td>'
+    + '<td class="py-2.5 px-2 text-right tabular-nums text-cyan-300 font-semibold">' + x.buyQty + '</td>'
+    + '<td class="py-2.5 px-2 text-right tabular-nums">' + fmt(x.buyPx) + '</td>'
+    + '<td class="py-2.5 px-2 text-right tabular-nums">' + (x.sellPx ? fmt(x.sellPx) : '—') + '</td>'
+    + '<td class="py-2.5 pl-2 text-right tabular-nums font-semibold ' + cls + '">' + sign + fmt(x.pnl) + ' <span class="text-[11px] font-normal">(' + sign + (x.pnl / base * 100).toFixed(1) + '%)</span></td>'
+    + '</tr>';
+}).join('');
+log.innerHTML = hist.length
+  ? '<div class="overflow-x-auto"><table class="w-full text-left min-w-[640px] text-xs"><thead><tr class="text-[11px] text-slate-400 border-b border-slate-800"><th class="py-2 pr-2">Mã</th><th class="py-2 px-2 text-right">Lượng mua</th><th class="py-2 px-2 text-right">Giá lúc mua</th><th class="py-2 px-2 text-right">Giá lúc bán</th><th class="py-2 pl-2 text-right">Lời / lỗ</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
+  : '<div class="ux-empty">Chưa có giao dịch nào.</div>';
+}
 
     function populateCardSelect() {
       const sel = document.getElementById('cardProfileSelect');
