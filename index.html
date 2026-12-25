@@ -3354,6 +3354,12 @@ async function loadBoard(){
   D.rows=rows;draw();renderProfileList();renderTrade();
   if(!$id('tab-squad').classList.contains('hidden'))renderShareCard();
 }
+const TRAITS={
+  'Xàm xàm':['🤪','Cây hài quốc dân'],'Đa năng':['🦸','Chiến binh đa năng'],'Tinh tế':['💎','Bậc thầy tinh tế'],
+  'Quyết đoán':['⚡','Thủ lĩnh quyết đoán'],'Điềm tĩnh':['🧊','Tảng băng điềm tĩnh'],'Chân thành':['💖','Trái tim chân thành'],
+  'Sáng tạo':['💡','Phù thuỷ ý tưởng'],'Nhiệt huyết':['🔥','Ngọn lửa nhiệt huyết'],'Gia trưởng':['🎩','Chủ tịch gia trưởng'],
+  'Gánh team':['🏋️','Trụ cột gánh team'],'Hướng nội':['🌙','Cao thủ ẩn mình'],'Ngoại giao':['🤝','Đại sứ ngoại giao']
+};
 const leaders=()=>Object.keys(TRAITS).map(n=>({n,top:D.traits.filter(x=>x.trait===n&&+x.votes>0).sort((a,b)=>b.votes-a.votes||a.code.localeCompare(b.code))[0]}));
 const P=[['ach','Thành tích',.45],['look','Diện mạo',.3],['tr','Tính cách',.25]];
 const pin=h('','');board.prepend(pin);
@@ -3383,7 +3389,7 @@ function scouters(box,limit){
 // Tổng quan: chỉ Top 5 Aura và Top 5 Scouter, hai khung song song
 function drawOverview(){
   const box=$id('overviewRank');box.innerHTML='';
-  [['✨ Top 5 Aura','Điểm tổng hợp 3 khía cạnh','Aura',l=>ranking(l,D.rows.filter(r=>r.aura>0),'aura',5)],
+  [['✨ Top 5 Aura','Điểm tổng hợp 3 khía cạnh','Aura',l=>ranking(l,D.rows.slice(),'aura',5)],
    ['🔥 Top 5 Scouter','Lời nhiều nhất tuần','Scouter',l=>scouters(l,5)]].forEach(([t,s,kind,fill])=>{
     const card=h(`<div class="ux-head"><div><h3>${t}</h3><p>${s}</p></div><button type="button" class="ux-btn">Xem Top 10 →</button></div>`,'ux-panel'),l=h('','ux-list');
     card.querySelector('button').onclick=()=>{main=kind;tab='Tổng hợp';draw();switchTab('squad')};
@@ -3396,21 +3402,31 @@ function draw(){
   tabs.innerHTML='';list.innerHTML=D.error?'<div class="ux-empty">Chưa tải đủ dữ liệu. Hãy chạy update_v2.sql rồi update_v3.sql.</div>':'';
   chips(['Top 10 Aura','Top 10 Scouter'],'Top 10 '+main,n=>{main=n.slice(7);draw()});
   if(main==='Scouter'){
-    title(list,'💰 Lời nhất tuần');scouters(list,10);
-    [['🔁 Mã được trade nhiều nhất',x=>+x.bought+ +x.sold],['📈 Mã được mua nhiều nhất',x=>+x.bought],['📉 Mã bị bán nhiều nhất',x=>+x.sold]].forEach(([t,f])=>{
-      title(list,t+' (7 ngày)');const a=D.stats.filter(x=>f(x)>0).sort((x,y)=>f(y)-f(x)).slice(0,5);
-      if(!a.length)empty(list,'Chưa có giao dịch.');
-      a.forEach((x,i)=>{const p=profiles.find(y=>y.code===x.code);row(list,i,{name:p?.name||x.code,sub:x.code,value:f(x),pct:100*f(x)/f(a[0]),p})})});
+    title(list,'💰 Top 10 Scouter · lời nhất tuần');scouters(list,10);
+    const grid=h('','grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2');
+    [['🔁 Trade nhiều nhất',x=>+x.bought+ +x.sold],['📈 Mua nhiều nhất',x=>+x.bought],['📉 Bán nhiều nhất',x=>+x.sold]].forEach(([t,f])=>{
+      const col=h('','ux-list');grid.append(col);title(col,t+' · 7 ngày');
+      const a=D.stats.filter(x=>f(x)>0).sort((x,y)=>f(y)-f(x)).slice(0,3);
+      if(!a.length)empty(col,'Chưa có giao dịch.');
+      a.forEach((x,i)=>{const p=profiles.find(y=>y.code===x.code);row(col,i,{name:p?.name||x.code,sub:x.code,value:String(f(x)),pct:100*f(x)/f(a[0]),p})});
+    });
+    list.append(grid);
     return;
   }
   chips(['Tổng hợp','Thành tích','Diện mạo','Tính cách'],tab,n=>{tab=n;draw()});
-  if(tab==='Tổng hợp')return ranking(list,D.rows.filter(r=>r.aura>0),'aura');
+  if(tab==='Tổng hợp')return ranking(list,D.rows.slice(),'aura');
   if(tab==='Thành tích')return ranking(list,D.rows.filter(r=>r.on.ach),'ach');
   if(tab==='Diện mạo'){const grid=h('','ux-two');list.append(grid);
     [['nam','Nam'],['nu','Nữ']].forEach(([g,n])=>{const col=h('','ux-list');grid.append(col);title(col,n);ranking(col,D.rows.filter(r=>r.g?.gender===g),'look')});return}
-  ranking(list,D.rows.filter(r=>r.on.tr),'tr');title(list,'👑 Top 1 từng tính cách');
-  const g2=h('','ux-two');list.append(g2);
-  leaders().forEach(({n,top})=>{const p=top&&profiles.find(x=>x.code===top.code),d=h(`<span class="ux-medal">${TRAITS[n][0]}</span><button type="button" class="ux-main"><span class="ux-name">${esc(p?p.name:'Chưa có')}</span><span class="ux-sub">${n}</span></button><span class="ux-val">${top?+top.votes:''}</span>`,'ux-row');d.querySelector('button').onclick=()=>p&&openProfile(p.owner_user_id,p);g2.append(d)});
+  ranking(list,D.rows.filter(r=>r.on.tr),'tr');
+  title(list,'👑 Vinh danh Top 1 · 12 tính cách');
+  const g2=h('','grid grid-cols-2 sm:grid-cols-4 gap-2');list.append(g2);
+  leaders().forEach(({n,top})=>{
+    const p=top&&profiles.find(x=>x.code===top.code);
+    const d=h(`<div class="text-2xl leading-none">${TRAITS[n][0]}</div><div class="text-[11px] font-bold text-amber-200 mt-1">${esc(n)}</div><div class="text-sm font-black text-white truncate mt-1">${esc(p?p.name:'Chưa có')}</div><div class="text-[10px] text-slate-400">${p?esc(p.code)+(top?' · '+top.votes+' vote':''):'—'}</div>`,'rounded-xl border border-amber-400/35 bg-gradient-to-b from-amber-500/15 to-slate-950/80 px-2 py-3 text-center cursor-pointer min-w-0');
+    d.onclick=()=>p&&openProfile(p.owner_user_id,p);
+    g2.append(d);
+  });
 }
 // 3 khung niêm yết trên trang cá nhân
 function pillars(hero,p){
@@ -3454,15 +3470,76 @@ async function feed(box,id){
   const r=await sb.from('profile_posts').select('*,post_likes(user_id)').eq('user_id',id).order('created_at',{ascending:false}).limit(20);
   box.innerHTML='';
   if(r.error)return box.append(h('Chưa tải được bài viết.','text-sm text-amber-300'));
-  if(id===uid()){const f=h(`<textarea maxlength="1000" placeholder="Bạn đang làm gì?" class="w-full rounded-lg p-2 text-black"></textarea><input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="text-xs text-slate-300 block my-2"><button class="${B}">Đăng</button>`,'sx-card rounded-2xl p-3'),b=f.querySelector('button');
-    b.onclick=async()=>{const text=f.querySelector('textarea').value.trim(),file=f.querySelector('input').files[0];if(!text&&!file)return;b.disabled=true;if(await send(text,file))feed(box,id);else b.disabled=false};box.append(f)}
-  if(!r.data.length)box.append(h('Chưa có bài viết.','text-sm text-slate-400'));
-  r.data.forEach(x=>{const liked=x.post_likes.some(l=>l.user_id===uid()),own=x.user_id===uid(),src=esc(x.media_url||'');
-    const c=h(`<div class="whitespace-pre-line break-words text-sm text-white">${esc(x.body)}</div>${x.media_type==='video'?`<video src="${src}" controls playsinline preload="metadata" class="w-full rounded-lg mt-2"></video>`:src?`<img src="${src}" alt="" class="w-full rounded-lg mt-2">`:''}<div class="flex gap-2 mt-2 text-xs text-slate-400"><button class="${B}">${liked?'❤️':'🤍'} ${x.post_likes.length}</button><button class="${B}">${own?'Xoá':'⚑ Report'}</button>${x.status==='verifying'?'Đang chờ duyệt':new Date(x.created_at).toLocaleDateString('vi-VN')}</div>`,'sx-card rounded-2xl p-3');
+  // Tên + avatar chủ hồ sơ (giống header FB)
+  const row=D.rows?.find(x=>x.p.owner_user_id===id);
+  const isMe=id===uid();
+  const heroName=$id('profileBody')?.querySelector('.sx-hero .text-2xl')?.textContent?.trim();
+  const heroImg=$id('profileBody')?.querySelector('.sx-hero img')?.src||'';
+  const authorName=heroName||(isMe?(session?.user?.user_metadata?.full_name||row?.p?.name||'Bạn'):(row?.p?.name||'Thành viên'));
+  const authorAva=heroImg||(isMe?(session?.user?.user_metadata?.avatar_url||row?.g?.avatar_url||''):(row?.g?.avatar_url||''));
+  const avaHtml=url=>{
+    const u=esc(url||'');
+    return u?`<img src="${u}" alt="" class="w-10 h-10 rounded-full object-cover bg-slate-800">`:`<div class="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center font-bold text-slate-950 text-sm">${esc((authorName||'?')[0])}</div>`;
+  };
+  const timeAgo=iso=>{
+    const d=new Date(iso),sec=Math.max(0,(Date.now()-d)/1000);
+    if(sec<60)return 'Vừa xong';
+    if(sec<3600)return Math.floor(sec/60)+' phút';
+    if(sec<86400)return Math.floor(sec/3600)+' giờ';
+    if(sec<604800)return Math.floor(sec/86400)+' ngày';
+    return d.toLocaleDateString('vi-VN');
+  };
+  // Form đăng — layout kiểu FB
+  if(isMe){
+    const f=h(`<div class="flex gap-3">
+      ${avaHtml(authorAva)}
+      <div class="flex-1 min-w-0 space-y-2">
+        <textarea maxlength="1000" placeholder="Bạn đang nghĩ gì?" class="w-full rounded-xl px-3 py-2.5 text-sm text-white bg-slate-950/70 border border-slate-700 outline-none focus:border-emerald-400 placeholder-slate-500 resize-none" rows="2"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 cursor-pointer">
+            <span>📷</span><span>Ảnh/Video</span>
+            <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden">
+          </label>
+          <span class="file-name text-[11px] text-slate-500 truncate max-w-[10rem]"></span>
+          <span class="flex-1"></span>
+          <button type="button" class="text-xs font-bold px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 disabled:opacity-40">Đăng</button>
+        </div>
+      </div>
+    </div>`,'sx-card rounded-2xl p-3');
+    const fileInput=f.querySelector('input[type=file]'),nameEl=f.querySelector('.file-name'),btn=f.querySelector('button');
+    fileInput.onchange=()=>{nameEl.textContent=fileInput.files[0]?.name||''};
+    btn.onclick=async()=>{
+      const text=f.querySelector('textarea').value.trim(),file=fileInput.files[0];
+      if(!text&&!file)return;btn.disabled=true;
+      if(await send(text,file))feed(box,id);else btn.disabled=false;
+    };
+    box.append(f);
+  }
+  if(!r.data.length)box.append(h('Chưa có bài viết.','text-sm text-slate-400 text-center py-4'));
+  r.data.forEach(x=>{
+    const liked=x.post_likes.some(l=>l.user_id===uid()),own=x.user_id===uid(),src=esc(x.media_url||'');
+    const media=x.media_type==='video'
+      ?`<video src="${src}" controls playsinline preload="metadata" class="w-full max-h-[28rem] bg-black object-contain"></video>`
+      :(src?`<img src="${src}" alt="" class="w-full max-h-[28rem] object-cover bg-slate-950">`:'');
+    const c=h(`
+      <div class="flex items-start gap-3 px-3 pt-3">
+        ${avaHtml(authorAva)}
+        <div class="min-w-0 flex-1">
+          <div class="font-semibold text-sm text-white leading-tight">${esc(authorName)}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${x.status==='verifying'?'Đang chờ duyệt':timeAgo(x.created_at)} · 🌐</div>
+        </div>
+      </div>
+      ${x.body?`<div class="px-3 pt-2 pb-1 whitespace-pre-line break-words text-sm text-slate-100">${esc(x.body)}</div>`:''}
+      ${media?`<div class="mt-2 -mx-0 border-y border-slate-800/80 overflow-hidden">${media}</div>`:''}
+      <div class="flex items-center gap-1 px-2 py-1.5 text-xs text-slate-400 border-t border-slate-800/60">
+        <button type="button" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg hover:bg-slate-800/80 transition ${liked?'text-rose-400':''}">${liked?'❤️':'🤍'} <span>${x.post_likes.length||''}</span></button>
+        <button type="button" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg hover:bg-slate-800/80 transition">${own?'🗑️ Xoá':'⚑ Báo cáo'}</button>
+      </div>`,'sx-card rounded-2xl overflow-hidden p-0');
     const [like,other]=c.querySelectorAll('button');
     like.onclick=async()=>{if(!need())return;const q=sb.from('post_likes');if(!fail(liked?await q.delete().eq('post_id',x.id).eq('user_id',uid()):await q.insert({post_id:x.id,user_id:uid()})))feed(box,id)};
     other.onclick=async()=>{if(!need()||!confirm(own?'Xoá bài này?':'Báo cáo bài này?'))return;if(!fail(own?await sb.from('profile_posts').delete().eq('id',x.id):await sb.from('post_reports').insert({post_id:x.id,user_id:uid()}))){showToast(own?'Đã xoá.':'Đã gửi báo cáo.','ok');feed(box,id)}};
-    box.append(c)});
+    box.append(c);
+  });
 }
 window.sxHonors=()=>{
   const me=uid();if(!me)return[];
