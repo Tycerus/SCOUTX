@@ -64,6 +64,9 @@
   .sx-hero { background: linear-gradient(120deg,#0b1f4d,#0a1228 55%,#10233a); border: 1px solid #22d3ee66; box-shadow: 0 0 24px #22d3ee22; }
   .sx-card { background: #0a1228; border: 1px solid #1e3a6e; }
   .sx-title { background: linear-gradient(100deg,#fde68a,#f59e0b); color: #1c1004; box-shadow: 0 0 22px #f59e0b88; }
+  .sx-fire { position: absolute; right: -.7rem; top: 50%; margin-top: -1rem; font-size: 1.3rem; line-height: 2rem; pointer-events: none; transform-origin: 50% 80%; filter: drop-shadow(0 0 6px #f97316); animation: sx-burn .7s ease-in-out infinite alternate; }
+  @keyframes sx-burn { from { transform: scale(1, .92) rotate(-6deg); filter: drop-shadow(0 0 4px #f97316); } to { transform: scale(1.08, 1.2) rotate(6deg); filter: drop-shadow(0 -3px 10px #fb923c); } }
+  @media (prefers-reduced-motion: reduce) { .sx-fire { animation: none; } }
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2557,7 +2560,7 @@
           if (!part.length) return '';
           return `<div class="font-semibold text-slate-300 text-xs mt-3 mb-2">${name}</div><ul class="space-y-2">${part.map(t => {
             const r = rankOf(t);
-            return `<li class="flex items-center gap-3 rounded-xl border px-3 py-2 ${r === 0 ? 'border-amber-500/50 bg-amber-500/10 text-amber-200' : 'border-slate-800 bg-slate-950/60 text-slate-200'}"><span class="text-lg" aria-hidden="true">${['🥇', '🥈', '🥉', '🏅', '🎖️'][r] || '⭐'}</span><span class="flex-1 min-w-0 break-words">${esc(t)}</span>${reportBtn(userId, t, '⚑')}</li>`;
+            return `<li class="relative flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 text-slate-200 px-3 py-2 pr-4"><span class="text-lg" aria-hidden="true">${['🥇', '🥈', '🥉', '🏅', '🎖️'][r] || '⭐'}</span><span class="flex-1 min-w-0 break-words">${esc(t)}</span>${reportBtn(userId, t, '⚑')}${r >= 0 ? '<span class="sx-fire" aria-hidden="true">🔥</span>' : ''}</li>`;
           }).join('')}</ul>`;
         }).join('');
       } else achHtml = `<div class="text-xs text-slate-400">${m?.ach_hidden ? 'Chủ hồ sơ đã ẩn mục này.' : 'Chưa có thành tích nào được ghi nhận.'}</div>`;
@@ -2679,7 +2682,7 @@
         : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">+${ach.points}đ</span>`;
 
       return `
-        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border ${isVerifying ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl px-3 py-2 text-xs">
+        <div class="relative flex items-center justify-between gap-2 pr-4 bg-slate-950/70 border ${isVerifying ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl px-3 py-2 text-xs">
           <div class="min-w-0">
             <div class="text-[10px] text-slate-400">${esc(ach.category)}</div>
             <div class="text-slate-100 font-medium break-words">${esc(ach.title)}</div>
@@ -2694,6 +2697,7 @@
                  </button>`
               : ''}
           </div>
+          ${isVerifying ? '' : '<span class="sx-fire" aria-hidden="true">🔥</span>'}
         </div>`;
     }
 
@@ -3269,7 +3273,9 @@ btn.className='fixed right-3 rounded-full px-4 py-2 text-sm font-bold bg-amber-4
 btn.style.cssText='bottom:120px;z-index:40';
 document.body.append(btn);
 const overview=$id('tab-overview'), profile=$id('profileModal');
-let on=false, ac, out, noise, timer=null, step=0, next=0;
+// mặc định bật; nhớ lại nếu người xem đã tắt
+let on=true; try{on=localStorage.getItem('sx-music')!=='off'}catch(e){}
+let ac, out, noise, timer=null, step=0, next=0;
 const STEP=60/140/2; // nốt móc đơn ở 140 BPM
 const CHORDS=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; // Am F C G
 const hz=n=>440*Math.pow(2,(n-69)/12);
@@ -3287,6 +3293,7 @@ function play(i,t){
 function start(){
   if(!ac){
     ac=new AudioContext();out=ac.createGain();out.gain.value=.25;out.connect(ac.destination);
+    ac.onstatechange=()=>sync();
     noise=ac.createBuffer(1,ac.sampleRate/5,ac.sampleRate);
     const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   }
@@ -3296,17 +3303,25 @@ function start(){
 function sync(){
   const here=!overview.classList.contains('hidden')&&profile.classList.contains('hidden');
   btn.hidden=!here;
-  btn.textContent=on?'🔊 Tắt nhạc':'🎵 Bật nhạc';
+  btn.textContent=!on?'🎵 Bật nhạc':ac&&ac.state!=='running'&&timer?'🎵 Chạm để nghe nhạc':'🔊 Tắt nhạc';
   btn.setAttribute('aria-pressed',on);
   const should=on&&here&&!document.hidden;
   if(should&&!timer)start();
   if(!should&&timer){clearInterval(timer);timer=null;ac.suspend()}
 }
-btn.onclick=()=>{on=!on;sync()};
+btn.onclick=()=>{
+  if(on&&ac&&ac.state!=='running')return ac.resume(); // đang bị trình duyệt chặn
+  on=!on;try{localStorage.setItem('sx-music',on?'on':'off')}catch(e){}
+  sync();
+};
+// trình duyệt chặn tự phát: nhạc vang lên ở lần chạm hoặc bấm phím đầu tiên
+['pointerup','touchend','click','keydown'].forEach(type=>document.addEventListener(type,e=>{
+  if(timer&&e.target!==btn&&ac.state!=='running')ac.resume();
+},true));
 const watch=new MutationObserver(sync);
 [overview,profile].forEach(el=>watch.observe(el,{attributes:true,attributeFilter:['class']}));
 document.addEventListener('visibilitychange',sync);
-sync();
+sync();sync();
 })();
 </script>
 </body>
