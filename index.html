@@ -3274,7 +3274,7 @@ $id('sl').oninput=()=>$id('sv').textContent=$id('sl').value;
 $id('sk').onclick=async()=>{const r=await sb.rpc('confirm_score',{p_id:data.id,p_points:Number($id('sl').value)});if(r.error)return showToast(r.error.message,'err');showToast(r.data,'ok');d.close();await refreshAll()}}};
 const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;return b};
 $id('regAchievements').after(mk('🤖 AI Chấm Điểm',openScore));
-[...document.querySelectorAll('button')].find(b=>b.textContent==='📎 Gửi minh chứng').parentElement.append(mk('➕ Cập nhật thành tích',openScore));
+[...document.querySelectorAll('button')].find(b=>b.textContent==='🚩 Report thành tích').parentElement.append(mk('➕ Cập nhật thành tích',openScore));
 })();
 </script>
 <script>
