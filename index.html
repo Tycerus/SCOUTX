@@ -1701,8 +1701,16 @@
   c.style.cssText='width:100%;max-width:360px;height:auto;display:block;margin:auto';
   let sel=$id('cardStyle');
   if(!sel){sel=document.createElement('select');sel.id='cardStyle';sel.className='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm mb-2';sel.innerHTML='<option value="early">Thẻ Early Believer</option><option value="rank">Thẻ ScoutX Rank</option>';sel.onchange=renderShareCard;c.before(sel)}
-  const p=profiles.find(a=>a.code===($id('cardProfileSelect').value||selectedCode))||profiles[0]; if(!p) return;
+  let p=profiles.find(a=>a.code===($id('cardProfileSelect').value||selectedCode))||profiles[0]; if(!p) return;
   const gold=sel.value==='rank', col=gold?'#fbbf24':'#2ee6b8';
+  const box=$id('cardProfileSelect').parentElement;
+  let pick=$id('cardHonor');
+  if(!pick){pick=document.createElement('select');pick.id='cardHonor';pick.setAttribute('aria-label','Chọn danh hiệu của bạn');pick.className='w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white';pick.onchange=renderShareCard;box.after(pick)}
+  const honors=gold?window.sxHonors?.()||[]:[], prev=pick.value;
+  pick.innerHTML=honors.map((h,i)=>`<option value="${i}">${esc(h.name)} · hạng ${h.rank}</option>`).join('');
+  if(honors[prev])pick.value=prev;
+  box.style.display=gold?'none':'';pick.style.display=honors.length>1?'':'none';
+  box.parentElement.querySelector('h3').textContent='Tạo Share Card — '+(gold?'Top 10 của tôi':'Early Believer');
   const txt=(s,y,size,color,xx=300,w=480,al='center')=>{x.font='italic 800 '+size+'px system-ui';x.fillStyle=color;x.textAlign=al;x.fillText(s,xx,y,w)};
   const line=(pts,color,w)=>{x.strokeStyle=color;x.lineWidth=w;x.beginPath();pts.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.stroke()};
   const lg=(y0,y1,...s)=>{const g=x.createLinearGradient(0,y0,0,y1);s.forEach((v,i)=>g.addColorStop(i/(s.length-1),v));return g};
@@ -1747,9 +1755,11 @@
     txt(p.code+badge,734,38,'#fff',300,330);
     nameRow(800);rule(842);txt('SIMULATION • NO REAL MONEY',848,17,'#94a3b8',300,340);
   } else {
-    const rank=[...profiles].sort((a,b)=>pointsOf(b)-pointsOf(a)).findIndex(a=>a.code===p.code)+1;
-    const pct=Math.max(1,Math.ceil(rank/profiles.length*100)), top=pct<=50?'TOP '+pct+'%':rank+'/'+profiles.length;
-    big('SCOUTX RANK',194,62);rule(228);txt(pct<=50?top+' SCOUT':'HẠNG '+top,236,24,'#fff',300,340);
+    const honor=honors[pick.value||0];
+    if(!honor){txt('CHƯA VÀO TOP 10',430,40,col);return txt('Thẻ này chỉ để khoe thành tích của chính bạn',480,22,'#cbd5e1')}
+    const rank=honor.rank;
+    p=honor.p||{name:session.user.user_metadata?.full_name||publicLabel(session.user.email),code:''};
+    big('SCOUTX RANK',194,62);rule(228);txt('TOP 10 '+honor.name,236,24,'#fff',300,340);
     for(const s of [-1,1])for(let i=0;i<10;i++){const t=Math.PI/2+s*(.35+i*.25),cx=300+165*Math.cos(t),cy=420+150*Math.sin(t);
       for(const o of [-.5,.5]){x.save();x.translate(cx,cy);x.rotate(t+Math.PI/2*s+o*s);x.fillStyle=metal(12,24);x.globalAlpha=.85;x.beginPath();x.ellipse(o*14,0,7,18,0,0,7);x.fill();x.restore()}}
     path([[120,570],[180,570],[180,545],[235,545],[235,520],[365,520],[365,545],[420,545],[420,570],[480,570]],'rgba(120,85,10,.55)',col,2,10);
@@ -1759,12 +1769,12 @@
     path([[262,312],[254,268],[280,290],[300,258],[320,290],[346,268],[338,312],[262,312]],lg(258,312,'#fff7d1','#d97706'),'#fff1b8',2,20);
     x.save();x.shadowColor='#000';x.shadowBlur=10;txt('#'+String(rank).padStart(2,'0'),448,58,'#fff',300,130);x.restore();
     path([[118,572],[482,572],[462,595],[482,618],[118,618],[138,595],[118,572]],lg(572,618,'#fde68a','#d97706'),'#fff1b8',2,18);
-    txt('WEEKLY LEADERBOARD',604,24,'#2a1a02',300,300);
-    nameRow(668);txt(p.code+badge,702,20,'#fde68a');
+    txt(honor.name,604,24,'#2a1a02',300,300);
+    nameRow(668);txt(p.code,702,20,'#fde68a');
     panel(72,730,456,98);path([[300,744],[300,814]],null,col,2);
-    big(pointsOf(p).toLocaleString(),784,44,186,200);txt('SCORE',812,18,'#cbd5e1',186);
-    big(top,792,44,414,200);
-    txt('WEEKLY RANK • SIMULATION',852,16,'#94a3b8');
+    big(honor.value,784,44,186,200);txt(honor.unit,812,18,'#cbd5e1',186);
+    big('TOP 10',792,44,414,200);
+    txt('SCOUTX • SIMULATION',852,16,'#94a3b8');
   }
 }
 
@@ -1773,6 +1783,7 @@
       if (!profiles.length) { showToast('Chưa có hồ sơ để tạo thẻ.', 'err'); return; }
       if (!document.getElementById('cardConsentCheck').checked) { showToast('Cần xác nhận quyền Opt-in trước khi tải thẻ.', 'err'); return; }
       renderShareCard();
+      if ($id('cardStyle').value === 'rank' && !window.sxHonors?.().length) { showToast('Bạn cần lọt Top 10 để tải thẻ này.', 'err'); return; }
       const link = document.createElement('a');
       link.download = `scoutx-${document.getElementById('cardProfileSelect').value || 'card'}.png`;
       try {
@@ -3376,6 +3387,7 @@ async function loadBoard(){
   const max=k=>Math.max(1,...rows.map(r=>r[k])),A=max('ach'),L=max('look'),T=max('tr');
   rows.forEach(r=>r.aura=45*r.ach/A+30*r.look/L+25*r.tr/T);
   D.rows=rows;draw();
+  if(!$id('tab-squad').classList.contains('hidden'))renderShareCard();
 }
 const leaders=()=>Object.keys(TRAITS).map(n=>({n,top:D.traits.filter(x=>x.trait===n&&+x.votes>0).sort((a,b)=>b.votes-a.votes||a.code.localeCompare(b.code))[0]}));
 function draw(){
@@ -3429,6 +3441,18 @@ async function feed(box,id){
     other.onclick=async()=>{if(!need()||!confirm(own?'Xoá bài này?':'Báo cáo bài này?'))return;if(!fail(own?await sb.from('profile_posts').delete().eq('id',x.id):await sb.from('post_reports').insert({post_id:x.id,user_id:uid()}))){showToast(own?'Đã xoá.':'Đã gửi báo cáo.','ok');feed(box,id)}};
     box.append(c)});
 }
+window.sxHonors=()=>{
+  const me=uid();if(!me)return[];
+  const isMe=p=>p&&(p.owner_user_id===me||p.code===wallet.owner_code),out=[];
+  const i=topGainers.findIndex(g=>g.is_me||g.user_id===me||(wallet.owner_code&&g.owner_code===wallet.owner_code)||g.player_label===session.user.email);
+  if(i>=0&&i<10){const g=topGainers[i],eq=Number(g.equity??g.total_equity??1000);out.push({name:'WEEKLY SCOUTERS',rank:i+1,value:fmt(Number(g.gain??g.pnl??g.profit??eq-1000)),unit:'LỜI (CREDIT)',p:profiles.find(a=>a.code===g.owner_code)||profiles.find(isMe)})}
+  [['AURA TỔNG HỢP','aura'],...AURAS.map(([n,k,g])=>[n.toUpperCase(),k,g])].forEach(([name,k,g])=>{
+    const a=D.rows.filter(r=>(!g||r.g?.gender===g)&&r[k]>0),m=a.find(r=>isMe(r.p));if(!m)return;
+    const rank=1+a.filter(r=>r[k]>m[k]).length,max=Math.max(...a.map(r=>r[k]));
+    if(rank<=10)out.push({name,rank,value:(k==='aura'?m.aura:100*m[k]/max).toFixed(1),unit:'ĐIỂM AURA',p:m.p});
+  });
+  return out;
+};
 window.sxExtra=(userId,p)=>{
   const body=$id('profileBody'),hero=body.querySelector('.sx-hero');
   if(p){const won=leaders().filter(l=>l.top?.code===p.code);const medals=AURAS.flatMap(A=>top3(A).filter(x=>x.r.p.code===p.code).map(x=>`${MEDAL[x.rank-1]} Top ${x.rank} ${A[0]}`)).concat(won.map(l=>`👑 Top 1 ${l.n}`));if(medals.length)hero.append(h(medals.join(' · '),'w-full text-sm font-bold text-amber-300'))}
