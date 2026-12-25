@@ -3360,7 +3360,14 @@ const board=$id('rankBoard');[...board.children].forEach(c=>c.style.display='non
 const head=h(`<b class="text-lg text-white">🏆 Top 10 Aura</b><button type="button" class="${B}"></button>`,'flex justify-between items-center gap-2 flex-wrap');
 const tabs=h('','flex gap-2 flex-wrap'),list=h('','space-y-2');board.append(head,tabs,list);
 const lawBtn=head.querySelector('button');lawBtn.onclick=()=>showLaw(law[0],false);
-let tab='Aura',D={rows:[],traits:[]};
+// mỗi Aura chấm riêng theo thang 100 (so với người dẫn đầu), đồng điểm thì đồng hạng
+const AURAS=[['Aura Thành tích','ach'],['Aura Diện mạo Nam','look','nam'],['Aura Diện mạo Nữ','look','nu'],['Aura Tính cách','tr']];
+const MEDAL=['🥇','🥈','🥉'];
+function top3([,k,g]){
+  const a=D.rows.filter(r=>(!g||r.g?.gender===g)&&r[k]>0),max=Math.max(...a.map(r=>r[k]));
+  return a.map(r=>({r,score:100*r[k]/max,rank:1+a.filter(x=>x[k]>r[k]).length})).filter(x=>x.rank<=3).sort((x,y)=>x.rank-y.rank);
+}
+let tab='3 Aura',D={rows:[],traits:[]};
 async function loadBoard(){
   const [o,c,t,m]=await Promise.all([sb.from('board_optin').select('*'),sb.from('look_counts').select('*'),sb.rpc('get_all_traits'),uid()?sb.from('look_votes').select('target').eq('voter',uid()):{data:[]}]);
   const opt=o.data||[],cnt=Object.fromEntries((c.data||[]).map(x=>[x.target,+x.votes])),mine=new Set((m.data||[]).map(x=>x.target));
@@ -3373,11 +3380,17 @@ async function loadBoard(){
 const leaders=()=>Object.keys(TRAITS).map(n=>({n,top:D.traits.filter(x=>x.trait===n&&+x.votes>0).sort((a,b)=>b.votes-a.votes||a.code.localeCompare(b.code))[0]}));
 function draw(){
   tabs.innerHTML='';
-  ['Aura','Thành tích','Nam','Nữ','Tính cách'].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n==='Nam'||n==='Nữ'?'Diện mạo '+n:n;b.className=B+(n===tab?' bg-emerald-600':'');b.onclick=()=>{tab=n;draw()};tabs.append(b)});
+  ['3 Aura','Tổng hợp','Thành tích','Nam','Nữ','Tính cách'].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n==='Nam'||n==='Nữ'?'Diện mạo '+n:n;b.className=B+(n===tab?' bg-emerald-600':'');b.onclick=()=>{tab=n;draw()};tabs.append(b)});
   list.innerHTML=D.error?'<div class="text-xs text-amber-300">Chưa tải đủ dữ liệu. Hãy kiểm tra đã chạy update_v2.sql.</div>':'';
   const row=(left,right,p,extra)=>{const d=h(`<button type="button" class="flex-1 text-left min-w-0 break-words">${left}</button><b>${right}</b>`,'flex items-center gap-2 rounded-xl border border-slate-800 px-3 py-2 text-sm text-white');d.firstChild.onclick=()=>p&&openProfile(p.owner_user_id,p);if(extra)d.append(extra);list.append(d)};
+  if(tab==='3 Aura')return AURAS.forEach(A=>{
+    const all=top3(A);list.append(h(A[0],'font-bold text-amber-300 pt-2'));
+    all.slice(0,6).forEach(({r,score,rank})=>row(`${MEDAL[rank-1]} ${esc(r.p.name)}`,score.toFixed(1),r.p));
+    if(all.length>6)list.append(h(`+${all.length-6} người đồng hạng`,'text-xs text-slate-400'));
+    if(!all.length)list.append(h('Chưa có ai đủ điều kiện.','text-xs text-slate-400'));
+  });
   if(tab==='Tính cách')return leaders().forEach(({n,top})=>{const p=top&&profiles.find(x=>x.code===top.code);row(`${TRAITS[n][0]} ${n}: ${p?esc(p.name):'chưa có'}`,top?+top.votes:'',p)});
-  const g=tab==='Nam'?'nam':tab==='Nữ'?'nu':null,key=g?'look':tab==='Aura'?'aura':'ach';
+  const g=tab==='Nam'?'nam':tab==='Nữ'?'nu':null,key=g?'look':tab==='Tổng hợp'?'aura':'ach';
   if(g){const me=D.opt?.find(x=>x.user_id===uid()),b=document.createElement('button');b.className=B;b.textContent=me?'Rời BXH Diện mạo':`Tham gia BXH ${tab} bằng ảnh đại diện của tôi`;
     b.onclick=async()=>{if(!need())return;const url=session.user.user_metadata?.avatar_url;if(!me&&!url)return showToast('Bạn cần tải ảnh đại diện trước.','err');
       if(!fail(me?await sb.from('board_optin').delete().eq('user_id',uid()):await sb.from('board_optin').insert({user_id:uid(),gender:g,avatar_url:url})))loadBoard()};list.append(b)}
@@ -3418,7 +3431,7 @@ async function feed(box,id){
 }
 window.sxExtra=(userId,p)=>{
   const body=$id('profileBody'),hero=body.querySelector('.sx-hero');
-  if(p){const won=leaders().filter(l=>l.top?.code===p.code);if(won.length)hero.append(h(won.map(l=>`👑 Top 1 ${l.n}`).join(' · '),'w-full text-sm font-bold text-amber-300'))}
+  if(p){const won=leaders().filter(l=>l.top?.code===p.code);const medals=AURAS.flatMap(A=>top3(A).filter(x=>x.r.p.code===p.code).map(x=>`${MEDAL[x.rank-1]} Top ${x.rank} ${A[0]}`)).concat(won.map(l=>`👑 Top 1 ${l.n}`));if(medals.length)hero.append(h(medals.join(' · '),'w-full text-sm font-bold text-amber-300'))}
   const id=userId||p?.owner_user_id;if(!id)return;
   const rest=[];for(let n=hero.nextElementSibling;n;n=n.nextElementSibling)rest.push(n);
   const nav=h(`<button class="${B}">Hồ sơ</button><button class="${B}">Bài viết</button>`,'flex gap-2'),box=h('','space-y-3');
@@ -3427,7 +3440,7 @@ window.sxExtra=(userId,p)=>{
   a.onclick=()=>show(false);b.onclick=()=>show(true);a.classList.add('bg-emerald-600');
 };
 let last;
-sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return;last=id;setTimeout(async()=>{await refreshAll();loadBoard();loadLaw();routeProfile()},0)});
+sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return;last=id;setTimeout(async()=>{await refreshAll();await loadBoard();loadLaw();routeProfile()},0)});
 })();
 </script>
 </body>
