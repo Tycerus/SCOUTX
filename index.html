@@ -1747,13 +1747,13 @@
     x.save();x.shadowColor=rc;x.shadowBlur=30;
     txt(ret===null?'NEW':(up?'+':'')+ret.toFixed(1)+'%',370,ret===null?90:104,lg(280,375,'#ffffff',rc,up?'#10b981':'#e11d48'),ret===null?300:275,390);x.restore();
     path([[478,up?350:290],[532,up?290:350]],null,rc,10,18);path(up?[[500,286],[535,286],[535,322]]:[[500,354],[535,354],[535,318]],null,rc,10,18);
-    txt(ret===null?'— CHƯA NẮM GIỮ —':'— MY RETURN —',410,21,'#cbd5e1');
+    txt(ret===null?'— CHƯA NẮM GIỮ —':'— SIMULATED RETURN —',410,21,'#cbd5e1');
     panel(80,592,440,78);
     [[140,648],[140,638],[140,628],[162,648],[162,638]].forEach(([cx,cy])=>{x.fillStyle='#f59e0b';x.beginPath();x.ellipse(cx,cy,16,7,0,0,7);x.fill();x.strokeStyle='#fde68a';x.lineWidth=2;x.stroke()});
     txt(fmt(spotPrice(p))+' CREDIT',646,40,'#fff',340,300);
     path([[130,690],[510,690],[470,752],[90,752],[130,690]],lg(690,752,'#0f766e','#064e3b'),col,3,18);
     txt(p.code+badge,734,38,'#fff',300,330);
-    nameRow(800);rule(842);
+    nameRow(800);rule(842);txt('SIMULATION • NO REAL MONEY',848,17,'#94a3b8',300,340);
   } else {
     const honor=honors[pick.value||0];
     if(!honor){txt('CHƯA VÀO TOP 10',430,40,col);return txt('Thẻ này chỉ để khoe thành tích của chính bạn',480,22,'#cbd5e1')}
@@ -1774,6 +1774,7 @@
     panel(72,730,456,98);path([[300,744],[300,814]],null,col,2);
     big(honor.value,784,44,186,200);txt(honor.unit,812,18,'#cbd5e1',186);
     big('TOP 10',792,44,414,200);
+    txt('SCOUTX • SIMULATION',852,16,'#94a3b8');
   }
 }
 
@@ -3367,7 +3368,7 @@ async function loadLaw(){
 
 /* 2. Bảng xếp hạng */
 const board=$id('rankBoard');[...board.children].forEach(c=>c.style.display='none');
-const head=h(`<b class="text-lg text-white">🏆 Top 10 Aura</b><button type="button" class="${B}"></button>`,'flex justify-between items-center gap-2 flex-wrap');
+const head=h(`<b class="text-lg text-white">🏆 Bảng xếp hạng</b><button type="button" class="${B}"></button>`,'flex justify-between items-center gap-2 flex-wrap');
 const tabs=h('','flex gap-2 flex-wrap'),list=h('','space-y-2');board.append(head,tabs,list);
 const lawBtn=head.querySelector('button');lawBtn.onclick=()=>showLaw(law[0],false);
 // mỗi Aura chấm riêng theo thang 100 (so với người dẫn đầu), đồng điểm thì đồng hạng
@@ -3377,37 +3378,78 @@ function top3([,k,g]){
   const a=D.rows.filter(r=>(!g||r.g?.gender===g)&&r[k]>0),max=Math.max(...a.map(r=>r[k]));
   return a.map(r=>({r,score:100*r[k]/max,rank:1+a.filter(x=>x[k]>r[k]).length})).filter(x=>x.rank<=3).sort((x,y)=>x.rank-y.rank);
 }
-let tab='3 Aura',D={rows:[],traits:[]};
+let tab='Tổng hợp',main='Aura',D={rows:[],traits:[]};
 async function loadBoard(){
-  const [o,c,t,m]=await Promise.all([sb.from('board_optin').select('*'),sb.from('look_counts').select('*'),sb.rpc('get_all_traits'),uid()?sb.from('look_votes').select('target').eq('voter',uid()):{data:[]}]);
+  const [o,c,t,m,po,bk,st]=await Promise.all([sb.from('board_optin').select('*'),sb.from('look_counts').select('*'),sb.rpc('get_all_traits'),uid()?sb.from('look_votes').select('target').eq('voter',uid()):{data:[]},sb.from('pillar_optin').select('*'),sb.rpc('pillar_backing'),sb.rpc('trade_stats')]);
   const opt=o.data||[],cnt=Object.fromEntries((c.data||[]).map(x=>[x.target,+x.votes])),mine=new Set((m.data||[]).map(x=>x.target));
-  D={opt,traits:t.data||[],error:o.error||c.error||t.error};
-  const rows=profiles.map(p=>{const g=opt.find(x=>x.user_id===p.owner_user_id);return{p,g,ach:+(p.verified_base_points??pointsOf(p))||0,look:g?cnt[g.user_id]||0:0,tr:D.traits.filter(x=>x.code===p.code).reduce((s,x)=>s+ +x.votes,0),mine:g&&mine.has(g.user_id)}});
-  const max=k=>Math.max(1,...rows.map(r=>r[k])),A=max('ach'),L=max('look'),T=max('tr');
-  rows.forEach(r=>r.aura=45*r.ach/A+30*r.look/L+25*r.tr/T);
+  D={opt,traits:t.data||[],stats:st.data||[],error:o.error||c.error||t.error||po.error||bk.error||st.error};
+  const rows=profiles.map(p=>{const g=opt.find(x=>x.user_id===p.owner_user_id),f=(po.data||[]).find(x=>x.user_id===p.owner_user_id),votes=g?cnt[g.user_id]||0:0;
+    const back=Object.fromEntries(['ach','look','tr'].map(k=>[k,+((bk.data||[]).find(x=>x.code===p.code&&x.pillar===k)?.qty||0)]));
+    return{p,g,votes,back,on:{ach:f?.ach??true,look:!!g,tr:f?.trait??true},mine:g&&mine.has(g.user_id),raw:{ach:+(p.verified_base_points??pointsOf(p))||0,look:votes,tr:D.traits.filter(x=>x.code===p.code).reduce((s,x)=>s+ +x.votes,0)}}});
+  ['ach','look','tr'].forEach(k=>{const A=Math.max(1,...rows.map(r=>r.raw[k])),Bk=Math.max(0,...rows.map(r=>r.back[k]));
+    // 70% điểm gốc + 30% lượng mua ủng hộ (chưa ai mua thì lấy 100% điểm gốc)
+    rows.forEach(r=>r[k]=!r.on[k]?0:Bk?70*r.raw[k]/A+30*r.back[k]/Bk:100*r.raw[k]/A)});
+  rows.forEach(r=>r.aura=.45*r.ach+.3*r.look+.25*r.tr);
   D.rows=rows;draw();
   if(!$id('tab-squad').classList.contains('hidden'))renderShareCard();
 }
 const leaders=()=>Object.keys(TRAITS).map(n=>({n,top:D.traits.filter(x=>x.trait===n&&+x.votes>0).sort((a,b)=>b.votes-a.votes||a.code.localeCompare(b.code))[0]}));
+const P=[['ach','Thành tích',.45],['look','Diện mạo',.3],['tr','Tính cách',.25]];
+const pin=h('','');board.prepend(pin);
+function chips(names,now,pick){names.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=B+(n===now?' bg-emerald-600':'');b.onclick=()=>pick(n);tabs.append(b)})}
+function row(box,left,right,p,extra){const d=h(`<button type="button" class="flex-1 text-left min-w-0 break-words">${left}</button><b>${right}</b>`,'flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 px-3 py-2 text-sm text-white');d.firstChild.onclick=()=>p&&openProfile(p.owner_user_id,p);if(extra)d.append(extra);box.append(d)}
+const title=(box,t)=>box.append(h(t,'font-bold text-amber-300 pt-2'));
+const medal=i=>MEDAL[i]||'#'+(i+1);
+function ranking(box,rows,key){
+  if(!rows.length)box.append(h('Chưa có ai.','text-xs text-slate-400'));
+  rows.sort((a,b)=>b[key]-a[key]).slice(0,10).forEach((r,i)=>{
+    let v;const g=key==='look'&&r.g;
+    if(g&&g.user_id!==uid()){v=document.createElement('button');v.className=B;v.textContent=(r.mine?'💖 ':'🤍 ')+r.votes;v.onclick=async()=>{if(!need())return;const q=sb.from('look_votes');if(!fail(r.mine?await q.delete().eq('target',g.user_id).eq('voter',uid()):await q.insert({target:g.user_id,voter:uid()})))loadBoard()}}
+    row(box,`${medal(i)} ${g?`<img src="${esc(g.avatar_url)}" alt="" class="inline w-7 h-7 rounded-full object-cover"> `:''}${esc(r.p.name)}`,r[key].toFixed(1),r.p,v)});
+}
 function draw(){
-  tabs.innerHTML='';
-  ['3 Aura','Tổng hợp','Thành tích','Nam','Nữ','Tính cách'].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n==='Nam'||n==='Nữ'?'Diện mạo '+n:n;b.className=B+(n===tab?' bg-emerald-600':'');b.onclick=()=>{tab=n;draw()};tabs.append(b)});
-  list.innerHTML=D.error?'<div class="text-xs text-amber-300">Chưa tải đủ dữ liệu. Hãy kiểm tra đã chạy update_v2.sql.</div>':'';
-  const row=(left,right,p,extra)=>{const d=h(`<button type="button" class="flex-1 text-left min-w-0 break-words">${left}</button><b>${right}</b>`,'flex items-center gap-2 rounded-xl border border-slate-800 px-3 py-2 text-sm text-white');d.firstChild.onclick=()=>p&&openProfile(p.owner_user_id,p);if(extra)d.append(extra);list.append(d)};
-  if(tab==='3 Aura')return AURAS.forEach(A=>{
-    const all=top3(A);list.append(h(A[0],'font-bold text-amber-300 pt-2'));
-    all.slice(0,6).forEach(({r,score,rank})=>row(`${MEDAL[rank-1]} ${esc(r.p.name)}`,score.toFixed(1),r.p));
-    if(all.length>6)list.append(h(`+${all.length-6} người đồng hạng`,'text-xs text-slate-400'));
-    if(!all.length)list.append(h('Chưa có ai đủ điều kiện.','text-xs text-slate-400'));
-  });
-  if(tab==='Tính cách')return leaders().forEach(({n,top})=>{const p=top&&profiles.find(x=>x.code===top.code);row(`${TRAITS[n][0]} ${n}: ${p?esc(p.name):'chưa có'}`,top?+top.votes:'',p)});
-  const g=tab==='Nam'?'nam':tab==='Nữ'?'nu':null,key=g?'look':tab==='Tổng hợp'?'aura':'ach';
-  if(g){const me=D.opt?.find(x=>x.user_id===uid()),b=document.createElement('button');b.className=B;b.textContent=me?'Rời BXH Diện mạo':`Tham gia BXH ${tab} bằng ảnh đại diện của tôi`;
-    b.onclick=async()=>{if(!need())return;const url=session.user.user_metadata?.avatar_url;if(!me&&!url)return showToast('Bạn cần tải ảnh đại diện trước.','err');
-      if(!fail(me?await sb.from('board_optin').delete().eq('user_id',uid()):await sb.from('board_optin').insert({user_id:uid(),gender:g,avatar_url:url})))loadBoard()};list.append(b)}
-  D.rows.filter(r=>!g||r.g?.gender===g).sort((a,b)=>b[key]-a[key]).slice(0,10).forEach((r,i)=>{
-    let v;if(g&&r.g.user_id!==uid()){v=document.createElement('button');v.className=B;v.textContent=r.mine?'💖 Đã vote':'🤍 Vote';v.onclick=async()=>{if(!need())return;const q=sb.from('look_votes');if(!fail(r.mine?await q.delete().eq('target',r.g.user_id).eq('voter',uid()):await q.insert({target:r.g.user_id,voter:uid()})))loadBoard()}}
-    row(`#${i+1} ${g?`<img src="${esc(r.g.avatar_url)}" alt="" class="inline w-8 h-8 rounded-full object-cover"> `:''}${esc(r.p.name)}`,key==='aura'?r.aura.toFixed(1):r[key].toLocaleString(),r.p,v)});
+  const hs=window.sxHonors?.()||[];pin.innerHTML='';
+  if(hs.length){const best=[...hs].sort((a,b)=>a.rank-b.rank)[0],b=document.createElement('button');b.type='button';b.className='w-full rounded-xl px-4 py-3 font-bold bg-amber-400 text-slate-950';b.textContent=`🏅 Bạn đang hạng ${best.rank} ${best.name} · Tạo Share Card`;b.onclick=()=>{openShareCard();$id('cardStyle').value='rank';renderShareCard()};pin.append(b)}
+  tabs.innerHTML='';list.innerHTML=D.error?'<div class="text-xs text-amber-300">Chưa tải đủ dữ liệu. Hãy chạy update_v2.sql rồi update_v3.sql.</div>':'';
+  chips(['Top 10 Aura','Top 10 Scouter'],'Top 10 '+main,n=>{main=n.slice(7);draw()});
+  if(main==='Scouter'){
+    title(list,'💰 Lời nhất tuần');
+    if(!topGainers.length)list.append(h('Chưa có dữ liệu.','text-xs text-slate-400'));
+    topGainers.slice(0,10).forEach((g,i)=>{const p=profiles.find(x=>x.code===g.owner_code),eq=+(g.equity??g.total_equity??1000);row(list,`${medal(i)} ${esc(p?.name||publicLabel(g.player_label))}`,fmt(+(g.gain??g.pnl??g.profit??eq-1000)),p)});
+    [['🔁 Mã được trade nhiều nhất',x=>+x.bought+ +x.sold],['📈 Mã được mua nhiều nhất',x=>+x.bought],['📉 Mã bị bán nhiều nhất',x=>+x.sold]].forEach(([t,f])=>{
+      title(list,t+' (7 ngày)');const a=D.stats.filter(x=>f(x)>0).sort((x,y)=>f(y)-f(x)).slice(0,5);
+      if(!a.length)list.append(h('Chưa có giao dịch.','text-xs text-slate-400'));
+      a.forEach((x,i)=>{const p=profiles.find(y=>y.code===x.code);row(list,`${medal(i)} ${esc(x.code)} · ${esc(p?.name||'')}`,f(x),p)})});
+    return;
+  }
+  tabs.append(h('','basis-full'));chips(['Tổng hợp','Thành tích','Diện mạo','Tính cách'],tab,n=>{tab=n;draw()});
+  if(tab==='Tổng hợp')return ranking(list,D.rows.filter(r=>r.aura>0),'aura');
+  if(tab==='Thành tích')return ranking(list,D.rows.filter(r=>r.on.ach),'ach');
+  if(tab==='Diện mạo'){const grid=h('','grid grid-cols-2 gap-2');list.append(grid);
+    [['nam','Nam'],['nu','Nữ']].forEach(([g,n])=>{const col=h('','space-y-2 min-w-0');grid.append(col);title(col,n);ranking(col,D.rows.filter(r=>r.g?.gender===g),'look')});return}
+  ranking(list,D.rows.filter(r=>r.on.tr),'tr');title(list,'👑 Top 1 từng tính cách');
+  leaders().forEach(({n,top})=>{const p=top&&profiles.find(x=>x.code===top.code);row(list,`${TRAITS[n][0]} ${n}: ${p?esc(p.name):'chưa có'}`,top?+top.votes:'',p)});
+}
+// 3 khung niêm yết trên trang cá nhân
+function pillars(hero,p){
+  const r=D.rows?.find(x=>x.p.code===p.code);if(!r)return;
+  const own=p.owner_user_id&&p.owner_user_id===uid(),card=h('<b class="text-white">📊 Niêm yết theo 3 hướng</b>','sx-card rounded-2xl p-4 space-y-3'),grid=h('','grid sm:grid-cols-3 gap-2');card.append(grid);
+  P.forEach(([k,n,w])=>{
+    const part=r.aura?spotPrice(p)*w*r[k]/r.aura:0;
+    const c=h(`<div class="font-bold">${n} · ${w*100}%</div>${r.on[k]?`<div class="text-xl font-black text-amber-300">${fmt(part)}</div><div class="text-xs text-slate-400">phần giá · điểm ${r[k].toFixed(1)} · ${(+r.back[k]).toFixed(0)} đơn vị ủng hộ</div><input type="number" min="1" value="1" aria-label="Số lượng" class="w-16 rounded p-1 text-black mt-2"> <button class="${B}">Mua</button>`:'<div class="text-xs text-slate-400">Không niêm yết hướng này</div>'}`,'rounded-xl border border-slate-700 p-3 text-slate-200');
+    const buy=c.querySelector('button');
+    if(buy)buy.onclick=async()=>{if(!need())return;const q=Math.floor(+c.querySelector('input').value);if(q<1||!confirm(`Mua ${q} đơn vị ${p.code} cho hướng ${n}?`))return;buy.disabled=true;
+      if(fail(await sb.rpc('buy_pillar',{p_code:p.code,p_qty:q,p_pillar:k}))){buy.disabled=false;return}
+      showToast('Đã mua.','ok');await refreshAll();await loadBoard();routeProfile()};
+    grid.append(c)});
+  if(own){const f=h(`<div class="text-xs text-slate-300">Hướng niêm yết của tôi:</div><label><input type="checkbox" ${r.on.ach?'checked':''}> Thành tích</label> <label><input type="checkbox" ${r.on.tr?'checked':''}> Tính cách</label> <label>Diện mạo <select class="text-black rounded"><option value="">Không tham gia</option><option value="nam">Nam</option><option value="nu">Nữ</option></select></label> <button class="${B}">Lưu</button>`,'text-sm text-white flex flex-wrap items-center gap-3');
+    const [a,t]=f.querySelectorAll('input'),s=f.querySelector('select');s.value=r.g?.gender||'';
+    f.querySelector('button').onclick=async()=>{const url=session.user.user_metadata?.avatar_url;if(s.value&&!url)return showToast('Bạn cần tải ảnh đại diện trước.','err');
+      if(fail(await sb.from('pillar_optin').upsert({user_id:uid(),ach:a.checked,trait:t.checked})))return;
+      if(fail(s.value?await sb.from('board_optin').upsert({user_id:uid(),gender:s.value,avatar_url:url}):await sb.from('board_optin').delete().eq('user_id',uid())))return;
+      await loadBoard();routeProfile()};
+    card.append(f)}
+  hero.after(card);
 }
 
 /* 3. Bài viết trên trang cá nhân */
@@ -3454,6 +3496,7 @@ window.sxHonors=()=>{
 };
 window.sxExtra=(userId,p)=>{
   const body=$id('profileBody'),hero=body.querySelector('.sx-hero');
+  if(p)pillars(hero,p);
   if(p){const won=leaders().filter(l=>l.top?.code===p.code);const medals=AURAS.flatMap(A=>top3(A).filter(x=>x.r.p.code===p.code).map(x=>`${MEDAL[x.rank-1]} Top ${x.rank} ${A[0]}`)).concat(won.map(l=>`👑 Top 1 ${l.n}`));if(medals.length)hero.append(h(medals.join(' · '),'w-full text-sm font-bold text-amber-300'))}
   const id=userId||p?.owner_user_id;if(!id)return;
   const rest=[];for(let n=hero.nextElementSibling;n;n=n.nextElementSibling)rest.push(n);
