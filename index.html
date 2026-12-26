@@ -3578,17 +3578,26 @@ async function send(text,file){
   let url=null,type=null;
   if(file){
     type=file.type.startsWith('video/')?'video':'image';
-    if(type==='video'&&!(await seconds(file)<=15))return showToast('Video phải dài tối đa 15 giây.','err');
-    let blob=file;try{if(type==='image')blob=await shrink(file)}catch(e){return showToast('Không đọc được ảnh này.','err')}
-    if(blob.size>15728640)return showToast('File tối đa 15MB.','err');
-    const path=`${uid()}/${crypto.randomUUID()}.${type==='image'?'jpg':file.name.split('.').pop().toLowerCase()}`,s=sb.storage.from('profile-media');
-    if(fail(await s.upload(path,blob,{contentType:type==='image'?'image/jpeg':file.type})))return;
-    url=s.getPublicUrl(path).data.publicUrl;
+    if(type==='video'&&!(await seconds(file)<=20.5))return showToast('Video phải dài tối đa 20 giây.','err');
+    if(type==='video'){
+      if(file.size>52428800)return showToast('Video tối đa 50MB.','err');
+      const {data,error}=await sb.functions.invoke('r2-upload',{body:{type:file.type,size:file.size}});
+      if(error||!data?.uploadUrl)return showToast('Không tạo được link tải video.','err');
+      const put=await fetch(data.uploadUrl,{method:'PUT',headers:{'Content-Type':file.type},body:file}).catch(()=>null);
+      if(!put?.ok)return showToast('Tải video thất bại, thử lại nhé.','err');
+      url=data.publicUrl;
+    }else{
+      let blob;try{blob=await shrink(file)}catch(e){return showToast('Không đọc được ảnh này.','err')}
+      if(blob.size>15728640)return showToast('File tối đa 15MB.','err');
+      const path=`${uid()}/${crypto.randomUUID()}.jpg`,s=sb.storage.from('profile-media');
+      if(fail(await s.upload(path,blob,{contentType:'image/jpeg'})))return;
+      url=s.getPublicUrl(path).data.publicUrl;
+    }
   }
   return !fail(await sb.from('profile_posts').insert({user_id:uid(),body:text,media_url:url,media_type:type}));
 }
 async function feed(box,id){
-  const r=await sb.from('profile_posts').select('*,post_likes(user_id)').eq('user_id',id).order('created_at',{ascending:false}).limit(20);
+  const r=await sb.from('profile_posts').select('*,post_likes(user_id),post_comments(count)').eq('user_id',id).order('created_at',{ascending:false}).limit(20);
   box.innerHTML='';
   if(r.error)return box.append(h('Chưa tải được bài viết.','text-sm text-amber-300'));
   // Tên + avatar chủ hồ sơ (giống header FB)
@@ -3655,8 +3664,25 @@ async function feed(box,id){
       <div class="flex items-center gap-1 px-2 py-1.5 text-xs text-slate-400 border-t border-slate-800/60">
         <button type="button" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg hover:bg-slate-800/80 transition ${liked?'text-rose-400':''}">${liked?'❤️':'🤍'} <span>${x.post_likes.length||''}</span></button>
         <button type="button" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg hover:bg-slate-800/80 transition">${own?'🗑️ Xoá':'⚑ Báo cáo'}</button>
+        <button type="button" class="flex-1 order-first py-2 rounded-lg hover:bg-slate-800/80">💬 ${x.post_comments?.[0]?.count||''}</button>
       </div>`,'sx-card rounded-2xl overflow-hidden p-0');
-    const [like,other]=c.querySelectorAll('button');
+    const [like,other,talk]=c.querySelectorAll('button');
+    const panel=h('','hidden px-3 pb-3 space-y-2 text-sm');c.append(panel);
+    const load=async()=>{
+      const q=await sb.from('post_comments').select('*').eq('post_id',x.id).order('created_at',{ascending:false}).limit(50);
+      if(fail(q))return;
+      panel.innerHTML='';
+      q.data.reverse().forEach(m=>{
+        const line=h(`<b class="text-emerald-300">${esc(m.author_name||'Thành viên')}</b> ${esc(m.body)}`,'break-words text-slate-100');
+        if(m.user_id===uid()){const del=h('Xoá','inline ml-2 text-[11px] text-slate-500 cursor-pointer');del.onclick=async()=>{if(!fail(await sb.from('post_comments').delete().eq('id',m.id)))load()};line.append(del)}
+        panel.append(line);
+      });
+      const row=h('<input maxlength="500" placeholder="Viết bình luận..." class="flex-1 min-w-0 rounded-lg px-3 py-2 text-white bg-slate-950/70 border border-slate-700"><button type="button" class="px-3 rounded-lg bg-emerald-500 text-slate-950 font-bold">Gửi</button>','flex gap-2');
+      const [inp,go]=row.children;
+      go.onclick=async()=>{const body=inp.value.trim();if(!body||!need())return;go.disabled=true;if(fail(await sb.from('post_comments').insert({post_id:x.id,body}))){go.disabled=false;return}load()};
+      panel.append(row);
+    };
+    talk.onclick=()=>{if(!panel.classList.toggle('hidden'))load()};
     like.onclick=async()=>{if(!need())return;const q=sb.from('post_likes');if(!fail(liked?await q.delete().eq('post_id',x.id).eq('user_id',uid()):await q.insert({post_id:x.id,user_id:uid()})))feed(box,id)};
     other.onclick=async()=>{if(!need()||!confirm(own?'Xoá bài này?':'Báo cáo bài này?'))return;if(!fail(own?await sb.from('profile_posts').delete().eq('id',x.id):await sb.from('post_reports').insert({post_id:x.id,user_id:uid()}))){showToast(own?'Đã xoá.':'Đã gửi báo cáo.','ok');feed(box,id)}};
     box.append(c);
