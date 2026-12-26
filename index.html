@@ -317,12 +317,12 @@
         <!-- Daily Price Board (21:00 reference) -->
         <div class="pt-3 border-t border-slate-800 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-semibold text-white">Bảng điện Mã định danh (chốt tham chiếu 21:00 mỗi ngày)</div>
-            <div class="flex flex-wrap gap-2 text-[10px]">
-              <span class="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">Tím: Tăng mạnh (&ge; +5%)</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Xanh: Tăng</span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Vàng: Đứng giá</span>
-              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Đỏ: Giảm</span>
+            <div class="text-xs font-semibold text-white">Bảng điện Mã định danh (so với giá chốt 21:00 gần nhất)</div>
+            <div class="flex flex-wrap gap-2 text-[10px] w-full sm:w-auto">
+              <span class="whitespace-nowrap px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">Tím: &ge; +10%</span>
+              <span class="whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Xanh: +5% đến &lt; 10%</span>
+              <span class="whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Vàng: 0% đến &lt; 5%</span>
+              <span class="whitespace-nowrap px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Đỏ: Giảm</span>
             </div>
           </div>
                    <div class="flex flex-wrap items-center gap-2 mb-3">
@@ -337,7 +337,7 @@
                 onclick="document.getElementById('priceBoardSearch').value=''; renderPriceBoard();"
                 class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm leading-none">&times;</button>
             </div>
-            <div class="flex gap-1"><button type="button" data-bf="all" onclick="setBoardFilter('all')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px] bg-emerald-500 text-slate-950">Tất cả</button><button type="button" data-bf="up" onclick="setBoardFilter('up')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Trên giá sàn</button><button type="button" data-bf="watchlist" onclick="setBoardFilter('watchlist')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Watchlist</button></div>
+            <div class="flex gap-1"><button type="button" data-bf="all" onclick="setBoardFilter('all')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px] bg-emerald-500 text-slate-950">Tất cả</button><button type="button" data-bf="up" onclick="setBoardFilter('up')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Trên tham chiếu</button><button type="button" data-bf="watchlist" onclick="setBoardFilter('watchlist')" class="px-2.5 py-1 rounded-full border border-slate-700 text-[11px]">Watchlist</button></div>
             <span id="priceBoardCount" class="text-[11px] text-slate-400"></span>
           </div>
           <div class="overflow-x-auto rounded-xl border border-slate-800 bg-[#070a12]">
@@ -345,8 +345,8 @@
               <thead>
                 <tr class="bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
                   <th rowspan="2" class="sticky left-0 z-10 bg-slate-900 py-2 px-3 text-left font-semibold border-r border-slate-800">Mã</th>
-                  <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800 text-amber-300">Giá sàn</th>
-                  <th colspan="3" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">So với giá sàn</th>
+                  <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800 text-amber-300">Giá tham chiếu</th>
+                  <th colspan="3" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">So với tham chiếu</th>
                   <th colspan="2" class="py-1 px-2 text-center font-semibold border-b border-r border-slate-800 text-slate-200">Lệnh 24h</th>
                   <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800">Tổng GD</th>
                   <th rowspan="2" class="py-2 px-2 text-right font-semibold border-r border-slate-800">Lưu hành</th>
@@ -1095,6 +1095,14 @@
     let topGainers = [];
     let marketToday = null;
     let priceBoard = [];
+    let refPrices = {};
+    // So với giá chốt 21:00; làm tròn trước khi chọn màu để số hiển thị khớp màu
+    function vsRef(item) {
+      const price = Number(item.price || 0), ref = refPrices[item.code];
+      if (!(ref > 0)) return { price, ref: null, diff: null, pct: null };
+      const diff = Math.round((price - ref) * 100) / 100;
+      return { price, ref, diff, pct: Math.round(diff / ref * 1000) / 10 || 0 };
+    }
     let selectedCode = null;
     let tradeMode = 'buy';
     let authMode = 'login';
@@ -1249,6 +1257,9 @@
       if (profErr) showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
       else profiles = (profData || []).sort((a, b) => weightOf(b) - weightOf(a));
       if (!selectedCode && profiles.length) selectedCode = profiles[0].code;
+      const { data: refData } = await sb.rpc('sx_get_ref_prices');
+      if (seq !== refreshSeq) return;
+      refPrices = Object.fromEntries((refData || []).map(r => [r.code, Number(r.price)]));
 
       const [gainersRes, todayRes, boardRes] = await Promise.all([
         sb.rpc('get_weekly_top_gainers').then(r => r).catch(() => ({ data: null, error: true })),
@@ -1386,7 +1397,7 @@
         : priceBoard;
 
       if (boardFilter !== 'all') filteredBoard = filteredBoard.filter(item => boardFilter === 'up'
-        ? Number(item.diff_pct) > 0
+        ? vsRef(item).pct > 0
         : (profiles.find(p => p.code === item.code)?.status || item.status) === 'watchlist');
 
       if (countEl) {
@@ -1401,26 +1412,27 @@
       }
 
       tbody.innerHTML = filteredBoard.map((item, idx) => {
-        const pct = Number(item.diff_pct || 0);
-        const diff = Number(item.diff || 0);
-        const price = Number(item.price || 0);
-        const refPrice = Number(item.ref_price ?? item.prev_price ?? (price - diff));
+        const { price, ref: refPrice, diff, pct } = vsRef(item);
 
         let colorCls = 'text-amber-300';
         let badgeBg = '';
         let sign = '';
 
-              if (pct >= 5) {
+        if (pct === null) {
+          colorCls = 'text-slate-400';
+        } else if (pct >= 10) {
           colorCls = 'text-purple-400';
           badgeBg = 'bg-purple-500/15';
           sign = '+';
-        } else if (pct > 0) {
+        } else if (pct >= 5) {
           colorCls = 'text-emerald-400';
           badgeBg = 'bg-emerald-500/10';
           sign = '+';
         } else if (pct < 0) {
           colorCls = 'text-rose-400';
           badgeBg = 'bg-rose-500/10';
+        } else if (pct > 0) {
+          sign = '+';
         }
 
         const matchedProfile = (typeof profiles !== 'undefined' && Array.isArray(profiles))
@@ -1450,10 +1462,10 @@
               <div class="font-bold text-sm ${colorCls}">${esc(item.code)}</div>
               <div class="text-[10px] text-slate-400 font-sans truncate max-w-[120px]">${esc(item.full_name || item.name || matchedProfile?.name)}</div>
             </td>
-            <td class="py-2 px-2 text-right text-amber-300 border-r border-slate-800/80">${fmt(refPrice)}</td>
+            <td class="py-2 px-2 text-right text-amber-300 border-r border-slate-800/80">${refPrice === null ? '—' : fmt(refPrice)}</td>
             <td class="py-2 px-2 text-right font-bold ${colorCls} ${badgeBg} border-r border-slate-800/80">${fmt(price)}</td>
-            <td class="py-2 px-2 text-right ${colorCls} ${badgeBg} border-r border-slate-800/80">${sign}${fmt(diff)}</td>
-            <td class="py-2 px-2 text-right font-semibold ${colorCls} ${badgeBg} border-r border-slate-800/80">${sign}${pct.toFixed(1)}%</td>
+            <td class="py-2 px-2 text-right ${colorCls} ${badgeBg} border-r border-slate-800/80">${diff === null ? '—' : sign + fmt(diff)}</td>
+            <td class="py-2 px-2 text-right font-semibold ${colorCls} ${badgeBg} border-r border-slate-800/80">${pct === null ? '—' : sign + pct.toFixed(1) + '%'}</td>
             <td class="py-2 px-2 text-right text-emerald-300 border-r border-slate-800/80">${buys24h}</td>
             <td class="py-2 px-2 text-right text-rose-300 border-r border-slate-800/80">${sells24h}</td>
             <td class="py-2 px-2 text-right text-slate-200 border-r border-slate-800/80">${fmt(totalVol)}</td>
@@ -2707,7 +2719,7 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       const own = userId && userId === session?.user?.id;
       const actions = own
         ? '<button type="button" onclick="editMyProfile()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-600">Sửa hồ sơ của tôi</button>'
-        : reportBtn(userId || p?.code, '', '⚑ Báo cáo trang này');
+        : (userId ? `<button type="button" onclick="sxChat(${jsArg(userId)}, ${jsArg(m?.full_name || p?.name || 'Thành viên')})" class="text-sm font-bold px-4 py-2 mr-2 rounded-xl bg-cyan-500 text-slate-950">💬 Nhắn tin</button>` : '') + reportBtn(userId || p?.code, '', '⚑ Báo cáo trang này');
 
       const vote = p ? card('🗳️ Bạn thấy người này thế nào?', '<div id="sxVote" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div><div class="text-xs text-slate-400 mt-2">Bấm để vote, bấm lại để bỏ. Điểm chính vẫn đến từ thành tích.</div>') : '';
 
@@ -3761,6 +3773,7 @@ async function feed(box,id){
         <button type="button" class="flex-1 order-first py-2 rounded-lg hover:bg-slate-800/80">💬 ${x.post_comments?.[0]?.count||''}</button>
       </div>`,'sx-card rounded-2xl overflow-hidden p-0');
     const [like,other,talk]=c.querySelectorAll('button');
+    if(x.media_type==='video'){const n=h('👁 …','px-3 py-1 text-xs text-slate-400');c.querySelector('video').after(n);window.sxWatch?.(c.querySelector('video'),x.id,x.user_id,n)}
     const panel=h('','hidden px-3 pb-3 space-y-2 text-sm');c.append(panel);
     const load=async()=>{
       const q=await sb.from('post_comments').select('*').eq('post_id',x.id).order('created_at',{ascending:false}).limit(50);
@@ -3807,6 +3820,7 @@ async function feed(box,id){
     let liked=x.post_likes.some(l=>l.user_id===uid()),n=x.post_likes.length;
     const paint=()=>like.innerHTML=(liked?'❤️':'🤍')+'<small>'+n+'</small>';paint();
         const bar=h('','sx-bar');item.append(bar);
+    const views=h('👁 …','text-xs');who.after(views);window.sxWatch?.(v,x.id,x.user_id,views);
     v.ontimeupdate=()=>bar.style.width=(v.currentTime/v.duration*100||0)+'%';
     v.onclick=()=>{muted=!muted;v.muted=muted;v.play().catch(()=>{})};
            who.onclick=()=>{const p=D.rows.find(r=>r.p.owner_user_id===x.user_id)?.p;shut();openProfile(x.user_id,p)};
@@ -3866,6 +3880,206 @@ let last;
 sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return;last=id;setTimeout(async()=>{await refreshAll();await loadBoard();loadLaw();routeProfile()},0)});
 })();
 </script>
+<script>
+/* Lượt xem video, thông báo tim/bình luận, nhắn tin 1-1 (cần chạy update_social.sql) */
+(() => {
+  const me = () => session?.user?.id || null;
+  const el = (tag, cls = '', text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+  const when = t => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+
+  /* ----- Lượt xem ----- */
+  let waiting = new Map(), timer = null;
+  const paint = (label, n) => { label.dataset.n = n; label.textContent = '👁 ' + Number(n).toLocaleString('vi-VN'); };
+  async function loadCounts() {
+    const batch = waiting; waiting = new Map(); timer = null;
+    const { data, error } = await sb.rpc('sx_view_counts', { p_posts: [...batch.keys()] });
+    if (error) return;
+    batch.forEach((labels, id) => labels.forEach(l => paint(l, data.find(r => r.post_id === id)?.views || 0)));
+  }
+  window.sxWatch = (video, postId, ownerId, label) => {
+    const id = String(postId);
+    waiting.set(id, [...(waiting.get(id) || []), label]);
+    timer ??= setTimeout(loadCounts, 0);
+    let played = 0, last = null, done = false;
+    video.addEventListener('timeupdate', async () => {
+      const t = video.currentTime, step = last === null ? 0 : t - last;
+      last = t;
+      if (done || video.paused || step <= 0 || step > 1) return; // bỏ qua tua và vòng lặp
+      played += step;
+      if (played < Math.min(3, (video.duration || 3) * 0.8) || !me() || me() === ownerId) return;
+      done = true;
+      const { error } = await sb.rpc('sx_add_view', { p_post: id });
+      if (!error) { waiting.set(id, [...(waiting.get(id) || []), label]); timer ??= setTimeout(loadCounts, 0); }
+    });
+  };
+
+  /* ----- Nút trên header ----- */
+  const bar = el('div', 'hidden items-center gap-2');
+  const mkBtn = (icon, title) => {
+    const b = el('button', 'relative text-base px-3 py-2 rounded-xl border border-slate-700 bg-slate-900');
+    b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+    const badge = el('span', 'sx-badge'); badge.hidden = true;
+    b.append(icon, badge); bar.append(b);
+    return [b, n => { badge.hidden = !n; badge.textContent = n > 99 ? '99+' : n; }];
+  };
+  const [bell, bellCount] = mkBtn('🔔', 'Thông báo');
+  const [mail, mailCount] = mkBtn('💬', 'Tin nhắn');
+  $id('authBtn').before(bar);
+
+  const dlg = el('dialog', 'sx-dlg');
+  document.body.append(dlg);
+  let view = null, chatWith = null, seq = 0; // view: 'alerts' | 'threads' | 'chat'
+  dlg.addEventListener('close', () => { view = null; chatWith = null; });
+  function frame(name, title, back) {
+    view = name;
+    const head = el('div', 'flex items-center gap-2 mb-3');
+    if (back) { const b = el('button', 'text-sm px-2', '←'); b.type = 'button'; b.onclick = back; head.append(b); }
+    const x = el('button', 'btn-x', '×'); x.type = 'button'; x.onclick = () => dlg.close();
+    head.append(el('b', 'flex-1 truncate', title), x);
+    const body = el('div', 'sx-body space-y-2');
+    dlg.replaceChildren(head, body);
+    if (!dlg.open) dlg.showModal();
+    return body;
+  }
+  const item = (title, sub, unread, onclick) => {
+    const b = el('button', 'block w-full text-left rounded-xl border px-3 py-2 ' + (unread ? 'border-emerald-400 bg-emerald-500/10' : 'border-slate-700'));
+    b.type = 'button'; b.onclick = onclick;
+    b.append(el('div', 'font-semibold break-words', title), el('div', 'text-xs text-slate-400 truncate', sub));
+    return b;
+  };
+
+  /* ----- Thông báo tim / bình luận ----- */
+  const alertText = a => a.kind === 'like' ? `❤️ ${a.preview} đã tim bài viết của bạn` : `💬 ${a.preview}`;
+  async function openMyPosts() {
+    dlg.close();
+    await openProfile(me(), profiles.find(p => p.owner_user_id === me()));
+    [...$id('profileBody').querySelectorAll('button')].find(b => b.textContent === 'Bài viết')?.click();
+  }
+  async function openAlerts() {
+    const s = ++seq, body = frame('alerts', 'Thông báo');
+    const { data, error } = await sb.from('sx_alerts').select('*').order('id', { ascending: false }).limit(30);
+    if (s !== seq || view !== 'alerts') return;
+    if (error) return body.append(el('div', 'ux-empty', 'Chưa tải được thông báo.'));
+    if (!data.length) body.append(el('div', 'ux-empty', 'Chưa có thông báo.'));
+    data.forEach(a => body.append(item(alertText(a), when(a.created_at), !a.read_at, openMyPosts)));
+    await sb.rpc('sx_read_alerts');
+    refreshCounts();
+  }
+
+  /* ----- Tin nhắn ----- */
+  async function openThreads() {
+    chatWith = null;
+    const s = ++seq, body = frame('threads', 'Tin nhắn');
+    const { data, error } = await sb.rpc('sx_threads');
+    if (s !== seq || view !== 'threads') return;
+    if (error) return body.append(el('div', 'ux-empty', 'Chưa tải được tin nhắn.'));
+    if (!data.length) body.append(el('div', 'ux-empty', 'Chưa có tin nhắn. Mở trang cá nhân của một người rồi bấm "Nhắn tin".'));
+    data.forEach(t => body.append(item(t.name + (+t.unread ? ` (${t.unread})` : ''), t.last_body, +t.unread > 0, () => openChat(t.other_id, t.name))));
+  }
+  async function openChat(id, name) {
+    if (!me()) return openAuthModal();
+    chatWith = { id, name };
+    const body = frame('chat', name, openThreads);
+    const log = el('div', 'sx-log');
+    const err = el('div', 'text-xs text-rose-300'); err.setAttribute('role', 'alert');
+    const form = el('form', 'flex gap-2');
+    const input = el('input', 'flex-1 min-w-0 rounded-lg px-3 py-2 bg-slate-950 border border-slate-700 text-white');
+    input.maxLength = 1000; input.placeholder = 'Nhập tin nhắn...'; input.setAttribute('aria-label', 'Tin nhắn');
+    const go = el('button', 'px-3 rounded-lg bg-emerald-500 text-slate-950 font-bold', 'Gửi');
+    form.append(input, go);
+    const block = el('button', 'text-xs text-slate-400 underline'); block.type = 'button';
+    body.append(log, err, form, block);
+    const q = await sb.from('sx_blocks').select('blocked').eq('blocked', id);
+    let blocked = Boolean(q.data?.length);
+    const label = () => block.textContent = blocked ? 'Bỏ chặn người này' : 'Chặn người này';
+    label();
+    block.onclick = async () => {
+      if (!blocked && !confirm(`Chặn ${name}? Hai bên sẽ không gửi tin cho nhau được.`)) return;
+      const r = blocked ? await sb.from('sx_blocks').delete().eq('blocked', id)
+        : await sb.from('sx_blocks').insert({ blocker: me(), blocked: id });
+      if (r.error) return err.textContent = r.error.message;
+      blocked = !blocked; label(); err.textContent = '';
+    };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text || go.disabled) return;
+      go.disabled = true; err.textContent = '';
+      const { error } = await sb.rpc('sx_send_message', { p_to: id, p_body: text });
+      go.disabled = false;
+      if (error) return err.textContent = error.message;
+      input.value = '';
+      loadChat();
+    };
+    await loadChat();
+    input.focus();
+  }
+  async function loadChat() {
+    if (view !== 'chat') return;
+    const { id } = chatWith, s = ++seq, log = dlg.querySelector('.sx-log');
+    const { data, error } = await sb.from('sx_messages').select('*')
+      .or(`sender_id.eq.${id},recipient_id.eq.${id}`).order('id', { ascending: false }).limit(100);
+    if (s !== seq || chatWith?.id !== id) return;
+    if (error) return log.replaceChildren(el('div', 'ux-empty', 'Chưa tải được tin nhắn.'));
+    log.replaceChildren(...data.reverse().map(m => {
+      const b = el('div', 'sx-msg' + (m.sender_id === me() ? ' mine' : ''), m.body);
+      b.title = when(m.created_at);
+      return b;
+    }));
+    log.scrollTop = log.scrollHeight;
+    await sb.rpc('sx_mark_read', { p_from: id });
+    refreshCounts();
+  }
+  window.sxChat = openChat;
+  bell.onclick = openAlerts;
+  mail.onclick = openThreads;
+
+  /* ----- Số chưa đọc + realtime ----- */
+  async function refreshCounts() {
+    if (!me()) return;
+    const [a, t] = await Promise.all([
+      sb.from('sx_alerts').select('id', { count: 'exact', head: true }).is('read_at', null),
+      sb.rpc('sx_threads')]);
+    bellCount(a.count || 0);
+    mailCount((t.data || []).reduce((n, r) => n + Number(r.unread), 0));
+  }
+  let uid = null, channel = null;
+  sb.auth.onAuthStateChange((e, s) => {
+    const id = s?.user?.id || null;
+    if (id === uid) return;
+    uid = id;
+    setTimeout(async () => {
+      if (channel) { await sb.removeChannel(channel); channel = null; }
+      if (dlg.open) dlg.close();
+      bar.classList.toggle('hidden', !id); bar.classList.toggle('flex', !!id);
+      bellCount(0); mailCount(0);
+      if (!id) return;
+      refreshCounts();
+      channel = sb.channel('sx-social-' + id)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sx_alerts', filter: 'user_id=eq.' + id }, p => {
+          playSfx('msg'); showToast(alertText(p.new));
+          view === 'alerts' ? openAlerts() : refreshCounts();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sx_messages', filter: 'recipient_id=eq.' + id }, p => {
+          playSfx('msg');
+          if (chatWith?.id === p.new.sender_id) return loadChat();
+          showToast('✉️ Bạn có tin nhắn mới: ' + p.new.body.slice(0, 60));
+          view === 'threads' ? openThreads() : refreshCounts();
+        })
+        .subscribe();
+    }, 0);
+  });
+})();
+</script>
+<style>
+  .sx-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e11d48;color:#fff;font:700 11px/18px system-ui}
+  .sx-badge[hidden]{display:none}
+  .sx-dlg{width:min(94vw,420px);max-height:85dvh;margin:auto;padding:1rem;border:1px solid #334155;border-radius:1rem;background:#0f172a;color:#f1f5f9}
+  .sx-dlg::backdrop{background:rgba(2,6,23,.7)}
+  .sx-log{display:flex;flex-direction:column;gap:6px;height:45dvh;overflow-y:auto}
+  .sx-msg{align-self:flex-start;max-width:80%;padding:6px 12px;border-radius:14px;background:#1e293b;font-size:.875rem;white-space:pre-wrap;overflow-wrap:anywhere}
+  .sx-msg.mine{align-self:flex-end;background:#047857}
+</style>
 <style>
   #feedPop{position:fixed;top:0;left:0;right:0;z-index:70;padding:calc(.7rem + env(safe-area-inset-top,0px)) 1rem .7rem;text-align:center;font-size:.85rem;font-weight:700;color:#fff;background:linear-gradient(90deg,#1456d9,#12b886);box-shadow:0 8px 24px rgba(0,0,0,.4);transform:translateY(-120%);transition:transform .15s;pointer-events:none}
   #feedPop.show{transform:none}
