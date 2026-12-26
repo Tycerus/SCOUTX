@@ -183,6 +183,7 @@
   .sx-reel small{display:block;font-size:10px;font-weight:700}
   .sx-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:#fff;z-index:2}
 </style>
+<style>#sugTagsGroup span.text-emerald-400,#sugPointsPreview{display:none!important}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -446,6 +447,7 @@
             <span>Tôi xác nhận thông tin chính xác và đồng ý hiển thị hồ sơ mã định danh trên bảng xếp hạng mô phỏng ScoutX.</span>
           </label>
 
+          <label class="mt-3 block text-xs text-slate-300">📎 Ảnh/PDF minh chứng thành tích (không có thì chỉ được 50% điểm)<input id="regEvidence" type="file" accept="image/*,application/pdf" class="mt-1 block w-full"></label>
           <p id="listFeeNote" class="text-xs text-amber-300"></p>
           <button id="regSubmitBtn" onclick="submitListingRequest()"
             class="mt-3 w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-40">
@@ -735,7 +737,7 @@
       <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-emerald-400">💰 Credit mô phỏng (Giá giao dịch)</div>
         <p class="text-slate-300 leading-relaxed">
-          Mỗi mã có <strong>giá sàn = 10 + min(điểm nền đã duyệt / 50, 40)</strong>, tức từ 10 đến 50 credit. Giá mua hiện tại = giá sàn + thưởng cộng đồng + 0.1 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
+          Mỗi mã có <strong>giá sàn = 10 + √điểm nền / 5</strong>, không có trần. Giá mua hiện tại = giá sàn + thưởng cộng đồng + 0.3 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
         </p>
       </div>
       <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-1">
@@ -754,6 +756,7 @@
       <li><strong class="text-white">Bước 1 – Đề xuất:</strong> Nhập Email, Họ tên và tick chọn các thành tích thực tế của người được đề xuất.</li>
       <li><strong class="text-white">Bước 2 – Xác nhận:</strong> Người được mời đăng nhập bằng đúng email đó, <strong class="text-amber-300">tự đặt mã niêm yết 3–4 chữ cái</strong> rồi bấm <em>Đồng ý lên sàn</em> (hoặc <em>Từ chối</em>).</li>
       <li><strong class="text-white">Bước 3 – Giao dịch:</strong> Dùng <em>Credit khả dụng</em> để Phân bổ / Rút phân bổ trực tiếp với hệ thống (chọn nhanh <strong class="text-white">5 · 10 · 30</strong> đơn vị hoặc nhập tùy ý).</li>
+      <li><strong class="text-white">Phí bán:</strong> 2% số credit rút về. Thành tích không có minh chứng được 50% điểm; bị xác nhận giả sẽ mất điểm và bị trừ thêm đúng bằng số đó.</li>
       <li><strong class="text-white">Phí và cổ tức:</strong> Lên sàn tốn <strong class="text-amber-300">100 credit</strong>. Mỗi lệnh mua trả thêm <strong class="text-amber-300">5%</strong>: 90% cho chủ mã, 10% vào quỹ cổ tức của mã đó. Quỹ chia lúc 21h Chủ nhật cho người đang giữ, theo Thành tích 45%, Diện mạo 30%, Tính cách 25%.</li>
       <li><strong class="text-white">Giới hạn an toàn:</strong> Trần tối đa <strong class="text-white">40% ví</strong> cho mỗi mã. Chủ sở hữu mã <strong class="text-rose-400">không được tự mua mã của chính mình (0%)</strong>.</li>
       <li><strong class="text-white">Thưởng cộng đồng</strong> (chốt 21h Chủ nhật): Diện mạo tối đa +6 và Tính cách tối đa +4 (so với mã nhiều phiếu nhất), Sức hút +0.5 mỗi người đang giữ (tối đa +5).</li>
@@ -838,7 +841,7 @@
     <ol class="list-decimal pl-5 space-y-1">
       <li>Đăng nhập bằng email sinh viên, xem giá sàn và giá hiện tại ở Hồ sơ niêm yết.</li>
       <li>Trước khi xác nhận, xem tổng credit, giá trung bình và mức trượt giá.</li>
-      <li>Điểm nền tự khai chỉ là tạm tính. Giá sàn và điểm BXH chỉ tính phần <strong>đã được kiểm duyệt</strong> (tối đa 2.000 điểm).</li>
+      <li>Điểm nền được cộng khi niêm yết; thành tích chưa có minh chứng chỉ được 50%.</li>
       <li>Giá sàn có thể thay đổi khi điểm được duyệt lại. Đây là giá mô phỏng, không phải cam kết giá trị hay bảo đảm hoàn credit.</li>
       <li>Ở Bảng tin, người đăng chịu trách nhiệm về nội dung và link của mình. Không đăng thông tin cá nhân của người khác khi chưa được đồng ý. Bài bị 3 người báo cáo sẽ tạm ẩn.</li>
     </ol>
@@ -884,7 +887,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-300 mb-1.5">Danh hiệu / Thành tích nổi bật (chọn nhiều mục)</label>
-                   <p class="text-[11px] text-slate-400 mb-2">Bấm vào từng nhóm để chọn. Điểm xem trước là tạm tính từ thông tin tự khai, chưa được kiểm chứng.</p>
+                   <p class="text-[11px] text-slate-400 mb-2">Bấm vào từng nhóm để chọn.</p>
           <div id="sugTagsGroup" class="max-h-[45vh] overflow-y-auto pr-1 space-y-2.5 text-xs">
             <details open class="border border-slate-800 rounded-lg p-2"><summary class="cursor-pointer font-semibold text-amber-300">1. Cuộc thi / Startup (chỉ Top 5 trở lên) <span class="sug-n text-slate-400"></span></summary>
 <div class="mt-2"><div class="grid grid-cols-1 gap-1.5">
@@ -1071,7 +1074,7 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     const P0 = 10;
-    const K = 0.1;
+    const K = 0.3;
     const TOTAL_PIE = 1000000;
     const MAX_WALLET_RATIO = 0.40;
     const INITIAL_CREDIT = 1000;
@@ -1109,10 +1112,11 @@
     let isBusy = false;
     // Cùng công thức với SQL: giá sàn + thưởng cộng đồng (chốt Chủ nhật) + cung
     function crossAdj(p) { return Number(p?.bonus || 0); }
-    function floorOf(p) { return Math.round((P0 + Math.min(Math.max(Number(p?.verified_base_points || 0), 0) / 50, 40)) * 100) / 100; }
+    function floorOf(p) { return Math.round((P0 + Math.sqrt(Math.max(Number(p?.verified_base_points || 0), 0)) / 5) * 100) / 100; }
     function spotPrice(p) { return Math.max(1, floorOf(p) + crossAdj(p) + K * Number(p.supply)); }
     function buyCost(p, n) { return Math.max(n * 1, n * (floorOf(p) + crossAdj(p)) + K * n * Number(p.supply) + K * (n * (n - 1)) / 2); }
     function sellPayout(p, m) { return Math.max(m * 1, m * (floorOf(p) + crossAdj(p)) + K * m * Number(p.supply) - K * (m * (m + 1)) / 2); }
+    function netSell(p, m) { const g = Math.round(sellPayout(p, m) * 100) / 100; return g - Math.round(g * 2) / 100; }
     function fmt(n) { return Number(n || 0).toFixed(2); }
 
     // Hiệu ứng tiền chảy về ví mỗi khi số dư tăng
@@ -1193,7 +1197,7 @@
     function publicLabel(v) { return String(v || '').includes('@') ? maskEmail(v) : String(v || ''); }
 
     // Điểm BXH = tỷ trọng (reserve + verified_base_points) trên quỹ 1.000.000 điểm
-    function weightOf(p) { return Number(p?.reserve || 0) + Number(p?.verified_base_points || 0); }
+    function weightOf(p) { return Number(p?.reserve || 0) + Math.max(0, Number(p?.verified_base_points || 0)); }
     function pointsOf(p) {
       const total = profiles.reduce((s, x) => s + weightOf(x), 0);
       return total > 0 ? Math.round((weightOf(p) / total) * TOTAL_PIE) : 0;
@@ -1678,8 +1682,8 @@
         btn.textContent = isBusy ? 'Đang xử lý...' : pillarSel ? `Phân bổ vào ${ASPECTS.find(a => a[0] === pillarSel)[1]}` : 'Chọn khía cạnh để phân bổ';
         btn.className = 'w-full py-2.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-40';
       } else {
-        estLabel.textContent = 'Tổng credit nhận về:';
-        const payout = qty <= owned && qty <= Number(p.supply) ? sellPayout(p, qty) : 0;
+        estLabel.textContent = 'Nhận về (đã trừ phí bán 2%):';
+        const payout = qty <= owned && qty <= Number(p.supply) ? netSell(p, qty) : 0;
         estTotal.textContent = fmt(payout);
         const remaining = qty < owned ? getHoldingValue(p, owned - qty) : 0;
         estRatio.textContent = `${totalEquity > 0 ? ((remaining / totalEquity) * 100).toFixed(1) : 0}%`;
@@ -1692,7 +1696,7 @@
       }
 
       const S = Number(p.supply), spot = spotPrice(p);
-      const avg = tradeMode === 'buy' ? buyCost(p, qty) / qty : (qty <= owned && qty <= S ? sellPayout(p, qty) / qty : 0);
+      const avg = tradeMode === 'buy' ? buyCost(p, qty) / qty : (qty <= owned && qty <= S ? netSell(p, qty) / qty : 0);
       const slip = (avg / spot - 1) * 100;
       document.getElementById('estFloor').textContent = `${fmt(floorOf(p))} credit`;
       document.getElementById('estAvg').textContent = avg ? `${fmt(avg)} (${slip > 0 ? '+' : ''}${slip.toFixed(1)}% so với giá hiện tại)` : '—';
@@ -2115,7 +2119,15 @@ log.innerHTML = hist.length
       btn.disabled = true;
       btn.textContent = 'Đang gửi...';
 
+      let evidence_path = null;
+      const proof = document.getElementById('regEvidence').files[0];
+      if (proof) {
+        evidence_path = session.user.id + '/' + Date.now() + '-' + proof.name.replace(/[^\w.]/g, '_');
+        const up = await sb.storage.from('evidence').upload(evidence_path, proof);
+        if (up.error) { btn.disabled = false; btn.textContent = 'Gửi đăng ký niêm yết'; showToast('Lỗi tải minh chứng: ' + up.error.message, 'err'); return; }
+      }
       const { error } = await sb.from('listing_requests').insert({
+        evidence_path,
         user_id: session.user.id,
         email: session.user.email,
         full_name,
@@ -2483,9 +2495,9 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
         return;
       }
 
-      const inviteText = `Mình vừa đề xuất niêm yết hồ sơ của bạn trên ScoutX (Định giá khởi điểm: ${basePoints} điểm · Tier ${tier}). Đăng nhập bằng email ${targetEmail}, tự chọn mã 3–4 chữ cái rồi bấm "Đồng ý lên sàn" nhé!`;
+      const inviteText = `Mình vừa đề xuất niêm yết hồ sơ của bạn trên ScoutX. Đăng nhập bằng email ${targetEmail}, tự chọn mã 3–4 chữ cái rồi bấm "Đồng ý lên sàn" nhé!`;
       navigator.clipboard?.writeText(inviteText).catch(() => {});
-      showToast(`Đã gửi lời mời (${basePoints} điểm · Tier ${tier}) và tự copy tin nhắn gửi Zalo/Messenger!`, 'ok');
+      showToast(`Đã gửi lời mời và tự copy tin nhắn gửi Zalo/Messenger!`, 'ok');
 
       document.getElementById('sugEmail').value = '';
       document.getElementById('sugFullName').value = '';
@@ -3396,7 +3408,7 @@ const item=r=>'<label class="block py-1"><input type="checkbox" value="'+r.id+'"
 const html=[...new Set(data.map(r=>r.grp))].map(grp=>{const rows=data.filter(r=>r.grp===grp),split=rows.some(r=>level(r)<LV.length);
 return '<p class="mt-3 font-bold text-emerald-300">'+esc(grp)+'</p>'+[...LV.map(v=>v[0]),'Khác'].map((name,i)=>{const part=rows.filter(r=>level(r)===i).sort((x,y)=>rank(x)-rank(y)||x.id-y.id);
 return part.length?(split?'<p class="mt-2 mb-1 border-b border-slate-700 font-semibold">'+(i<LV.length?'Cấp ':'')+name+'</p>':'')+part.map(item).join(''):''}).join('')}).join('');
-d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh hoặc PDF minh chứng <span class="text-rose-400">* (bắt buộc)</span></label><input id="achEvidence" type="file" accept="image/*,application/pdf" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="btn-close">Đóng</button>';
+d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh hoặc PDF minh chứng <span class="text-rose-400">(không có thì chỉ được 50% điểm)</span></label><input id="achEvidence" type="file" accept="image/*,application/pdf" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Gửi thành tích</button> <button id="cx" class="btn-close">Đóng</button>';
 d.showModal();$id('cx').onclick=()=>d.close();
 const nw=document.createElement('div');nw.className='mt-3 pt-2 border-t border-slate-700';
 nw.innerHTML='<label class="block text-xs mb-1">Không có trong danh sách? (nhớ đính kèm ảnh ở trên)</label><input id="newAch" maxlength="150" placeholder="Tên giải / vị trí, đơn vị, năm" class="w-full text-black rounded px-2 py-1"><button type="button" class="ux-btn mt-2">Gửi chờ duyệt</button>';
@@ -3414,11 +3426,11 @@ nw.querySelector('button').onclick=async e=>{
 d.onchange=e=>{if(e.target.type==='range')return;if(e.target.type==='checkbox')d.querySelector('[data-for="'+e.target.value+'"]').classList.toggle('hidden',!e.target.checked);$id('cr').innerHTML=''};
 $id('co').onclick=async()=>{const picks=[...d.querySelectorAll('input:checked')].map(c=>({id:Number(c.value),detail:d.querySelector('[data-for="'+c.value+'"]').value.trim()}));
 if(!picks.length||picks.some(a=>a.detail.length<4))return showToast('Hãy tích chọn và ghi tên, năm cho từng mục.','err'); 
-if(!$id('achEvidence')?.files?.length)return alert('Vui lòng đính kèm ảnh minh chứng.');
+
 const go=$id('co'),f=$id('achEvidence').files[0];go.disabled=true;
 const stop=m=>{go.disabled=false;alert(m)};
 const{data:o,error}=await sb.rpc('offer_from_checks',{p_picks:picks});if(error)return stop(error.message);
-const up=await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()+'-'+f.name.replace(/[^\w.]/g,'_'),f);
+const up=!f?{}:await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()+'-'+f.name.replace(/[^\w.]/g,'_'),f);
 if(up.error)return stop('Lỗi tải minh chứng: '+up.error.message);
 const r=await sb.rpc('confirm_score',{p_id:o.id,p_points:o.total});if(r.error)return stop(r.error.message);
 d.close();showToast(r.data,'ok');await refreshAll()}};})();
@@ -3535,7 +3547,7 @@ async function loadBoard(){
   D={body:bs.data||[],opt,traits:t.data||[],stats:st.data||[],error:o.error||c.error||t.error||po.error||bk.error||st.error};
   const rows=profiles.map(p=>{const g=opt.find(x=>x.user_id===p.owner_user_id),f=(po.data||[]).find(x=>x.user_id===p.owner_user_id),votes=g?cnt[g.user_id]||0:0;
     const back=Object.fromEntries(['ach','look','tr'].map(k=>[k,+((bk.data||[]).find(x=>x.code===p.code&&x.pillar===k)?.qty||0)]));
-    return{p,g,votes,back,on:{ach:f?.ach??true,look:!!g,tr:f?.trait??true},mine:g&&mine.has(g.user_id),raw:{ach:+(p.verified_base_points??pointsOf(p))||0,look:votes,tr:D.traits.filter(x=>x.code===p.code).reduce((s,x)=>s+ +x.votes,0)}}});
+    return{p,g,votes,back,on:{ach:f?.ach??true,look:!!g,tr:f?.trait??true},mine:g&&mine.has(g.user_id),raw:{ach:Math.max(0,+(p.verified_base_points??pointsOf(p))||0),look:votes,tr:D.traits.filter(x=>x.code===p.code).reduce((s,x)=>s+ +x.votes,0)}}});
   ['ach','look','tr'].forEach(k=>{const A=Math.max(1,...rows.map(r=>r.raw[k])),Bk=Math.max(0,...rows.map(r=>r.back[k]));
     // 70% điểm gốc + 30% lượng mua ủng hộ (chưa ai mua thì lấy 100% điểm gốc)
     rows.forEach(r=>r[k]=!r.on[k]?0:Bk?70*r.raw[k]/A+30*r.back[k]/Bk:100*r.raw[k]/A)});
@@ -4137,11 +4149,11 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
     item.setAttribute('aria-label', 'Hạng mục / Cấp độ');
     note.setAttribute('aria-label', 'Tên thành tích');
     note.maxLength = 120;
-    note.placeholder = 'Ghi rõ (tùy chọn), VD: Startup Wheel 2026';
+    note.placeholder = 'Tên cuộc thi / đơn vị, năm (bắt buộc), VD: Startup Wheel 2026';
     const add = el('button', 'ux-btn go', '+ Thêm'); add.type = 'button';
     const list = el('div', 'ux-list'), total = el('div', 'text-xs font-bold text-amber-300');
     groups.forEach((g, i) => grp.add(new Option(g.name, i)));
-    const fill = () => { item.replaceChildren(...groups[grp.value].items.map((x, i) => new Option(`${x.label} (+${x.pts}đ)`, i))); };
+    const fill = () => { item.replaceChildren(...groups[grp.value].items.map((x, i) => new Option(x.label, i))); };
     grp.onchange = fill; fill();
 
     const lines = () => proto.get.call(ta).split('\n').map(t => t.replace(/^🎖\s*/, '').trim()).filter(Boolean);
@@ -4158,16 +4170,17 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
         const row = el('div', 'ux-row');
         const del = el('button', 'ux-btn', 'Xóa'); del.type = 'button';
         del.onclick = () => save(lines().filter((_, j) => j !== i));
-        row.append(el('span', 'flex-1 min-w-0 break-words', line.replace(MARK, '')), el('span', 'ux-val ux-up', pts ? `+${pts}đ` : 'chưa phân loại'), del);
+        row.append(el('span', 'flex-1 min-w-0 break-words', line.replace(MARK, '')), del);
         return row;
       }));
-      total.textContent = `Tổng tự khai: ${sum.toLocaleString('vi-VN')} điểm (tạm tính, chưa cộng vào giá sàn)`;
+      total.textContent = '';
     }
     add.onclick = () => {
       const x = groups[grp.value].items[item.value];
       // bỏ dấu ":" để bộ chuẩn hóa thành tích không viết lại dòng này
       const detail = note.value.replace(/:/g, ' -').replace(/\s+/g, ' ').trim();
-      const line = `${x.label}${detail ? ' · ' + detail : ''} [+${x.pts}đ]`;
+      const line = `${x.label}${detail ? ' · ' + detail : ''}`;
+      if (!detail) return showToast('Ghi tên cuộc thi / đơn vị và năm.', 'err');
       if (lines().includes(line)) return showToast('Mục này đã có trong danh sách.', 'err');
       note.value = '';
       save([...lines(), line]);
