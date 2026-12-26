@@ -166,6 +166,11 @@
   .ux-seg button[aria-pressed=true]{background:var(--yellow);color:#1c1004}
   .ux-bar>i{background:linear-gradient(90deg,var(--blue),var(--green))}
 </style>
+<style>
+  .bar-ach .ux-bar>i{background:linear-gradient(90deg,#38bdf8,#818cf8)}
+  .bar-look .ux-bar>i{background:linear-gradient(90deg,#f472b6,#fb7185)}
+  .bar-tr .ux-bar>i{background:linear-gradient(90deg,#34d399,#2dd4bf)}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -3540,28 +3545,36 @@ function draw(){
   const hero=h('','ux-list');list.append(hero);ranking(hero,D.rows.slice(),'aura');
   const grid=h('','grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3 items-start');list.append(grid);
   const [c1,c2,c3]=[0,1,2].map(()=>{const c=h('','ux-list min-w-0');grid.append(c);return c});
-  const top5=(box,rows,val,extra)=>{if(!rows.length)return empty(box);const max=val(rows[0])||1;
-    rows.slice(0,5).forEach((r,i)=>row(box,i,{name:r.p.name||r.p.code,sub:r.p.code,value:String(Math.round(val(r)*10)/10),pct:100*val(r)/max,p:r.p,img:r.g?.avatar_url,extra:extra?.(r)}))};
+  c1.classList.add('bar-ach');c2.classList.add('bar-look');c3.classList.add('bar-tr');
+  const top5=(box,rows,val,extra,unit)=>{if(!rows.length)return empty(box);const max=val(rows[0])||1;
+    rows.slice(0,5).forEach((r,i)=>{row(box,i,{name:r.p.name||r.p.code,sub:r.p.code,value:(Math.round(val(r)*10)/10).toLocaleString('vi-VN'),pct:100*val(r)/max,p:r.p,img:r.g?.avatar_url,extra:extra?.(r)});
+      box.lastElementChild.querySelector('.ux-val').insertAdjacentHTML('beforeend',`<small class="ml-1 text-[10px] opacity-60">${unit}</small>`)})};
   const by=(f,ok)=>D.rows.filter(r=>ok(r)&&f(r)>0).sort((a,b)=>f(b)-f(a));
-  title(c1,'🏆 Thành tích · Top 5');top5(c1,by(r=>r.raw.ach,r=>r.on.ach),r=>r.raw.ach);
+  title(c1,'🏆 Thành tích · Top 5');top5(c1,by(r=>r.raw.ach,r=>r.on.ach),r=>r.raw.ach,null,'pts');
   const stat=(r,k)=>D.body.find(x=>x.user_id===r.g.user_id&&x.k===k&&x.shown)?.val??'—';
   const extra=r=>{const d=h(`<span>${stat(r,'height')}<br>cm</span><span>${stat(r,'weight')}<br>kg</span>`,'flex gap-2 text-[10px] text-center text-slate-300');
     if(r.g.user_id!==uid()){const v=document.createElement('button');v.type='button';v.className='ux-btn';v.textContent=(r.mine?'💖 ':'🤍 ')+r.votes;
       v.onclick=async()=>{if(!need())return;const q=sb.from('look_votes');if(!fail(r.mine?await q.delete().eq('target',r.g.user_id).eq('voter',uid()):await q.insert({target:r.g.user_id,voter:uid()})))loadBoard()};d.append(v)}return d};
-  [['nam','Nam'],['nu','Nữ']].forEach(([g,n])=>{title(c2,'💫 Diện mạo '+n+' · Top 5');top5(c2,by(r=>r.look,r=>r.g?.gender===g&&r.g.avatar_url),r=>r.look,extra)});
-  if(uid()){const f=h('<summary class="cursor-pointer">⚙️ Chiều cao / Cân nặng của tôi</summary>','text-xs text-slate-300'),box=document.createElement('details');box.append(...f.childNodes);box.className=f.className;c2.append(box);
+  title(c2,'💫 Diện mạo · Top 5');
+  const lg=window.sxLookG||'nam',seg=h('','ux-seg');c2.append(seg);
+  [['nam','Nam'],['nu','Nữ']].forEach(([g,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',g===lg);b.onclick=()=>{window.sxLookG=g;draw()};seg.append(b)});
+  const looks=by(r=>r.look,r=>r.g?.gender===lg&&r.g.avatar_url);
+  if(looks.length)top5(c2,looks,r=>r.look,extra,'/100');
+  else{const box=h(`<p class="text-sm text-slate-300">Chưa có ai tham gia bảng ${lg==='nam'?'Nam':'Nữ'}. Bạn là người đầu tiên?</p><button type="button" class="ux-btn mt-3">+ Tải ảnh đại diện lên sàn</button>`,'border border-dashed border-slate-700 rounded-xl py-6 px-4 text-center');
+    box.querySelector('button').onclick=()=>{if(!need())return;const p=profiles.find(x=>x.owner_user_id===uid());if(p)openProfile(uid(),p);else showToast('Bạn cần niêm yết hồ sơ trước đã.','err')};c2.append(box)}
+  if(uid()){const f=h('<summary class="cursor-pointer">📏 Chiều cao / Cân nặng của tôi <span class="text-slate-400">(Tùy chọn · Tự ẩn/hiện được)</span></summary>','text-xs text-slate-200 bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 hover:border-sky-500/50'),box=document.createElement('details');box.append(...f.childNodes);box.className=f.className;c2.append(box);
     [['height','Chiều cao (cm)'],['weight','Cân nặng (kg)']].forEach(([k,label])=>{const cur=D.body.find(x=>x.user_id===uid()&&x.k===k);
       const line=h(`<input type="number" min="30" max="250" placeholder="${label}" value="${cur?.val??''}" class="w-28 rounded px-2 py-1 text-black"><label><input type="checkbox" ${cur?.shown?'checked':''}> Hiện</label><button type="button" class="ux-btn">Lưu</button>`,'flex items-center gap-2 mt-2');
       const [inp,lab,go]=line.children;
       go.onclick=async()=>{const val=Number(inp.value),q=sb.from('body_stats');if(inp.value&&!(Number.isInteger(val)&&val>=30&&val<=250))return showToast('Nhập số từ 30 đến 250.','err');
         if(!fail(inp.value?await q.upsert({user_id:uid(),k,val,shown:lab.firstElementChild.checked}):await q.delete().eq('user_id',uid()).eq('k',k))){showToast('Đã lưu.','ok');loadBoard()}};
       box.append(line)})}
-  title(c3,'💖 Tính cách · Top 5 được vote');top5(c3,by(r=>r.raw.tr,r=>r.on.tr),r=>r.raw.tr);
-  title(c3,'👑 Quán quân 12 nhóm');
-  const g2=h('','grid grid-cols-2 gap-2');c3.append(g2);
+  title(c3,'💖 Tính cách · Top 5 được vote');top5(c3,by(r=>r.raw.tr,r=>r.on.tr),r=>r.raw.tr,null,'vote');
+  title(list,'👑 Quán quân 12 nhóm tính cách');
+  const g2=h('','grid grid-cols-2 md:grid-cols-4 gap-2');list.append(g2);
   leaders().forEach(({n,top})=>{
     const p=top&&profiles.find(x=>x.code===top.code);
-    const d=h(`<div class="text-2xl leading-none">${TRAITS[n][0]}</div><div class="text-[11px] font-bold text-amber-200 mt-1">${esc(n)}</div><div class="text-sm font-black text-white truncate mt-1">${esc(p?p.name:'Chưa có')}</div><div class="text-[10px] text-slate-400">${p?esc(p.code)+' · '+top.votes+' vote':'—'}</div>`,'rounded-xl border border-amber-400/35 bg-slate-950/80 px-2 py-3 text-center cursor-pointer min-w-0');
+    const d=h(`<div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-200"><span class="text-base">${TRAITS[n][0]}</span>${esc(n)}</div><div class="text-sm font-black text-white truncate">${esc(p?p.name:'Chưa có')}</div><div class="text-[10px] text-slate-400">${p?esc(p.code)+' · '+top.votes+' vote':'—'}</div>`,'rounded-xl border border-amber-400/35 bg-slate-950/80 px-3 py-2 cursor-pointer min-w-0');
     d.onclick=()=>p&&openProfile(p.owner_user_id,p);
     g2.append(d);
   });
