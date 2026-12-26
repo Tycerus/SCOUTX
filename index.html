@@ -409,7 +409,11 @@
         </div>
 
         <div id="listingFormWrapper">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <div id="regKnown" class="hidden mb-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-xl p-3 text-xs">
+            <div><div id="regKnownText" class="text-slate-200"></div><div class="text-slate-400 mt-0.5">Lấy từ "Hồ sơ của tôi", bạn không cần nhập lại.</div></div>
+            <button type="button" onclick="editMyProfile()" class="ux-btn">Sửa</button>
+          </div>
+          <div id="regBasic" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
             <div>
               <label for="regFullName" class="block text-xs text-slate-300 mb-1">Họ và Tên <span class="text-rose-400">*</span></label>
               <input id="regFullName" type="text" placeholder="Nguyễn Văn A"
@@ -436,7 +440,7 @@
           </div>
 
           <div class="mt-3 text-sm">
-            <label for="regAchievements" class="block text-xs text-slate-300 mb-1">Danh sách thành tích <span class="text-rose-400">*</span></label>
+            <label for="regAchievements" class="block text-xs text-slate-300 mb-1">Thành tích (chỉ cần ít nhất 1) <span class="text-rose-400">*</span></label>
             <textarea id="regAchievements" rows="4"
               placeholder="- Top 100 Startup Wheel 2026&#10;- Giải thưởng cuộc thi học thuật...&#10;- Hoạt động CLB / dự án nổi bật..."
               class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></textarea>
@@ -2094,6 +2098,10 @@ log.innerHTML = hist.length
         return;
       }
 
+      // Lấy luôn thành tích đang gõ dở (chưa bấm "+ Thêm")
+      document.getElementById('regAchievements').commitPending?.();
+      if (!await loadMyDirectory()) { showToast('Chưa tải được hồ sơ của bạn, thử lại nhé.', 'err'); return; }
+
       const full_name = document.getElementById('regFullName').value.trim();
       const student_id = document.getElementById('regStudentId').value.trim();
       const school = document.getElementById('regSchool').value.trim();
@@ -2107,7 +2115,8 @@ log.innerHTML = hist.length
         el.oninput = () => el.classList.remove('!border-rose-500');
       });
       if (!full_name || !student_id || !school || !major || !achievements) {
-        showToast('Vui lòng điền đầy đủ Họ và Tên, MSSV, Trường, Ngành và Thành tích.', 'err');
+        if (!full_name || !student_id || !school || !major) { $id('regKnown').classList.add('hidden'); $id('regBasic').classList.remove('hidden'); }
+        showToast(!achievements ? 'Thêm ít nhất 1 thành tích để niêm yết.' : 'Vui lòng điền đầy đủ Họ và Tên, MSSV, Trường và Ngành.', 'err');
         return;
       }
       if (!optIn) {
@@ -2116,8 +2125,18 @@ log.innerHTML = hist.length
       }
 
       const btn = document.getElementById('regSubmitBtn');
+      if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'Đang gửi...';
+
+      // Lưu vào "Hồ sơ của tôi" để lần sau không phải nhập lại
+      $id('dirName').value = full_name;
+      $id('dirStudentId').value = student_id;
+      $id('dirSchool').value = school;
+      $id('dirMajor').value = major;
+      $id('dirAch').value = [...new Set(($id('dirAch').value + '\n' + achievements).split('\n').map(t => t.replace(/^🎖\s*/, '').trim()).filter(Boolean))].join('\n');
+      const saved = await persistDirectory();
+      if (saved.error) { btn.disabled = false; btn.textContent = 'Gửi đăng ký niêm yết'; showToast('Lỗi lưu hồ sơ: ' + saved.error.message, 'err'); return; }
 
       let evidence_path = null;
       const proof = document.getElementById('regEvidence').files[0];
@@ -2919,12 +2938,27 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       });
     })();
 
-    let dirLoadedFor = null;
-    async function loadMyDirectory() {
+    let dirLoadedFor = null, dirJob = Promise.resolve(true);
+    function loadMyDirectory() {
       const uid = session?.user?.id || null;
-      if (uid === dirLoadedFor) return;
-      dirLoadedFor = uid;
-      const { data } = uid ? await sb.rpc('get_my_directory') : { data: null };
+      if (uid !== dirLoadedFor) { dirLoadedFor = uid; dirJob = fetchMyDirectory(uid); }
+      return dirJob;
+    }
+    // Hồ sơ đã đủ 4 mục thì form niêm yết chỉ còn hỏi thành tích
+    function syncListingForm() {
+      const pairs = [['regFullName','dirName'],['regStudentId','dirStudentId'],['regSchool','dirSchool'],['regMajor','dirMajor']];
+      pairs.forEach(([a, b]) => $id(a).value = $id(b).value);
+      if (!$id('regAchievements').value.trim()) $id('regAchievements').value = $id('dirAch').value.replace(/^🎖\s*/gm, '');
+      const done = Boolean(session?.user) && pairs.every(([, b]) => $id(b).value.trim());
+      $id('regKnown').classList.toggle('hidden', !done);
+      $id('regBasic').classList.toggle('hidden', done);
+      $id('regKnownText').textContent = done ? pairs.map(([, b]) => $id(b).value.trim()).join(' · ') : '';
+    }
+    async function fetchMyDirectory(uid) {
+      const { data, error } = uid ? await sb.rpc('get_my_directory') : { data: null };
+      if (uid !== dirLoadedFor) return false;
+      if (error) { dirLoadedFor = null; return false; }
+      if (!uid) $id('regAchievements').value = '';
       const me = data?.[0] || {};
       $id('dirName').value = me.full_name || session?.user?.user_metadata?.full_name || '';
       $id('dirStudentId').value = me.student_id || '';
@@ -2941,16 +2975,14 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
         switchTab('market'); $id('myDirectory').open = true; $id('myDirectory').scrollIntoView();
         showToast('Bạn điền đầy đủ hồ sơ rồi bấm Lưu nhé.', 'ok');
       }
-      for (const [a,b] of [['regFullName','dirName'],['regStudentId','dirStudentId'],['regSchool','dirSchool'],['regMajor','dirMajor']]) if (!$id(a).value) $id(a).value = $id(b).value;
+      syncListingForm();
       $id('dirState').textContent = '';
+      return true;
     }
 
-    async function saveMyDirectory() {
-      if (!session?.user) { openAuthModal(); return; }
-      const name = $id('dirName').value.trim();
-      if (['dirName','dirStudentId','dirSchool','dirMajor'].some(id => !$id(id).value.trim())) { showToast('Vui lòng nhập đủ họ tên, MSSV, trường và ngành học.', 'err'); return; }
-      const { error } = await sb.rpc('save_my_directory', {
-        p_full_name: name,
+    function persistDirectory() {
+      return sb.rpc('save_my_directory', {
+        p_full_name: $id('dirName').value.trim(),
         p_school: $id('dirSchool').value.trim(),
         p_major: $id('dirMajor').value.trim(),
         p_achievements: formatAchievements($id('dirAch').value).map(t => '🎖 ' + t).join('\n'),
@@ -2959,10 +2991,18 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
         p_show_achievements: $id('dirShowAch').checked,
         p_hidden: [...document.querySelectorAll('[data-show]')].filter(c => !c.checked).map(c => c.dataset.show)
       });
+    }
+
+    async function saveMyDirectory() {
+      if (!session?.user) { openAuthModal(); return; }
+      const name = $id('dirName').value.trim();
+      if (['dirName','dirStudentId','dirSchool','dirMajor'].some(id => !$id(id).value.trim())) { showToast('Vui lòng nhập đủ họ tên, MSSV, trường và ngành học.', 'err'); return; }
+      const { error } = await persistDirectory();
       if (error) { showToast('Lỗi lưu hồ sơ: ' + error.message, 'err'); return; }
       await sb.auth.updateUser({ data: { full_name: name } });
       showToast('Đã lưu hồ sơ.', 'ok');
       $id('dirState').textContent = 'Đã lưu';
+      syncListingForm();
       await refreshAll();
     }
 
@@ -4185,6 +4225,7 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
       note.value = '';
       save([...lines(), line]);
     };
+    ta.commitPending = () => { if (note.value.trim()) add.click(); };
     note.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } };
     box.append(grp, item, note, add, list, total);
     ta.before(box);
