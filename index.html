@@ -3608,7 +3608,9 @@ async function send(text,file){
   let url=null,type=null;
   if(file){
     type=file.type.startsWith('video/')?'video':'image';
-    if(type==='video'&&!(await seconds(file)<=30.5))return showToast('Video phải dài tối đa 30 giây.','err');
+    if(type==='video'){const d=await seconds(file);
+      if(d===Infinity)return showToast('Không đọc được video này, hãy thử file MP4 (H.264).','err');
+      if(d>30.5)return showToast('Video phải dài tối đa 30 giây.','err');}
     if(type==='video'){
       if(file.size>83886080)return showToast('Video tối đa 80MB.','err');
       const {data,error}=await sb.functions.invoke('r2-upload',{body:{type:file.type,size:file.size}});
@@ -3624,7 +3626,23 @@ async function send(text,file){
       url=s.getPublicUrl(path).data.publicUrl;
     }
   }
-  return !fail(await sb.from('profile_posts').insert({user_id:uid(),body:text,media_url:url,media_type:type}));
+  const ok=!fail(await sb.from('profile_posts').insert({user_id:uid(),body:text,media_url:url,media_type:type}));
+  if(ok&&type==='video')party(url);
+  return ok;
+}
+async function party(url){
+  const r=await sb.from('video_rewards').select('label,amount').eq('url',url);
+  if(r.error||!r.data.length)return;
+  const total=r.data.reduce((t,x)=>t+x.amount,0);
+  const box=h(`<style>@keyframes sxPop{0%{transform:scale(.2)}60%{transform:scale(1.15)}80%{transform:scale(.95) rotate(-3deg)}100%{transform:scale(1)}}@keyframes sxFall{to{transform:translateY(110vh) rotate(540deg)}}</style>
+    <div style="animation:sxPop .6s;text-align:center;background:#0f172a;border:2px solid #fbbf24;border-radius:24px;padding:24px 36px;color:#fff">
+      <div style="font-size:48px;font-weight:900;color:#fbbf24">+${total}</div><b>CREDIT</b>
+      ${r.data.map(x=>`<div>${esc(x.label)} +${x.amount}</div>`).join('')}</div>`);
+  box.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden';
+  for(let i=0;i<40;i++){const c=document.createElement('span');c.textContent=['🎉','✨','🪙','🔥'][i%4];
+    c.style.cssText=`position:absolute;top:-40px;left:${Math.random()*100}%;font-size:24px;animation:sxFall ${1.5+Math.random()*1.5}s linear ${Math.random()*.5}s forwards`;box.append(c)}
+  document.body.append(box);navigator.vibrate?.([80,40,160]);setTimeout(()=>box.remove(),3500);
+  refreshAll();
 }
 async function feed(box,id){
   const r=await sb.from('profile_posts').select('*,post_likes(user_id),post_comments(count)').eq('user_id',id).order('created_at',{ascending:false}).limit(20);
