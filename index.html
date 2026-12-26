@@ -452,11 +452,18 @@
         <input id="dirSchool" maxlength="200" placeholder="Trường" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
         <input id="dirMajor" maxlength="200" placeholder="Ngành học" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400" />
         <textarea id="dirAch" rows="3" maxlength="2000" placeholder="Thành tích của bạn" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400"></textarea>
-        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirShowAch" type="checkbox" checked class="mt-0.5 accent-emerald-400" /> Hiện mục thành tích trên hồ sơ (bỏ tích để ẩn)</label>
-        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="dirVisible" type="checkbox" class="mt-0.5 accent-emerald-400" /> Cho phép thành viên đã đăng nhập xem họ tên, email, trường, ngành và thành tích của tôi.</label>
+        <div class="space-y-1.5 text-xs text-slate-300">
+          <div class="font-bold">👁 Cho thành viên đã đăng nhập xem (bỏ tích để ẩn):</div>
+          <label class="flex items-center gap-2"><input id="dirVisible" type="checkbox" checked class="accent-emerald-400" /> Họ tên (bỏ tích = ẩn cả hồ sơ)</label>
+          <label class="flex items-center gap-2"><input data-show="email" type="checkbox" checked class="accent-emerald-400" /> Email</label>
+          <label class="flex items-center gap-2"><input data-show="student_id" type="checkbox" checked class="accent-emerald-400" /> MSSV</label>
+          <label class="flex items-center gap-2"><input data-show="school" type="checkbox" checked class="accent-emerald-400" /> Trường</label>
+          <label class="flex items-center gap-2"><input data-show="major" type="checkbox" checked class="accent-emerald-400" /> Ngành học</label>
+          <label class="flex items-center gap-2"><input id="dirShowAch" type="checkbox" checked class="accent-emerald-400" /> Thành tích</label>
+          </div>
         <button type="button" onclick="saveMyDirectory()" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Lưu hồ sơ</button>
             <span id="dirState" role="status" class="ml-2 text-xs text-slate-400"></span>
-            <p class="text-xs text-slate-500">Nếu không cho phép xem, thông tin cá nhân ở trên được ẩn với thành viên khác. Mã và điểm trên bảng xếp hạng vẫn hiển thị.</p>
+            <p class="text-xs text-slate-500">Hồ sơ đã niêm yết bắt buộc hiện họ tên, trường và thành tích. Mã và điểm trên bảng xếp hạng vẫn hiển thị.</p>
           </div>
         </details>
         <div class="flex items-center justify-between">
@@ -2682,7 +2689,8 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       const trade = p ? `<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-slate-400 flex-1">${esc(tagOf(p))}</span>
           <button type="button" onclick="tradeFromProfile(${jsArg(p.code)})" class="px-4 py-2 rounded-xl font-bold bg-emerald-500 text-slate-950">Giao dịch mã này</button></div>` : '';
       const row = (label, value) => `<div class="flex justify-between gap-3 border-b border-slate-800 py-1.5"><span class="text-slate-400">${label}</span><span class="text-white text-right break-all">${esc(value || '—')}</span></div>`;
-      const info = m ? row('Email', m.email) + row('MSSV', m.student_id) + row('Trường', m.school) + row('Chuyên ngành', m.major)
+      const shown = m ? [['Email', m.email], ['MSSV', m.student_id], ['Trường', m.school], ['Chuyên ngành', m.major]].filter(x => x[1]) : [];
+      const info = m ? (shown.map(x => row(x[0], x[1])).join('') || '<div class="text-xs text-slate-400">Người này đã ẩn thông tin cá nhân.</div>')
         : `<div class="text-xs text-slate-400">${esc(errMsg || (session?.user ? 'Người này chưa công khai thông tin cá nhân.' : 'Đăng nhập để xem thông tin cá nhân.'))}</div>`;
       const own = userId && userId === session?.user?.id;
       const actions = own
@@ -2857,12 +2865,12 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
           if (mine !== seq) return;
           box.innerHTML = rows.length
             ? rows.map((m, i) => `<button type="button" data-i="${i}" class="block w-full text-left px-3 py-2 hover:bg-slate-800">
-                <span class="font-semibold text-white">${esc(m.full_name)}</span>${listedBadge(m.user_id)}<span class="block text-cyan-300 break-all">${esc(m.email)}</span></button>`).join('')
+                <span class="font-semibold text-white">${esc(m.full_name)}</span>${listedBadge(m.user_id)}<span class="block text-cyan-300 break-all">${esc(m.email || 'Email đã ẩn')}</span></button>`).join('')
             : `<div class="px-3 py-2 text-slate-400">${esc(failed ? 'Chưa tra được: ' + failed : 'Không tìm thấy. Bạn có thể nhập email bằng tay.')}</div>`;
           box.querySelectorAll('button').forEach(b => b.onclick = () => {
             const m = rows[b.dataset.i];
             input.value = m.full_name;
-            $id('sugEmail').value = m.email;
+            $id('sugEmail').value = m.email || '';
             box.classList.add('hidden');
             checkListed();
           });
@@ -2885,6 +2893,14 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       $id('dirMajor').value = me.major || '';
       $id('dirAch').value = me.achievements || '';
       $id('dirVisible').checked = Boolean(me.is_visible);
+      const listed = uid ? Boolean((await sb.from('profiles').select('code').eq('owner_user_id', uid).neq('status', 'delisted').limit(1)).data?.length) : false;
+      document.querySelectorAll('[data-show]').forEach(c => c.checked = Boolean(me.is_visible || (listed && c.dataset.show === 'school')) && !(me.hidden_fields || []).includes(c.dataset.show));
+      for (const c of [$id('dirVisible'), $id('dirShowAch'), document.querySelector('[data-show="school"]')]) { c.disabled = listed; if (listed) c.checked = true; }
+      if (!me.is_visible && !listed) document.querySelectorAll('[data-show]').forEach(c => c.checked = true);
+      if (uid && !(me.student_id && me.school && me.major)) {
+        switchTab('market'); $id('myDirectory').open = true; $id('myDirectory').scrollIntoView();
+        showToast('Bạn điền đầy đủ hồ sơ rồi bấm Lưu nhé.', 'ok');
+      }
       for (const [a,b] of [['regFullName','dirName'],['regStudentId','dirStudentId'],['regSchool','dirSchool'],['regMajor','dirMajor']]) if (!$id(a).value) $id(a).value = $id(b).value;
       $id('dirState').textContent = '';
     }
@@ -2892,6 +2908,7 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
     async function saveMyDirectory() {
       if (!session?.user) { openAuthModal(); return; }
       const name = $id('dirName').value.trim();
+      if (['dirName','dirStudentId','dirSchool','dirMajor'].some(id => !$id(id).value.trim())) { showToast('Vui lòng nhập đủ họ tên, MSSV, trường và ngành học.', 'err'); return; }
       const { error } = await sb.rpc('save_my_directory', {
         p_full_name: name,
         p_school: $id('dirSchool').value.trim(),
@@ -2899,7 +2916,8 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
         p_achievements: formatAchievements($id('dirAch').value).map(t => '🎖 ' + t).join('\n'),
         p_visible: $id('dirVisible').checked,
         p_student_id: $id('dirStudentId').value.trim(),
-        p_show_achievements: $id('dirShowAch').checked
+        p_show_achievements: $id('dirShowAch').checked,
+        p_hidden: [...document.querySelectorAll('[data-show]')].filter(c => !c.checked).map(c => c.dataset.show)
       });
       if (error) { showToast('Lỗi lưu hồ sơ: ' + error.message, 'err'); return; }
       await sb.auth.updateUser({ data: { full_name: name } });
