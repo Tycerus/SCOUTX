@@ -3701,7 +3701,7 @@ async function feed(box,id){
           <button type="button" class="text-xs font-bold px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 disabled:opacity-40">Đăng</button>
         </div>
       </div>
-    </div>`,'sx-card rounded-2xl p-3');
+    </div>`,'sx-card rounded-2xl p-3 col-span-2');
     const fileInput=f.querySelector('input[type=file]'),nameEl=f.querySelector('.file-name'),btn=f.querySelector('button');
     fileInput.onchange=()=>{nameEl.textContent=fileInput.files[0]?.name||''};
     btn.onclick=async()=>{
@@ -3714,9 +3714,9 @@ async function feed(box,id){
   if(!r.data.length)box.append(h('Chưa có bài viết.','text-sm text-slate-400 text-center py-4'));
   r.data.forEach(x=>{
     const liked=x.post_likes.some(l=>l.user_id===uid()),own=x.user_id===uid(),src=esc(x.media_url||'');
-    const media=x.media_type==='video'
-      ?`<video src="${src}" controls playsinline preload="metadata" class="w-full max-h-[28rem] bg-black object-contain"></video>`
-      :(src?`<img src="${src}" alt="" class="w-full max-h-[28rem] object-cover bg-slate-950">`:'');
+        const media=x.media_type==='video'
+      ?`<video src="${src}" controls playsinline preload="metadata" class="w-full h-64 sm:h-80 bg-black object-contain"></video>`
+      :(src?`<img src="${src}" alt="" class="w-full h-64 sm:h-80 object-cover bg-slate-950">`:'');
     const c=h(`
       <div class="flex items-start gap-3 px-3 pt-3">
         ${avaHtml(authorAva)}
@@ -3826,7 +3826,7 @@ window.sxExtra=(userId,p)=>{
   if(p){const won=leaders().filter(l=>l.top?.code===p.code);const medals=AURAS.flatMap(A=>top3(A).filter(x=>x.r.p.code===p.code).map(x=>`${MEDAL[x.rank-1]} Top ${x.rank} ${A[0]}`)).concat(won.map(l=>`👑 Top 1 ${l.n}`));if(medals.length)hero.append(h(medals.join(' · '),'w-full text-sm font-bold text-amber-300'))}
   const id=userId||p?.owner_user_id;if(!id)return;
   const rest=[];for(let n=hero.nextElementSibling;n;n=n.nextElementSibling)rest.push(n);
-  const nav=h(`<button class="${B}">Hồ sơ</button><button class="${B}">Bài viết</button>`,'flex gap-2'),box=h('','space-y-3');
+  const nav=h(`<button class="${B}">Hồ sơ</button><button class="${B}">Bài viết</button>`,'flex gap-2'),box=h('','grid grid-cols-2 gap-3 items-start');
   hero.after(nav);body.append(box);box.style.display='none';
   const [a,b]=nav.children,show=posts=>{rest.forEach(n=>n.style.display=posts?'none':'');box.style.display=posts?'':'none';a.classList.toggle('bg-emerald-600',!posts);b.classList.toggle('bg-emerald-600',posts);if(posts)feed(box,id)};
   a.onclick=()=>show(false);b.onclick=()=>show(true);a.classList.add('bg-emerald-600');
