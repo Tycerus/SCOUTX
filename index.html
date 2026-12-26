@@ -747,7 +747,7 @@
       <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-amber-300">🏆 Quỹ điểm BXH cố định (1.000.000 điểm)</div>
         <p class="text-slate-300 leading-relaxed">
-          Toàn bộ hồ sơ trên sàn (cả cũ lẫn mới) <strong class="text-white">chia nhau đúng 1.000.000 điểm</strong> theo tỷ trọng (<span class="font-mono text-white">reserve + điểm nền đã duyệt</span>). Một người tăng thì tỷ trọng những người khác tự chia lại.
+          Toàn bộ hồ sơ trên sàn (cả cũ lẫn mới) <strong class="text-white">chia nhau đúng 1.000.000 điểm</strong> theo công thức <span class="font-mono text-white">40% phần điểm thành tích + 60% phần đơn vị đang được mua</span>. Một người tăng thì phần của những người khác tự chia lại.
         </p>
       </div>
     </div>
@@ -1203,12 +1203,18 @@
     function tagOf(p) { return hiddenAch.has(p.owner_user_id) ? '' : (p.tag || ''); }
     function publicLabel(v) { return String(v || '').includes('@') ? maskEmail(v) : String(v || ''); }
 
-    // Điểm BXH = tỷ trọng (reserve + verified_base_points) trên quỹ 1.000.000 điểm
-    function weightOf(p) { return Number(p?.reserve || 0) + Math.max(0, Number(p?.verified_base_points || 0)); }
-    function pointsOf(p) {
-      const total = profiles.reduce((s, x) => s + weightOf(x), 0);
-      return total > 0 ? Math.round((weightOf(p) / total) * TOTAL_PIE) : 0;
+    // Điểm BXH = 1.000.000 × (40% phần thành tích + 60% phần đang được mua)
+    const W_ACH = 0.4, W_MARKET = 0.6;
+    const baseOf = p => Math.max(0, Number(p?.verified_base_points || 0));
+    const heldOf = p => Math.max(0, Number(p?.supply || 0));
+    function weightOf(p) {
+      const sum = f => profiles.reduce((t, x) => t + f(x), 0);
+      const base = sum(baseOf), held = sum(heldOf);
+      // một bên chưa có dữ liệu thì bên còn lại tính 100%
+      const wa = !base ? 0 : held ? W_ACH : 1, wm = !held ? 0 : base ? W_MARKET : 1;
+      return (wa ? wa * baseOf(p) / base : 0) + (wm ? wm * heldOf(p) / held : 0);
     }
+    function pointsOf(p) { return Math.round(weightOf(p) * TOTAL_PIE); }
 
     function getHoldingValue(p, qty) {
       if (!p || !qty || qty <= 0) return 0;
@@ -1266,7 +1272,7 @@
       document.getElementById('listFeeNote').textContent = Number(feeCfg.list_fee) > 0 ? `Phí lên sàn: ${fmt(feeCfg.list_fee)} credit` : '';
       session = s0;
       if (profErr) showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
-      else profiles = (profData || []).sort((a, b) => weightOf(b) - weightOf(a));
+      else { profiles = profData || []; profiles.sort((a, b) => weightOf(b) - weightOf(a)); }
       if (!selectedCode && profiles.length) selectedCode = profiles[0].code;
       const { data: refData } = await sb.rpc('sx_get_ref_prices');
       if (seq !== refreshSeq) return;
@@ -3620,9 +3626,9 @@ async function loadBoard(){
   const rows=profiles.map(p=>{const g=opt.find(x=>x.user_id===p.owner_user_id),f=(po.data||[]).find(x=>x.user_id===p.owner_user_id),votes=g?cnt[g.user_id]||0:0;
     const back=Object.fromEntries(['ach','look','tr'].map(k=>[k,+((bk.data||[]).find(x=>x.code===p.code&&x.pillar===k)?.qty||0)]));
     return{p,g,votes,back,on:{ach:f?.ach??true,look:!!g,tr:f?.trait??true},mine:g&&mine.has(g.user_id),raw:{ach:Math.max(0,+(p.verified_base_points??pointsOf(p))||0),look:votes,tr:D.traits.filter(x=>x.code===p.code).reduce((s,x)=>s+ +x.votes,0)}}});
-  ['ach','look','tr'].forEach(k=>{const A=Math.max(1,...rows.map(r=>r.raw[k])),Bk=Math.max(0,...rows.map(r=>r.back[k]));
-    // 70% điểm gốc + 30% lượng mua ủng hộ (chưa ai mua thì lấy 100% điểm gốc)
-    rows.forEach(r=>r[k]=!r.on[k]?0:Bk?70*r.raw[k]/A+30*r.back[k]/Bk:100*r.raw[k]/A)});
+  ['ach','look','tr'].forEach(k=>{const A=Math.max(1,...rows.map(r=>r.raw[k])),Bk=Math.max(20,...rows.map(r=>r.back[k]));
+    // 50% điểm gốc + 50% lượng mua ủng hộ
+    rows.forEach(r=>r[k]=!r.on[k]?0:50*r.raw[k]/A+50*r.back[k]/Bk)});
   rows.forEach(r=>r.aura=pointsOf(r.p));
   D.rows=rows;draw();renderProfileList();renderTrade();
   if(!$id('tab-squad').classList.contains('hidden'))renderShareCard();
@@ -3687,7 +3693,7 @@ function draw(){
     list.append(grid);
     return;
   }
-  title(list,'✨ Top 10 Aura · 45% Thành tích + 30% Diện mạo + 25% Tính cách');
+  title(list,'✨ Top 10 Aura · 40% thành tích + 60% lượng đang được mua');
   const hero=h('','ux-list');list.append(hero);ranking(hero,D.rows.slice(),'aura');
   const grid=h('','grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3 items-start');list.append(grid);
   const [c1,c2,c3]=[0,1,2].map(()=>{const c=h('','ux-list min-w-0');grid.append(c);return c});
@@ -3696,7 +3702,7 @@ function draw(){
     rows.slice(0,5).forEach((r,i)=>{row(box,i,{name:r.p.name||r.p.code,sub:r.p.code,value:(Math.round(val(r)*10)/10).toLocaleString('vi-VN'),pct:100*val(r)/max,p:r.p,img:r.g?.avatar_url,extra:extra?.(r)});
       box.lastElementChild.querySelector('.ux-val').insertAdjacentHTML('beforeend',`<small class="ml-1 text-[10px] opacity-60">${unit}</small>`)})};
   const by=(f,ok)=>D.rows.filter(r=>ok(r)&&f(r)>0).sort((a,b)=>f(b)-f(a));
-  title(c1,'🏆 Thành tích · Top 5');top5(c1,by(r=>r.raw.ach,r=>r.on.ach),r=>r.raw.ach,null,'pts');
+  title(c1,'🏆 Thành tích · Top 5');top5(c1,by(r=>r.ach,r=>r.on.ach),r=>r.ach,null,'/100');
   const stat=(r,k)=>D.body.find(x=>x.user_id===r.g.user_id&&x.k===k&&x.shown)?.val??'—';
   const extra=r=>{const d=h(`<span>${stat(r,'height')}<br>cm</span><span>${stat(r,'weight')}<br>kg</span>`,'flex gap-2 text-[10px] text-center text-slate-300');
     if(r.g.user_id!==uid()){const v=document.createElement('button');v.type='button';v.className='ux-btn';v.textContent=(r.mine?'💖 ':'🤍 ')+r.votes;
@@ -3715,7 +3721,7 @@ function draw(){
       go.onclick=async()=>{const val=Number(inp.value),q=sb.from('body_stats');if(inp.value&&!(Number.isInteger(val)&&val>=30&&val<=250))return showToast('Nhập số từ 30 đến 250.','err');
         if(!fail(inp.value?await q.upsert({user_id:uid(),k,val,shown:lab.firstElementChild.checked}):await q.delete().eq('user_id',uid()).eq('k',k))){showToast('Đã lưu.','ok');loadBoard()}};
       box.append(line)})}
-  title(c3,'💖 Tính cách · Top 5 được vote');top5(c3,by(r=>r.raw.tr,r=>r.on.tr),r=>r.raw.tr,null,'vote');
+  title(c3,'💖 Tính cách · Top 5');top5(c3,by(r=>r.tr,r=>r.on.tr),r=>r.tr,null,'/100');
   title(list,'👑 Quán quân 12 nhóm tính cách');
   const g2=h('','grid grid-cols-2 md:grid-cols-4 gap-2');list.append(g2);
   leaders().forEach(({n,top})=>{
