@@ -3396,7 +3396,7 @@ const item=r=>'<label class="block py-1"><input type="checkbox" value="'+r.id+'"
 const html=[...new Set(data.map(r=>r.grp))].map(grp=>{const rows=data.filter(r=>r.grp===grp),split=rows.some(r=>level(r)<LV.length);
 return '<p class="mt-3 font-bold text-emerald-300">'+esc(grp)+'</p>'+[...LV.map(v=>v[0]),'Khác'].map((name,i)=>{const part=rows.filter(r=>level(r)===i).sort((x,y)=>rank(x)-rank(y)||x.id-y.id);
 return part.length?(split?'<p class="mt-2 mb-1 border-b border-slate-700 font-semibold">'+(i<LV.length?'Cấp ':'')+name+'</p>':'')+part.map(item).join(''):''}).join('')}).join('');
-d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh minh chứng <span class="text-rose-400">* (bắt buộc)</span></label><input id="achEvidence" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="btn-close">Đóng</button>';
+d.innerHTML='<b>Bổ sung thành tích</b><div style="max-height:42vh;overflow:auto;color-scheme:dark">'+html+'</div><div class="mt-3 pt-2 border-t border-slate-700"><label class="block text-xs text-slate-300 mb-1">📎 Đính kèm ảnh hoặc PDF minh chứng <span class="text-rose-400">* (bắt buộc)</span></label><input id="achEvidence" type="file" accept="image/*,application/pdf" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white cursor-pointer" /></div><div id="cr" class="my-2"></div><button id="co" class="bg-emerald-600 rounded-xl px-3 py-2">Xem điểm offer</button> <button id="cx" class="btn-close">Đóng</button>';
 d.showModal();$id('cx').onclick=()=>d.close();
 const nw=document.createElement('div');nw.className='mt-3 pt-2 border-t border-slate-700';
 nw.innerHTML='<label class="block text-xs mb-1">Không có trong danh sách? (nhớ đính kèm ảnh ở trên)</label><input id="newAch" maxlength="150" placeholder="Tên giải / vị trí, đơn vị, năm" class="w-full text-black rounded px-2 py-1"><button type="button" class="ux-btn mt-2">Gửi chờ duyệt</button>';
@@ -4115,6 +4115,72 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   };
   const toast = window.showToast;
   window.showToast = (msg, type) => { toast(msg, type); window.sxNotify(msg, type); };
+})();
+</script>
+<script>
+/* Chọn thành tích theo nhóm + hạng mục thay cho ô tự gõ. Ô cũ được ẩn và chỉ dùng để lưu. */
+(() => {
+  // Barem lấy từ form "Đề xuất niêm yết" để chỉ phải sửa một nơi
+  const groups = [...document.querySelectorAll('#sugTagsGroup details')].map(d => ({
+    name: d.querySelector('summary').textContent.replace(/^\s*\d+\.\s*/, '').replace(/\s*\(.*/, '').trim(),
+    items: [...d.querySelectorAll('input')].map(i => ({ label: i.value, pts: Number(i.dataset.pts) }))
+  }));
+  const el = (tag, cls = '', text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+  const field = 'w-full min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-400';
+  const MARK = / \[\+(\d+)đ\]$/;
+
+  function picker(ta) {
+    const proto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    const box = el('div', 'space-y-2');
+    const grp = el('select', field), item = el('select', field), note = el('input', field);
+    grp.setAttribute('aria-label', 'Nhóm thành tích');
+    item.setAttribute('aria-label', 'Hạng mục / Cấp độ');
+    note.setAttribute('aria-label', 'Tên thành tích');
+    note.maxLength = 120;
+    note.placeholder = 'Ghi rõ (tùy chọn), VD: Startup Wheel 2026';
+    const add = el('button', 'ux-btn go', '+ Thêm'); add.type = 'button';
+    const list = el('div', 'ux-list'), total = el('div', 'text-xs font-bold text-amber-300');
+    groups.forEach((g, i) => grp.add(new Option(g.name, i)));
+    const fill = () => { item.replaceChildren(...groups[grp.value].items.map((x, i) => new Option(`${x.label} (+${x.pts}đ)`, i))); };
+    grp.onchange = fill; fill();
+
+    const lines = () => proto.get.call(ta).split('\n').map(t => t.replace(/^🎖\s*/, '').trim()).filter(Boolean);
+    function save(next) {
+      proto.set.call(ta, next.join('\n'));
+      render();
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function render() {
+      let sum = 0;
+      list.replaceChildren(...lines().map((line, i) => {
+        const pts = Number(line.match(MARK)?.[1] || 0);
+        sum += pts;
+        const row = el('div', 'ux-row');
+        const del = el('button', 'ux-btn', 'Xóa'); del.type = 'button';
+        del.onclick = () => save(lines().filter((_, j) => j !== i));
+        row.append(el('span', 'flex-1 min-w-0 break-words', line.replace(MARK, '')), el('span', 'ux-val ux-up', pts ? `+${pts}đ` : 'chưa phân loại'), del);
+        return row;
+      }));
+      total.textContent = `Tổng tự khai: ${sum.toLocaleString('vi-VN')} điểm (tạm tính, chưa cộng vào giá sàn)`;
+    }
+    add.onclick = () => {
+      const x = groups[grp.value].items[item.value];
+      // bỏ dấu ":" để bộ chuẩn hóa thành tích không viết lại dòng này
+      const detail = note.value.replace(/:/g, ' -').replace(/\s+/g, ' ').trim();
+      const line = `${x.label}${detail ? ' · ' + detail : ''} [+${x.pts}đ]`;
+      if (lines().includes(line)) return showToast('Mục này đã có trong danh sách.', 'err');
+      note.value = '';
+      save([...lines(), line]);
+    };
+    note.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } };
+    box.append(grp, item, note, add, list, total);
+    ta.before(box);
+    ta.hidden = true;
+    // trang gán .value khi tải hồ sơ, nên vẽ lại danh sách lúc đó
+    Object.defineProperty(ta, 'value', { get: () => proto.get.call(ta), set: v => { proto.set.call(ta, v); render(); } });
+    render();
+  }
+  ['dirAch', 'regAchievements'].forEach(id => picker(document.getElementById(id)));
 })();
 </script>
 <style>
