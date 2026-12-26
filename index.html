@@ -3551,7 +3551,7 @@ async function loadBoard(){
   ['ach','look','tr'].forEach(k=>{const A=Math.max(1,...rows.map(r=>r.raw[k])),Bk=Math.max(0,...rows.map(r=>r.back[k]));
     // 70% điểm gốc + 30% lượng mua ủng hộ (chưa ai mua thì lấy 100% điểm gốc)
     rows.forEach(r=>r[k]=!r.on[k]?0:Bk?70*r.raw[k]/A+30*r.back[k]/Bk:100*r.raw[k]/A)});
-  rows.forEach(r=>r.aura=.45*r.ach+.3*r.look+.25*r.tr);
+  rows.forEach(r=>r.aura=pointsOf(r.p));
   D.rows=rows;draw();renderProfileList();renderTrade();
   if(!$id('tab-squad').classList.contains('hidden'))renderShareCard();
 }
@@ -3578,7 +3578,7 @@ function ranking(box,rows,key,limit=10){
   rows.sort((a,b)=>b[key]-a[key]).slice(0,limit).forEach((r,i)=>{
     let v;const g=key==='look'&&r.g;
     if(g&&g.user_id!==uid()){v=document.createElement('button');v.type='button';v.className='ux-btn';v.textContent=(r.mine?'💖 ':'🤍 ')+r.votes;v.onclick=async()=>{if(!need())return;const q=sb.from('look_votes');if(!fail(r.mine?await q.delete().eq('target',g.user_id).eq('voter',uid()):await q.insert({target:g.user_id,voter:uid()})))loadBoard()}}
-    row(box,i,{name:r.p.name||r.p.code,sub:r.p.code,value:r[key].toFixed(1),pct:r[key],p:r.p,img:g&&g.avatar_url,extra:v})});
+    row(box,i,{name:r.p.name||r.p.code,sub:r.p.code,value:Math.round(r[key]).toLocaleString('vi-VN'),pct:100*r[key]/Math.max(1,...rows.map(x=>x[key])),p:r.p,img:g&&g.avatar_url,extra:v})});
 }
 function scouters(box,limit){
   if(!topGainers.length)empty(box,'Chưa có dữ liệu tuần này.');
@@ -3878,7 +3878,7 @@ window.sxHonors=()=>{
   [['AURA TỔNG HỢP','aura'],...AURAS.map(([n,k,g])=>[n.toUpperCase(),k,g])].forEach(([name,k,g])=>{
     const a=D.rows.filter(r=>(!g||r.g?.gender===g)&&r[k]>0),m=a.find(r=>isMe(r.p));if(!m)return;
     const rank=1+a.filter(r=>r[k]>m[k]).length,max=Math.max(...a.map(r=>r[k]));
-    if(rank<=10)out.push({name,rank,value:(k==='aura'?m.aura:100*m[k]/max).toFixed(1),unit:'ĐIỂM AURA',p:m.p});
+    if(rank<=10)out.push({name,rank,value:(k==='aura'?Math.round(m.aura).toLocaleString('vi-VN'):(100*m[k]/max).toFixed(1)),unit:(k==='aura'?'ĐIỂM BXH':'ĐIỂM AURA'),p:m.p});
   });
   return out;
 };
