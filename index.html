@@ -3398,7 +3398,7 @@ nw.querySelector('button').onclick=async e=>{
 d.onchange=e=>{if(e.target.type==='range')return;if(e.target.type==='checkbox')d.querySelector('[data-for="'+e.target.value+'"]').classList.toggle('hidden',!e.target.checked);$id('cr').innerHTML=''};
 $id('co').onclick=async()=>{const picks=[...d.querySelectorAll('input:checked')].map(c=>({id:Number(c.value),detail:d.querySelector('[data-for="'+c.value+'"]').value.trim()}));
 if(!picks.length||picks.some(a=>a.detail.length<4))return showToast('Hãy tích chọn và ghi tên, năm cho từng mục.','err'); 
-if(!$id('achEvidence')?.files?.length)return showToast('Vui lòng đính kèm ảnh minh chứng để AI quét xác nhận!','err');
+if(!$id('achEvidence')?.files?.length)return alert('Vui lòng đính kèm ảnh minh chứng.');
 const go=$id('co'),f=$id('achEvidence').files[0];go.disabled=true;
 const stop=m=>{go.disabled=false;alert(m)};
 const{data:o,error}=await sb.rpc('offer_from_checks',{p_picks:picks});if(error)return stop(error.message);
@@ -3406,7 +3406,7 @@ const up=await sb.storage.from('evidence').upload(session.user.id+'/'+Date.now()
 if(up.error)return stop('Lỗi tải minh chứng: '+up.error.message);
 const r=await sb.rpc('confirm_score',{p_id:o.id,p_points:o.total});if(r.error)return stop(r.error.message);
 d.close();showToast(r.data,'ok');await refreshAll()}};})();
-  <script>
+</script>
 <script>
 // Nhạc nền demo cho tab Tổng quan: tự tổng hợp bằng WebAudio, không cần file nhạc
 (()=>{
@@ -3809,7 +3809,7 @@ async function feed(box,id){
         const bar=h('','sx-bar');item.append(bar);
     v.ontimeupdate=()=>bar.style.width=(v.currentTime/v.duration*100||0)+'%';
     v.onclick=()=>{muted=!muted;v.muted=muted;v.play().catch(()=>{})};
-        who.onclick=()=>{const p=D.rows.find(r=>r.p.owner_user_id===x.user_id)?.p;shut();openProfile(x.user_id,p)};()=>{const p=D.rows.find(r=>r.p.owner_user_id===x.user_id)?.p;if(p){shut();openProfile(x.user_id,p)}};
+           who.onclick=()=>{const p=D.rows.find(r=>r.p.owner_user_id===x.user_id)?.p;shut();openProfile(x.user_id,p)};
     like.onclick=async()=>{if(!login())return;like.disabled=true;const q=sb.from('post_likes');
       if(!fail(liked?await q.delete().eq('post_id',x.id).eq('user_id',uid()):await q.insert({post_id:x.id,user_id:uid()}))){liked=!liked;n+=liked?1:-1;paint()}like.disabled=false};
     flag.onclick=async()=>{if(!login()||!confirm('Báo cáo video này?'))return;if(!fail(await sb.from('post_reports').insert({post_id:x.id,user_id:uid()})))showToast('Đã gửi báo cáo.','ok')};
