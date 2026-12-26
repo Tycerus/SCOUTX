@@ -2124,6 +2124,10 @@ log.innerHTML = hist.length
         return;
       }
 
+      await loadRubric();
+      const picks = rubricPicks(achievements);
+      if (rubric.length && !picks.length) { showToast('Chọn ít nhất 1 thành tích từ danh sách rồi bấm "+ Thêm".', 'err'); return; }
+
       const btn = document.getElementById('regSubmitBtn');
       if (btn.disabled) return;
       btn.disabled = true;
@@ -2164,6 +2168,10 @@ log.innerHTML = hist.length
         showToast('Lỗi gửi đăng ký: ' + error.message, 'err');
         return;
       }
+
+      // Chấm điểm sau khi hồ sơ đã được tạo (file minh chứng đã tải lên ở trên)
+      const scored = picks.length ? await scorePicks(picks) : null;
+      if (scored?.error) showToast('Đã gửi đơn nhưng chưa cộng được điểm: ' + scored.error.message + '. Bấm "Cập nhật thành tích" để thử lại.', 'err');
 
       showToast('Đã gửi đăng ký niêm yết! Hệ thống đang tạo mã, vui lòng chờ khoảng 10 giây.', 'ok');
       await loadMyListingRequest();
@@ -2938,6 +2946,26 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       });
     })();
 
+    let rubric = [];
+    async function loadRubric() {
+      if (rubric.length) return;
+      const { data } = await sb.from('ach_rubric').select('id,grp,label').order('id');
+      if (!data?.length) return;
+      rubric = data;
+      $id('regAchievements').setGroups?.([...new Set(data.map(r => r.grp))].map(name => ({ name, items: data.filter(r => r.grp === name) })));
+    }
+    // "Hạng mục · tên, năm" -> mục chấm điểm
+    function rubricPicks(text) {
+      return text.split('\n').map(line => {
+        const r = rubric.filter(x => line.startsWith(x.label + ' · ')).sort((a, b) => b.label.length - a.label.length)[0];
+        return r && { id: r.id, detail: line.slice(r.label.length + 3).trim() };
+      }).filter(p => p && p.detail.length >= 4);
+    }
+    async function scorePicks(picks) {
+      const offer = await sb.rpc('offer_from_checks', { p_picks: picks });
+      if (offer.error) return offer;
+      return sb.rpc('confirm_score', { p_id: offer.data.id, p_points: offer.data.total });
+    }
     let dirLoadedFor = null, dirJob = Promise.resolve(true);
     function loadMyDirectory() {
       const uid = session?.user?.id || null;
@@ -2959,6 +2987,7 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       if (uid !== dirLoadedFor) return false;
       if (error) { dirLoadedFor = null; return false; }
       if (!uid) $id('regAchievements').value = '';
+      else await loadRubric();
       const me = data?.[0] || {};
       $id('dirName').value = me.full_name || session?.user?.user_metadata?.full_name || '';
       $id('dirStudentId').value = me.student_id || '';
@@ -4173,7 +4202,7 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
 /* Chọn thành tích theo nhóm + hạng mục thay cho ô tự gõ. Ô cũ được ẩn và chỉ dùng để lưu. */
 (() => {
   // Barem lấy từ form "Đề xuất niêm yết" để chỉ phải sửa một nơi
-  const groups = [...document.querySelectorAll('#sugTagsGroup details')].map(d => ({
+  const baseGroups = [...document.querySelectorAll('#sugTagsGroup details')].map(d => ({
     name: d.querySelector('summary').textContent.replace(/^\s*\d+\.\s*/, '').replace(/\s*\(.*/, '').trim(),
     items: [...d.querySelectorAll('input')].map(i => ({ label: i.value, pts: Number(i.dataset.pts) }))
   }));
@@ -4182,6 +4211,7 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   const MARK = / \[\+(\d+)đ\]$/;
 
   function picker(ta) {
+    const groups = [...baseGroups];
     const proto = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
     const box = el('div', 'space-y-2');
     const grp = el('select', field), item = el('select', field), note = el('input', field);
@@ -4224,6 +4254,11 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
       if (lines().includes(line)) return showToast('Mục này đã có trong danh sách.', 'err');
       note.value = '';
       save([...lines(), line]);
+    };
+    ta.setGroups = next => {
+      groups.splice(0, groups.length, ...next);
+      grp.replaceChildren(...groups.map((g, i) => new Option(g.name, i)));
+      fill();
     };
     ta.commitPending = () => { if (note.value.trim()) add.click(); };
     note.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } };
