@@ -3608,11 +3608,11 @@ async function send(text,file){
   let url=null,type=null;
   if(file){
     type=file.type.startsWith('video/')?'video':'image';
-    if(type==='video'&&!(await seconds(file)<=20.5))return showToast('Video phải dài tối đa 20 giây.','err');
+    if(type==='video'&&!(await seconds(file)<=30.5))return showToast('Video phải dài tối đa 30 giây.','err');
     if(type==='video'){
-      if(file.size>52428800)return showToast('Video tối đa 50MB.','err');
+      if(file.size>83886080)return showToast('Video tối đa 80MB.','err');
       const {data,error}=await sb.functions.invoke('r2-upload',{body:{type:file.type,size:file.size}});
-      if(error||!data?.uploadUrl)return showToast('Không tạo được link tải video.','err');
+      if(error||!data?.uploadUrl){const st=error?.context?.status,why=await error?.context?.json?.().catch(()=>null);return showToast('Không tạo được link tải video'+(st?' (mã '+st+')':'')+': '+(why?.error||why?.message||error?.message||'không rõ'),'err')}
       const put=await fetch(data.uploadUrl,{method:'PUT',headers:{'Content-Type':file.type},body:file}).catch(()=>null);
       if(!put?.ok)return showToast('Tải video thất bại, thử lại nhé.','err');
       url=data.publicUrl;
