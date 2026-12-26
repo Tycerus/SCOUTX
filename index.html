@@ -2513,6 +2513,10 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
+      (invites || []).forEach(inv => {
+        const seen = (window.sxInvites ??= new Set());
+        if (!seen.has(inv.id)) { seen.add(inv.id); window.sxNotify?.('📩 Bạn có lời mời niêm yết hồ sơ'); }
+      });
       if (invites && invites.length) {
         const typed = Object.fromEntries([...invBox.querySelectorAll('input')].map(i => [i.id, i.value]));
         invBox.innerHTML = invites.map(inv => `
@@ -3692,6 +3696,7 @@ async function party(url){
   const r=await sb.from('video_rewards').select('label,amount').eq('url',url);
   if(r.error||!r.data.length)return;
   const total=r.data.reduce((t,x)=>t+x.amount,0);
+  window.sxNotify?.('🎉 +'+total+' credit · '+r.data.map(x=>x.label).join(', '));
   const box=h(`<style>@keyframes sxPop{0%{transform:scale(.2)}60%{transform:scale(1.15)}80%{transform:scale(.95) rotate(-3deg)}100%{transform:scale(1)}}@keyframes sxFall{to{transform:translateY(110vh) rotate(540deg)}}</style>
     <div style="animation:sxPop .6s;text-align:center;background:#0f172a;border:2px solid #fbbf24;border-radius:24px;padding:24px 36px;color:#fff">
       <div style="font-size:48px;font-weight:900;color:#fbbf24">+${total}</div><b>CREDIT</b>
@@ -4020,7 +4025,7 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
     const { data, error } = await sb.from('sx_messages').select('*')
       .or(`sender_id.eq.${id},recipient_id.eq.${id}`).order('id', { ascending: false }).limit(100);
     if (s !== seq || chatWith?.id !== id) return;
-    if (error) return log.replaceChildren(el('div', 'ux-empty', 'Chưa tải được tin nhắn.'));
+    if (error) return log.replaceChildren(el('div', 'ux-empty', 'Chưa tải được tin nhắn: ' + error.message));
     log.replaceChildren(...data.reverse().map(m => {
       const b = el('div', 'sx-msg' + (m.sender_id === me() ? ' mine' : ''), m.body);
       b.title = when(m.created_at);
@@ -4081,6 +4086,38 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   .sx-msg.mine{align-self:flex-end;background:#047857}
 </style>
 <style>
+  /* Thanh tab: chừa chỗ cho nút nổi, viền focus nằm trong nút để không bị cắt */
+  header nav{padding-top:6px;padding-bottom:6px}
+  header nav button{border-radius:.75rem;outline:none}
+  header nav button:focus-visible{outline:2px solid #fbbf24;outline-offset:-2px}
+  #sxTicker{position:absolute;top:100%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 12px 0;pointer-events:none}
+  #sxTicker div{max-width:min(100%,40rem);padding:6px 16px;border-radius:999px;border:1px solid #34d399;background:#0f172a;color:#d1fae5;font-size:.8rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:sxDrop .25s ease-out}
+  #sxTicker div.err{border-color:#fb7185;color:#fecdd3}
+  @keyframes sxDrop{from{opacity:0;transform:translateY(-8px)}}
+  @media (prefers-reduced-motion:reduce){#sxTicker div{animation:none}}
+</style>
+<script>
+/* Dải thông báo tức thì ngay dưới thanh tab: nhận mọi toast và tin trực tiếp */
+(() => {
+  const box = document.createElement('div');
+  box.id = 'sxTicker';
+  box.setAttribute('aria-live', 'polite');
+  document.querySelector('header').append(box);
+  window.sxNotify = (msg, type) => {
+    const text = String(msg || '');
+    if (!text || [...box.children].some(n => n.textContent === text)) return;
+    const line = document.createElement('div');
+    line.textContent = line.title = text;
+    line.className = type === 'err' ? 'err' : '';
+    box.append(line);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => line.remove(), 6000);
+  };
+  const toast = window.showToast;
+  window.showToast = (msg, type) => { toast(msg, type); window.sxNotify(msg, type); };
+})();
+</script>
+<style>
   #feedPop{position:fixed;top:0;left:0;right:0;z-index:70;padding:calc(.7rem + env(safe-area-inset-top,0px)) 1rem .7rem;text-align:center;font-size:.85rem;font-weight:700;color:#fff;background:linear-gradient(90deg,#1456d9,#12b886);box-shadow:0 8px 24px rgba(0,0,0,.4);transform:translateY(-120%);transition:transform .15s;pointer-events:none}
   #feedPop.show{transform:none}
 </style>
@@ -4125,6 +4162,7 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   function onNews(r) {
     list.querySelector('.ux-empty')?.remove();
     list.prepend(row(r));
+    window.sxNotify?.(r.msg);
     while (list.children.length > 50) list.lastChild.remove();
     if (r.actor_id === uid) return;
     if (!tab.classList.contains('hidden')) return ding();
