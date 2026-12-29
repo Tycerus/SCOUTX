@@ -769,7 +769,7 @@
       <li><strong class="text-white">Phí bán:</strong> 2% số credit rút về. Thành tích không có minh chứng được 50% điểm; bị xác nhận giả sẽ mất điểm và bị trừ thêm đúng bằng số đó.</li>
       <li><strong class="text-white">Phí và cổ tức:</strong> Lên sàn tốn <strong class="text-amber-300">100 credit</strong>. Mỗi lệnh mua trả thêm <strong class="text-amber-300">5%</strong>: 90% cho chủ mã, 10% vào quỹ cổ tức của mã đó. Quỹ chia lúc 21h Chủ nhật cho người đang giữ, theo Thành tích 45%, Diện mạo 30%, Tính cách 25%.</li>
       <li><strong class="text-white">Vừa mua đã thấy giá tăng:</strong> mỗi đơn vị mua làm giá tăng 0,3, nhưng rút ngay chỉ nhận lại số tiền mua trước phí, nên vẫn lỗ phí.</li>
-      <li><strong class="text-white">Nguồn credit khác:</strong> vòng quay mỗi ngày, vote tuần đoán trúng (chia 100 mỗi hạng mục), thưởng đăng video, 90% phí mua mã của bạn và cổ tức.</li>
+      <li><strong class="text-white">Thưởng đăng video</strong>: chỉ dành cho <strong class="text-amber-300">video flexing</strong> (khoe tài năng, thành tích của chính bạn), tối đa 30 giây. Video đầu tiên nhận 200 credit, mỗi video sau nhận 100, tối đa 3 video có thưởng mỗi ngày. Đăng đều mỗi ngày được thêm 10, 20, 30… đến 70 credit, sau 7 ngày hoặc khi nghỉ một ngày thì đếm lại.</li>
       <li><strong class="text-white">Giới hạn an toàn:</strong> Trần tối đa <strong class="text-white">40% ví</strong> cho mỗi mã. Chủ sở hữu mã <strong class="text-rose-400">không được tự mua mã của chính mình (0%)</strong>.</li>
       <li><strong class="text-white">Thưởng cộng đồng</strong> (chốt 21h Chủ nhật): Diện mạo tối đa +6 và Tính cách tối đa +4 (so với mã nhiều phiếu nhất), Sức hút +0.5 mỗi người đang giữ (tối đa +5).</li>
       <li><strong class="text-white">Giá có thể giảm:</strong> quá 4 tuần không có thành tích mới được duyệt thì mỗi tuần sau đó trừ 1 vào thưởng (tối đa 5). Thành tích bị 3 người báo cáo sẽ tạm không tính điểm cho đến khi xác minh xong.</li>
@@ -4375,7 +4375,7 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   const bar=document.createElement('button');
   bar.type='button';
   bar.style.cssText='display:none;width:100%;text-align:left;padding:12px 16px;border-radius:14px;border:1px solid #fbbf24;background:#7c2d12;color:#fff;font-weight:700;font-size:14px;cursor:pointer';
-  bar.textContent='🪫 Bạn còn dưới 100 credit! Đăng video (tối đa 30 giây) để kiếm thêm. Bấm vào đây →';
+    bar.textContent='🪫 Còn dưới 100 credit? Đăng video flexing: video đầu tiên +200, mỗi video sau +100 (tối đa 3 video/ngày). Bấm vào đây →';
   bar.onclick=()=>videoBtn.click();
   main.prepend(bar);
   const update=()=>{
