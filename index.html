@@ -742,12 +742,18 @@
     <p class="leading-relaxed">
       <strong class="text-white">ScoutX</strong> là nền tảng mô phỏng theo dõi và đánh giá uy tín sinh viên UEH theo phong cách bảng điện chứng khoán (iBoard). Mỗi người chơi mới được cấp sẵn <strong class="text-amber-300">1.000 credit mô phỏng</strong> để phát hiện, đặt niềm tin vào các hồ sơ tiềm năng và cạnh tranh vị trí trên bảng xếp hạng.
     </p>
-    <div class="grid md:grid-cols-2 gap-3 pt-1 text-sm">
+    <div class="grid md:grid-cols-2 gap-3 pt-1 text-xs">
       <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-emerald-400">💰 Credit mô phỏng (Giá giao dịch)</div>
-        <p class="text-slate-300 leading-relaxed">
+        <p id="ruleOld" class="text-slate-300 leading-relaxed">
           Mỗi mã có <strong>giá sàn = 10 + √điểm nền / 5</strong>, không có trần. Giá mua hiện tại = giá sàn + thưởng cộng đồng + 0.3 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
         </p>
+        <div id="ruleAura" class="hidden text-slate-300 leading-relaxed space-y-1">
+          <p><strong>Cơ chế giá 2 chiều (động theo thị trường):</strong></p>
+          <p>• <strong>Giá sàn</strong> = 10 + √điểm nền / 5. Giá không xuống dưới mức này.</p>
+          <p>• <strong>Giá hiện tại</strong> = (Giá sàn + 0.3 × S) × Hệ số Aura + thưởng cộng đồng (S: số đơn vị đang lưu hành).</p>
+          <p>• <strong>Hệ số Aura (0.85 – 1.25)</strong>: vị thế của hồ sơ so với trung bình toàn sàn, chốt 21h Chủ nhật, mỗi tuần đổi tối đa 0.05. Bạn bứt phá thì hệ số tăng; người khác vượt lên thì hệ số giảm.</p>
+        </div>
       </div>
       <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-amber-300">🏆 Quỹ điểm BXH cố định (1.000.000 điểm)</div>
@@ -849,8 +855,8 @@
   </div>
 
   <div class="glass rounded-2xl p-5 space-y-2">
-    <h3 class="font-normal text-base text-white">Hướng dẫn nhanh</h3>
-    <ol class="list-decimal list-inside space-y-1.5 text-sm leading-relaxed">
+    <h3 class="font-normal text-xs text-white">Hướng dẫn nhanh</h3>
+    <ol class="list-decimal list-inside space-y-1.5 text-xs leading-relaxed">
       <li>Đăng nhập bằng email sinh viên, xem giá sàn và giá hiện tại ở Hồ sơ niêm yết.</li>
       <li>Trước khi xác nhận, xem tổng credit, giá trung bình và mức trượt giá.</li>
       <li>Điểm nền được cộng khi niêm yết; thành tích chưa có minh chứng chỉ được 50%.</li>
@@ -1125,9 +1131,18 @@
     // Cùng công thức với SQL: giá sàn + thưởng cộng đồng (chốt Chủ nhật) + cung
     function crossAdj(p) { return Number(p?.bonus || 0); }
     function floorOf(p) { return Math.round((P0 + Math.sqrt(Math.max(Number(p?.verified_base_points || 0), 0)) / 5) * 100) / 100; }
-    function spotPrice(p) { return Math.max(1, floorOf(p) + crossAdj(p) + K * Number(p.supply)); }
-    function buyCost(p, n) { return Math.max(n * 1, n * (floorOf(p) + crossAdj(p)) + K * n * Number(p.supply) + K * (n * (n - 1)) / 2); }
-    function sellPayout(p, m) { return Math.max(m * 1, m * (floorOf(p) + crossAdj(p)) + K * m * Number(p.supply) - K * (m * (m + 1)) / 2); }
+    // Hệ số Aura do server chốt (bảng sx_aura); chưa có thì = 1, giá giữ như cũ
+    let auraCoef = {};
+    function coefOf(p) { return auraCoef[p?.code] || 1; }
+    function unitPrice(p, s) {
+      const f = floorOf(p), a = coefOf(p);
+      if (a === 1) return f + crossAdj(p) + K * s;
+      return Math.max(f, (f + K * s) * a + crossAdj(p));
+    }
+    function sumUnits(p, from, n) { let t = 0; for (let i = 0; i < n; i++) t += unitPrice(p, from + i); return t; }
+    function spotPrice(p) { return Math.max(1, unitPrice(p, Number(p.supply))); }
+    function buyCost(p, n) { return Math.max(n, sumUnits(p, Number(p.supply), n)); }
+    function sellPayout(p, m) { return Math.max(m, sumUnits(p, Number(p.supply) - m, m)); }
     function netSell(p, m) { const g = Math.round(sellPayout(p, m) * 100) / 100; return g - Math.round(g * 2) / 100; }
     function fmt(n) { return Number(n || 0).toFixed(2); }
 
@@ -1279,6 +1294,12 @@
       if (profErr) showToast('Lỗi tải dữ liệu hồ sơ: ' + profErr.message, 'err');
       else { profiles = profData || []; profiles.sort((a, b) => weightOf(b) - weightOf(a)); }
       if (!selectedCode && profiles.length) selectedCode = profiles[0].code;
+      const { data: auraData } = await sb.from('sx_aura').select('code,coef');
+      if (seq !== refreshSeq) return;
+      auraCoef = Object.fromEntries((auraData || []).map(r => [r.code, Number(r.coef)]));
+      const live = Object.keys(auraCoef).length > 0;
+      document.getElementById('ruleOld').classList.toggle('hidden', live);
+      document.getElementById('ruleAura').classList.toggle('hidden', !live);
       const { data: refData } = await sb.rpc('sx_get_ref_prices');
       if (seq !== refreshSeq) return;
       refPrices = Object.fromEntries((refData || []).map(r => [r.code, Number(r.price)]));
@@ -3436,9 +3457,14 @@ document.body.append(box);})();
 (()=>{const d=document.createElement('dialog');d.className='bg-slate-900 text-white rounded-2xl p-4 w-80 text-sm';document.body.append(d);
 const open=html=>{d.innerHTML=html+'<button class="btn-close" onclick="this.closest(\'dialog\').close()">Đóng</button>';d.showModal()};
 const bar=[...document.querySelectorAll('button')].find(b=>b.textContent==='🎡 Quay thưởng'), box=bar.parentElement;
-const seg=[['+5',25,'#047857'],['+10',20,'#0369a1'],['+20',18,'#1d4ed8'],['+50',17,'#7e22ce'],['Hụt',10,'#334155'],['Lucky',5,'#be185d'],['+100',5,'#b45309']];
+// Cần chạy update.sql trên server trước khi đưa file này lên
+const WHEEL_V2=true;
+// [nhãn, góc (độ, tổng 360), màu]
+const seg=WHEEL_V2
+?[['+15',55,'#047857'],['Hụt',40,'#334155'],['+75',40,'#0369a1'],['+35',45,'#1d4ed8'],['+300',20,'#b45309'],['+15',55,'#0f766e'],['Lucky',25,'#be185d'],['+150',35,'#7e22ce'],['+35',45,'#4338ca']]
+:[['+5',90,'#047857'],['+10',72,'#0369a1'],['+20',64.8,'#1d4ed8'],['+50',61.2,'#7e22ce'],['Hụt',36,'#334155'],['Lucky',18,'#be185d'],['+100',18,'#b45309']];
 const pt=(r,a)=>(300+r*Math.sin(a*Math.PI/180)).toFixed(1)+' '+(300-r*Math.cos(a*Math.PI/180)).toFixed(1);
-let acc=0,slices='';for(const [n,w,c] of seg){const s=acc*3.6,e=(acc+=w)*3.6;slices+='<path d="M300 300L'+pt(262,s)+'A262 262 0 0 1 '+pt(262,e)+'Z" fill="'+c+'" stroke="#fde68a" stroke-width="3"/><text transform="rotate('+((s+e)/2-90)+' 300 300)" x="545" y="310" text-anchor="end" font-size="'+(w<10?22:36)+'" font-weight="700" fill="#fff">'+n+'</text>'}
+let acc=0,slices='';for(const [n,w,c] of seg){const s=acc,e=(acc+=w);slices+='<path d="M300 300L'+pt(262,s)+'A262 262 0 0 1 '+pt(262,e)+'Z" fill="'+c+'" stroke="#fde68a" stroke-width="3"/><text transform="rotate('+((s+e)/2-90)+' 300 300)" x="545" y="310" text-anchor="end" font-size="'+(w<30?24:36)+'" font-weight="700" fill="#fff">'+n+'</text>'}
 let bulbs='';for(let k=0;k<20;k++){const[cx,cy]=pt(280,k*18).split(' ');bulbs+='<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="'+(k%2?'#fff7d1':'#fbbf24')+'"/>'}
 let ac,deg=0,busy=false;
 const beep=(f,at,len,type)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)};
@@ -3448,12 +3474,15 @@ d.className='wheel-dlg';
 const pop=t=>{const e=$id('pop');e.textContent=t;e.style.display='block';setTimeout(()=>{e.style.display='none';busy=false},3000)};
 $id('go').onclick=async()=>{if(busy)return;busy=true;ac=ac||new AudioContext();ac.resume();
 const{data,error}=await sb.rpc('daily_spin');if(error)return pop(error.message);
-const l=data.label,i=l.includes('may mắn')?4:l.includes('Lucky')?5:seg.findIndex(s=>l.split(' ')[0]===s[0]);
-const mid=(seg.slice(0,i).reduce((t,s)=>t+s[1],0)+seg[i][1]/2)*3.6;
+const l=data.label,key=l.includes('may mắn')?'Hụt':l.includes('Lucky')?'Lucky':l.split(' ')[0];
+const hits=seg.flatMap((x,n)=>x[0]===key?[n]:[]);
+if(!hits.length){await refreshAll();return pop(l)}
+const i=hits[Math.floor(Math.random()*hits.length)],miss=key==='Hụt';
+const mid=seg.slice(0,i).reduce((t,x)=>t+x[1],0)+seg[i][1]/2;
 deg=deg-(deg%360)+2160-mid;$id('wh').style.transform='rotate('+deg+'deg)';
 for(let k=0;k<36;k++)beep(700+(k%2)*200,4*Math.pow(k/36,1.8),.05,'square');
-if(i!==4)[523,659,784,1047].forEach((f,n)=>beep(f,4.1+n*.14,.4,'triangle'));else[330,247].forEach((f,n)=>beep(f,4.1+n*.25,.4,'sawtooth'));
-setTimeout(async()=>{pop(i===4?l:'🎉 '+l);
+if(!miss)[523,659,784,1047].forEach((f,n)=>beep(f,4.1+n*.14,.4,'triangle'));else[330,247].forEach((f,n)=>beep(f,4.1+n*.25,.4,'sawtooth'));
+setTimeout(async()=>{pop(miss?l:'🎉 '+l);
 if(seg[i][0][0]==='+'){await new Promise(r=>setTimeout(r,1600));if(d.open){const b=$id('go').getBoundingClientRect();fxFrom={x:b.left+b.width/2,y:b.top+b.height/2};d.close()}}
 await refreshAll();lucky()},4100)}};
 const lucky=async()=>{if(!session?.user)return;const{data}=await sb.from('spin_log').select('lucky_until').gt('lucky_until',new Date().toISOString()).limit(1);bar.textContent=data?.length?'🎡 Quay thưởng · 🍀 Lucky Scout':'🎡 Quay thưởng'};
@@ -3747,7 +3776,7 @@ function pillars(hero,p){
       if(fail(await sb.rpc('buy_pillar',{p_code:p.code,p_qty:q,p_pillar:k}))){buy.disabled=false;return}
       showToast('Đã mua.','ok');await refreshAll();await loadBoard();routeProfile()};
     grid.append(c)});
-  card.append(h(`Giá ${fmt(spotPrice(p))} = sàn ${fmt(floorOf(p))} + thưởng ${fmt(p.bonus)} + cung cầu ${fmt(K*p.supply)}<br>Thưởng: Diện mạo ${fmt(p.bonus_look)} · Tính cách ${fmt(p.bonus_trait)} · Sức hút ${fmt(p.bonus_hold)}${Number(p.idle_penalty)?` · Đứng yên −${fmt(p.idle_penalty)}`:''}`,'text-xs text-slate-300'));
+  card.append(h(`Giá ${fmt(spotPrice(p))} = sàn ${fmt(floorOf(p))} + thưởng ${fmt(p.bonus)} + cung cầu ${fmt(K*p.supply)}${coefOf(p)!==1?` · Hệ số Aura ×${coefOf(p).toFixed(2)} (nhân vào sàn + cung cầu, không thấp hơn sàn)`:''}<br>Thưởng: Diện mạo ${fmt(p.bonus_look)} · Tính cách ${fmt(p.bonus_trait)} · Sức hút ${fmt(p.bonus_hold)}${Number(p.idle_penalty)?` · Đứng yên −${fmt(p.idle_penalty)}`:''}`,'text-xs text-slate-300'));
   if(own){const f=h(`<div class="text-xs text-slate-300">Hướng niêm yết của tôi:</div><label><input type="checkbox" ${r.on.ach?'checked':''}> Thành tích</label> <label><input type="checkbox" ${r.on.tr?'checked':''}> Tính cách</label> <label>Diện mạo <select class="text-black rounded"><option value="">Không tham gia</option><option value="nam">Nam</option><option value="nu">Nữ</option></select></label> <button class="${B}">Lưu</button>`,'text-sm text-white flex flex-wrap items-center gap-3');
     const [a,t]=f.querySelectorAll('input'),s=f.querySelector('select');s.value=r.g?.gender||'';
     f.querySelector('button').onclick=async()=>{const url=session.user.user_metadata?.avatar_url;if(s.value&&!url)return showToast('Bạn cần tải ảnh đại diện trước.','err');
