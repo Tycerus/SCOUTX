@@ -1694,7 +1694,7 @@
         if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để bắt đầu phân bổ credit.';
         else if (p.status === 'delisted') warningMsg = `Mã ${p.code} đã hủy niêm yết, chỉ có thể rút phân bổ.`;
         else if (isSelf) warningMsg = 'Luật MVP: Chính chủ không được tự phân bổ vào mã của chính mình (0%).';
-        else if (total > Number(wallet.gold) + 0.001) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(total)}, hiện có ${fmt(wallet.gold)}).`;
+        else if (total > Number(wallet.gold) + 0.001) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(total)}, hiện có ${fmt(wallet.gold)}). 🎬 Đăng video để kiếm thêm credit!`;
         else if (projected > capAmount + 0.001) warningMsg = `Vượt trần 40% mỗi ví / 1 mã (Tối đa ${fmt(capAmount)} credit cho mã ${p.code}).`;
 
         btn.textContent = isBusy ? 'Đang xử lý...' : pillarSel ? `Phân bổ vào ${ASPECTS.find(a => a[0] === pillarSel)[1]}` : 'Chọn khía cạnh để phân bổ';
@@ -4368,5 +4368,23 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   .fx-coin{width:28px;height:28px;border-radius:50%;border:3px solid #f59e0b;background:#fde047;color:#92400e;font:900 14px/22px system-ui;text-align:center;box-shadow:0 0 12px #fbbf24}
   .fx-plus{color:#fde047;font-weight:900;font-size:20px;text-shadow:0 2px 8px #000}
 </style>
+  <script>
+(()=>{
+  const main=document.querySelector('main'), videoBtn=[...document.querySelectorAll('nav button')].find(b=>b.textContent==='🎬 Video');
+  if(!main||!videoBtn)return;
+  const bar=document.createElement('button');
+  bar.type='button';
+  bar.style.cssText='display:none;width:100%;text-align:left;padding:12px 16px;border-radius:14px;border:1px solid #fbbf24;background:#7c2d12;color:#fff;font-weight:700;font-size:14px;cursor:pointer';
+  bar.textContent='🪫 Bạn còn dưới 100 credit! Đăng video (tối đa 30 giây) để kiếm thêm. Bấm vào đây →';
+  bar.onclick=()=>videoBtn.click();
+  main.prepend(bar);
+  const update=()=>{
+    const low=!!session?.user && !!wallet.user_id && Number(wallet.gold)<100;
+    bar.style.display=low?'block':'none';
+  };
+  update();
+  setInterval(update,2000);
+})();
+</script>
 </body>
 </html>
