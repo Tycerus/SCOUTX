@@ -3474,7 +3474,7 @@ d.className='wheel-dlg';
 const pop=t=>{const e=$id('pop');e.textContent=t;e.style.display='block';setTimeout(()=>{e.style.display='none';busy=false},3000)};
 $id('go').onclick=async()=>{if(busy)return;busy=true;ac=ac||new AudioContext();ac.resume();
 const{data,error}=await sb.rpc('daily_spin');if(error)return pop(error.message);
-const l=data.label,key=l.includes('may mắn')?'Hụt':l.includes('Lucky')?'Lucky':l.split(' ')[0];
+const l=data.label,isBonus=l.includes('x2 Lucky'),baseNum=isBonus?'+'+(parseInt(l.replace(/\D/g,''),10)/2):l.split(' ')[0],key=l.includes('may mắn')?'Hụt':(l.includes('Lucky')&&!isBonus)?'Lucky':baseNum;
 const hits=seg.flatMap((x,n)=>x[0]===key?[n]:[]);
 if(!hits.length){await refreshAll();return pop(l)}
 const i=hits[Math.floor(Math.random()*hits.length)],miss=key==='Hụt';
