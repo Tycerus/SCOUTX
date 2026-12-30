@@ -444,6 +444,12 @@
             </div>
           </div>
 
+          <div class="mt-3 text-sm" id="regCodeBox">
+            <label for="regCode" class="block text-xs text-slate-300 mb-1">Mã IPO mong muốn <span class="text-rose-400">*</span></label>
+            <input id="regCode" maxlength="4" autocomplete="off" placeholder="3-4 ký tự, ví dụ: TAI" oninput="checkRegCode()"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white uppercase outline-none focus:border-emerald-400">
+            <p id="regCodeHint" class="text-xs text-slate-400 mt-1">Chữ A-Z hoặc số, bắt đầu bằng chữ.</p>
+          </div>
           <div class="mt-3 text-sm">
             <label for="regAchievements" class="block text-xs text-slate-300 mb-1">Thành tích (chỉ cần ít nhất 1) <span class="text-rose-400">*</span></label>
             <textarea id="regAchievements" rows="4"
@@ -2129,12 +2135,26 @@ log.innerHTML = hist.length
       return data;
     }
 
+    // Trả về mã hợp lệ, hoặc false nếu chưa dùng được (server kiểm tra lại khi gửi)
+    function checkRegCode() {
+      const input = document.getElementById('regCode'), hint = document.getElementById('regCodeHint');
+      const code = input.value.trim().toUpperCase();
+      const bad = !/^[A-Z][A-Z0-9]{2,3}$/.test(code) ? 'Mã gồm 3-4 ký tự A-Z hoặc số, bắt đầu bằng chữ.'
+        : profiles.some(p => String(p.code).toUpperCase() === code) ? `Mã ${code} đã có người dùng.` : '';
+      hint.textContent = bad || `✓ Mã ${code} còn trống.`;
+      hint.className = 'text-xs mt-1 ' + (bad ? 'text-rose-400' : 'text-emerald-400');
+      return bad ? false : code;
+    }
+
     async function submitListingRequest() {
       if (!session?.user) {
         openAuthModal();
         showToast('Vui lòng đăng nhập bằng email sinh viên trước khi đăng ký niêm yết.', 'err');
         return;
       }
+
+      const desired_code = wallet?.owner_code ? null : checkRegCode();
+      if (desired_code === false) { showToast(document.getElementById('regCodeHint').textContent, 'err'); document.getElementById('regCode').focus(); return; }
 
       // Lấy luôn thành tích đang gõ dở (chưa bấm "+ Thêm")
       document.getElementById('regAchievements').commitPending?.();
@@ -2189,6 +2209,7 @@ log.innerHTML = hist.length
       }
       const { error } = await sb.from('listing_requests').insert({
         evidence_path,
+        desired_code,
         user_id: session.user.id,
         email: session.user.email,
         full_name,
