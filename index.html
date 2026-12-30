@@ -752,11 +752,11 @@
       <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 space-y-1">
         <div class="font-bold text-emerald-400">💰 Credit mô phỏng (Giá giao dịch)</div>
         <p id="ruleOld" class="text-slate-300 leading-relaxed">
-          Mỗi mã có <strong>giá sàn = 10 + √điểm nền / 5</strong>, không có trần. Giá mua hiện tại = giá sàn + thưởng cộng đồng + 0.3 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
+          Mỗi mã có <strong>giá sàn = 10 + điểm nền / 50 (tối đa 50)</strong>, không có trần. Giá mua hiện tại = giá sàn + thưởng cộng đồng + 0.3 × số đơn vị đang lưu hành (S). Rút phân bổ không nhận thấp hơn giá sàn tại thời điểm rút.
         </p>
         <div id="ruleAura" class="hidden text-slate-300 leading-relaxed space-y-1">
           <p><strong>Cơ chế giá 2 chiều (động theo thị trường):</strong></p>
-          <p>• <strong>Giá sàn</strong> = 10 + √điểm nền / 5. Giá không xuống dưới mức này.</p>
+          <p>• <strong>Giá sàn</strong> = 10 + điểm nền / 50 (tối đa 50). Giá không xuống dưới mức này.</p>
           <p>• <strong>Giá hiện tại</strong> = (Giá sàn + 0.3 × S) × Hệ số Aura + thưởng cộng đồng (S: số đơn vị đang lưu hành).</p>
           <p>• <strong>Hệ số Aura (0.85 – 1.25)</strong>: vị thế của hồ sơ so với trung bình toàn sàn, chốt 21h Chủ nhật, mỗi tuần đổi tối đa 0.05. Bạn bứt phá thì hệ số tăng; người khác vượt lên thì hệ số giảm.</p>
         </div>
@@ -1136,7 +1136,7 @@
     let isBusy = false;
     // Cùng công thức với SQL: giá sàn + thưởng cộng đồng (chốt Chủ nhật) + cung
     function crossAdj(p) { return Number(p?.bonus || 0); }
-    function floorOf(p) { return Math.round((P0 + Math.sqrt(Math.max(Number(p?.verified_base_points || 0), 0)) / 5) * 100) / 100; }
+    function floorOf(p) { return Math.round((P0 + Math.min(Math.max(Number(p?.verified_base_points || 0), 0) / 50, 40)) * 100) / 100; }
     // Hệ số Aura do server chốt (bảng sx_aura); chưa có thì = 1, giá giữ như cũ
     let auraCoef = {};
     function coefOf(p) { return auraCoef[p?.code] || 1; }
@@ -1496,7 +1496,9 @@
         const status = matchedProfile?.status || item.status || 'active';
 
         const statusBadge =
-          status === 'watchlist'
+          status === 'delisting'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-sans">Chờ hủy</span>'
+            : status === 'watchlist'
             ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-sans">Watchlist</span>'
             : status === 'delisted'
               ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-sans">Hủy niêm yết</span>'
@@ -1579,8 +1581,11 @@
         ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Đã niêm yết: ${esc(wallet.owner_code)}</span>`
         : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600 font-semibold">👤 Scout (Người chơi)</span>`;
 
-      const pnl = totalEquity - INITIAL_CREDIT;
-      const pnlPct = (pnl / INITIAL_CREDIT) * 100;
+      // Lời/lỗ chỉ từ mua bán: tiền bán (trừ phí) + giá trị đang giữ - tiền mua (gồm phí)
+      const spent = txLog.reduce((s, t) => s + (t.action === 'buy' ? Number(t.amount || 0) + Number(t.fee || 0) : 0), 0);
+      const got = txLog.reduce((s, t) => s + (t.action === 'sell' ? Number(t.amount || 0) - Number(t.fee || 0) : 0), 0);
+      const pnl = got + (totalEquity - Number(wallet.gold || 0)) - spent;
+      const pnlPct = spent > 0 ? (pnl / spent) * 100 : 0;
       const pnlClass = pnl > 0 ? 'text-emerald-400' : pnl < 0 ? 'text-rose-400' : 'text-slate-300';
       const sign = pnl > 0 ? '+' : '';
 
@@ -1636,6 +1641,34 @@
       renderAll();
       if (window.innerWidth < 1024) document.getElementById('tradePanel').scrollIntoView({ behavior: 'smooth' });
     }
+    // Hủy niêm yết: 3 ngày chờ, 7 ngày mới được niêm yết lại (server kiểm tra lại)
+    const closedOf = p => p.status === 'delisting' || p.status === 'delisted';
+    function leftText(from, days) {
+      const ms = from ? new Date(from).getTime() + days * 864e5 - Date.now() : 0;
+      if (ms <= 0) return '';
+      const h = Math.ceil(ms / 36e5);
+      return h > 24 ? `${Math.floor(h / 24)} ngày ${h % 24} giờ` : `${h} giờ`;
+    }
+    async function delistAction(fn, code) {
+      if (fn === 'request_delist' && !confirm(`Hủy niêm yết mã ${code}?\n\nLệnh mua bị khóa ngay. Sau 3 ngày hệ thống hoàn credit cho người đang giữ theo giá thấp hơn giữa giá thị trường và giá sàn. Bạn có thể rút yêu cầu trong 3 ngày này.`)) return;
+      const { error } = await sb.rpc(fn, { p_code: code });
+      if (error) return showToast(error.message, 'err');
+      showToast(fn === 'request_delist' ? 'Đã yêu cầu hủy niêm yết.' : 'Đã rút yêu cầu hủy.', 'ok');
+      await refreshAll();
+    }
+    function delistControls(p, isSelf) {
+      const btn = (text, call, off) => `<button type="button" onclick="event.stopPropagation(); ${call}" class="ux-btn" ${off ? 'disabled' : ''}>${text}</button>`;
+      if (p.status === 'delisting') {
+        const left = leftText(p.delist_requested_at, 3);
+        return `<span class="ux-tag">Chờ hủy · ${left ? 'còn ' + left : 'đang thanh lý'}</span>` + (isSelf && left ? btn('Rút yêu cầu hủy', `delistAction('cancel_delist', ${jsArg(p.code)})`) : '');
+      }
+      if (p.status === 'delisted') {
+        const wait = leftText(p.delisted_at, 7);
+        return '<span class="ux-tag">Hủy niêm yết</span>' + (isSelf && p.delisted_at ? btn(wait ? 'Niêm yết lại sau ' + wait : 'Xin niêm yết lại', `requestRelistProfile(${jsArg(p.code)})`, wait) : '');
+      }
+      return isSelf ? btn('Hủy niêm yết', `delistAction('request_delist', ${jsArg(p.code)})`) : '';
+    }
+
     function renderProfileList() {
       const list = document.getElementById('profileList');
       document.getElementById('profileCount').textContent = `(${profiles.length} mã)`;
@@ -1660,8 +1693,7 @@
                 <span class="ux-sub">Lưu hành ${p.supply} · Bạn giữ ${owned}${p.title_badge ? ' · ' + esc(p.title_badge) : ''}</span>
               </div>
               ${isSelf ? '<span class="ux-tag">Chính chủ (0%)</span>' : ''}
-              ${p.status === 'delisted' ? `<span class="ux-tag">Hủy niêm yết</span>
-                <button type="button" onclick="event.stopPropagation(); requestRelistProfile(${jsArg(p.id)})" class="ux-btn">Xin niêm yết lại</button>` : ''}
+              ${delistControls(p, isSelf)}
               <div class="ux-val"><span class="ux-up">${fmt(spotPrice(p))}</span> <span class="ux-sub">${pointsOf(p).toLocaleString()} điểm</span></div>
               <button type="button" onclick="event.stopPropagation(); selectProfile(${jsArg(p.code)})" class="ux-btn">Xem trang</button>
             </div>
@@ -1719,7 +1751,7 @@
         estRatio.textContent = `${totalEquity > 0 ? ((projected / totalEquity) * 100).toFixed(1) : 0}%`;
 
         if (!loggedIn) warningMsg = 'Vui lòng đăng nhập để bắt đầu phân bổ credit.';
-        else if (p.status === 'delisted') warningMsg = `Mã ${p.code} đã hủy niêm yết, chỉ có thể rút phân bổ.`;
+        else if (closedOf(p)) warningMsg = `Mã ${p.code} ${p.status === 'delisting' ? 'đang chờ hủy' : 'đã hủy'} niêm yết, chỉ có thể rút phân bổ.`;
         else if (isSelf) warningMsg = 'Luật MVP: Chính chủ không được tự phân bổ vào mã của chính mình (0%).';
         else if (total > Number(wallet.gold) + 0.001) warningMsg = `Không đủ credit khả dụng (Cần ${fmt(total)}, hiện có ${fmt(wallet.gold)}). 🎬 Đăng video để kiếm thêm credit!`;
         else if (projected > capAmount + 0.001) warningMsg = `Vượt trần 40% mỗi ví / 1 mã (Tối đa ${fmt(capAmount)} credit cho mã ${p.code}).`;
@@ -1771,7 +1803,8 @@
           ? await sb.rpc('buy_pillar', { p_code: p.code, p_qty: qty, p_pillar: pillar })
           : await sb.rpc('execute_trade', { p_code: p.code, p_action: mode, p_qty: qty });
         if (error) throw error;
-        const amount = data?.amount ?? data?.[0]?.amount;
+        let amount = data?.amount ?? data?.[0]?.amount;
+        if (mode === 'sell' && amount != null) amount -= Math.round(amount * 2) / 100; // phí bán 2%
         const label = mode === 'buy' ? 'Phân bổ' : 'Rút phân bổ';
          playSfx(mode === 'buy' ? 'buy' : 'sell');
         showToast(`${label} thành công ${qty} đơn vị mã ${p.code}${amount != null ? ` (${fmt(amount)} credit)` : ''}.`, 'ok');
@@ -1832,7 +1865,8 @@
    const byCode = {};
 for (const t of txLog) {
   const code = t.profile_code;
-  if (!byCode[code]) byCode[code] = { buyQty: 0, buyAmt: 0, sellQty: 0, sellAmt: 0 };
+  if (!byCode[code]) byCode[code] = { buyQty: 0, buyAmt: 0, sellQty: 0, sellAmt: 0, fees: 0 };
+  byCode[code].fees += Number(t.fee || 0);
   const q = Number(t.qty || 0), a = Number(t.amount || 0);
   if (t.action === 'buy') { byCode[code].buyQty += q; byCode[code].buyAmt += a; }
   else { byCode[code].sellQty += q; byCode[code].sellAmt += a; }
@@ -1843,7 +1877,7 @@ const hist = Object.entries(byCode).map(([code, d]) => {
   const mark = getHoldingValue(p, held);
   const buyPx = d.buyQty > 0 ? d.buyAmt / d.buyQty : 0;
   const sellPx = d.sellQty > 0 ? d.sellAmt / d.sellQty : (held > 0 ? mark / held : 0);
-  const pnl = d.sellAmt + mark - d.buyAmt;
+  const pnl = d.sellAmt + mark - d.buyAmt - d.fees;
   return { code, p, ...d, buyPx, sellPx, pnl, sold: d.sellQty > 0 };
 }).sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
 const rowsHtml = hist.map(x => {
@@ -2700,9 +2734,9 @@ const isStudentEmail = v => EMAIL_NGOAI_LE.includes(v.trim().toLowerCase()) || /
       showToast('Đã gửi đề xuất niêm yết.', 'ok');
     }
 
-    async function requestRelistProfile(profileId) {
+    async function requestRelistProfile(code) {
       if (!session?.user) { openAuthModal(); return; }
-      const { error } = await sb.rpc('request_relist', { p_profile_id: profileId });
+      const { error } = await sb.rpc('request_relist', { p_code: code });
       if (error) {
         showToast(error.message || 'Chưa đủ điều kiện niêm yết lại.', 'err');
         return;
@@ -3728,7 +3762,7 @@ function scouters(box,limit){
 function drawOverview(){
   const box=$id('overviewRank');box.innerHTML='';
   [['✨ Top 5 Aura','Điểm tổng hợp 3 khía cạnh','Aura',l=>ranking(l,D.rows.slice(),'aura',5)],
-   ['🔥 Top 5 Scouter','Lời nhiều nhất từ đầu','Scouter',l=>scouters(l,5)]].forEach(([t,s,kind,fill])=>{
+   ['🔥 Top 5 Scouter','Lời nhiều nhất từ mua bán','Scouter',l=>scouters(l,5)]].forEach(([t,s,kind,fill])=>{
     const card=h(`<div class="ux-head"><div><h3>${t}</h3><p>${s}</p></div><button type="button" class="ux-btn">Xem Top 10 →</button></div>`,'ux-panel'),l=h('','ux-list');
     card.querySelector('button').onclick=()=>{main=kind;tab='Tổng hợp';draw();switchTab('squad')};
     card.append(l);fill(l);box.append(card)});
@@ -3798,6 +3832,7 @@ function pillars(hero,p){
   P.forEach(([k,n,w])=>{
     const c=h(`<div class="font-bold">${n} · ${w*100}%</div>${r.on[k]?`<div class="text-xl font-black text-amber-300">${r[k].toFixed(1)}</div><div class="text-xs text-slate-400">điểm Aura · ${(+r.back[k]).toFixed(0)} đơn vị ủng hộ</div><input type="number" min="1" value="1" aria-label="Số lượng" class="w-16 rounded p-1 text-black mt-2"> <button class="${B}">Mua</button>`:'<div class="text-xs text-slate-400">Không niêm yết hướng này</div>'}`,'rounded-xl border border-slate-700 p-3 text-slate-200');
     const buy=c.querySelector('button');
+    if(buy&&closedOf(p))buy.disabled=true;
     if(buy)buy.onclick=async()=>{if(!need())return;const q=Math.floor(+c.querySelector('input').value);if(q<1)return;const cost=buyCost(p,q),fee=buyFee(p,cost);if(!confirm(`Mua ${q} đơn vị ${p.code} cho hướng ${n}?\nTổng trả: ${fmt(cost+fee)} credit${fee?` (gồm phí ${fmt(fee)})`:''}`))return;buy.disabled=true;
       if(fail(await sb.rpc('buy_pillar',{p_code:p.code,p_qty:q,p_pillar:k}))){buy.disabled=false;return}
       showToast('Đã mua.','ok');await refreshAll();await loadBoard();routeProfile()};
