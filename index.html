@@ -600,6 +600,30 @@
         <div class="ux-head"><h3>🧾 Lịch sử giao dịch gần đây</h3></div>
         <div id="txLog" class="ux-list"></div>
       </div>
+      <div id="shareCardBox" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start scroll-mt-32">
+      <div class="ux-panel space-y-4">
+        <h3 class="font-bold text-base">Tạo Share Card — Early Believer</h3>
+        <p class="text-xs text-slate-400">Xuất ảnh khoe mắt nhìn người sớm kèm logo ScoutX và tên người chơi để chia sẻ lên Threads / Facebook.</p>
+
+        <div class="space-y-2">
+          <label class="text-xs text-slate-300">Chọn hồ sơ muốn xuất thẻ:</label>
+          <select id="cardProfileSelect" onchange="renderShareCard()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none"></select>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-slate-300 bg-slate-900/70 p-3 rounded-xl border border-slate-800 cursor-pointer">
+          <input id="cardConsentCheck" type="checkbox" checked onchange="renderShareCard()" class="mt-0.5 accent-emerald-400" />
+          <span>Xác nhận hồ sơ đã bật quyền cho phép tạo Share Card (Opt-in theo Luật BVDLCN 91/2025).</span>
+        </label>
+
+        <button onclick="downloadShareCard()" class="w-full py-2.5 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+          Tải ảnh Share Card (.png)
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center">
+        <canvas id="shareCanvas" width="600" height="360" class="w-full max-w-[600px] rounded-2xl border border-slate-700 shadow-2xl"></canvas>
+      </div>
+      </div>
     </section>
 
     <!-- TAB 4: TOP 10 SCOUTS -->
@@ -654,30 +678,6 @@
         </div>
       </div>
 
-      <div id="shareCardBox" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start scroll-mt-32">
-      <div class="ux-panel space-y-4">
-        <h3 class="font-bold text-base">Tạo Share Card — Early Believer</h3>
-        <p class="text-xs text-slate-400">Xuất ảnh khoe mắt nhìn người sớm kèm logo ScoutX và tên người chơi để chia sẻ lên Threads / Facebook.</p>
-
-        <div class="space-y-2">
-          <label class="text-xs text-slate-300">Chọn hồ sơ muốn xuất thẻ:</label>
-          <select id="cardProfileSelect" onchange="renderShareCard()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none"></select>
-        </div>
-
-        <label class="flex items-start gap-2.5 text-xs text-slate-300 bg-slate-900/70 p-3 rounded-xl border border-slate-800 cursor-pointer">
-          <input id="cardConsentCheck" type="checkbox" checked onchange="renderShareCard()" class="mt-0.5 accent-emerald-400" />
-          <span>Xác nhận hồ sơ đã bật quyền cho phép tạo Share Card (Opt-in theo Luật BVDLCN 91/2025).</span>
-        </label>
-
-        <button onclick="downloadShareCard()" class="w-full py-2.5 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
-          Tải ảnh Share Card (.png)
-        </button>
-      </div>
-
-      <div class="flex flex-col items-center">
-        <canvas id="shareCanvas" width="600" height="360" class="w-full max-w-[600px] rounded-2xl border border-slate-700 shadow-2xl"></canvas>
-      </div>
-      </div>
     </section>
 
     <!-- TAB 5: COMMUNITY CHAT -->
@@ -1871,7 +1871,7 @@ log.innerHTML = hist.length
   let sel=$id('cardStyle');
   if(!sel){sel=document.createElement('select');sel.id='cardStyle';sel.className='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm mb-2';sel.innerHTML='<option value="early">Thẻ Early Believer</option><option value="rank">Thẻ ScoutX Rank</option>';sel.onchange=renderShareCard;c.before(sel)}
   let p=profiles.find(a=>a.code===($id('cardProfileSelect').value||selectedCode))||profiles[0]; if(!p) return;
-  sel.value=window.sxMain==='Scouter'?'rank':'early';sel.style.display='none';
+  
       const gold=sel.value==='rank', col=gold?'#fbbf24':'#2ee6b8';
   const box=$id('cardProfileSelect').parentElement;
   let pick=$id('cardHonor');
@@ -1977,7 +1977,7 @@ log.innerHTML = hist.length
       const panel = document.getElementById(`tab-${target}`);
       if (panel) panel.classList.remove('hidden');
       document.getElementById('rankBoard').classList.toggle('hidden', target !== 'squad');
-      if (target === 'squad') renderShareCard();
+      if (target === 'portfolio') renderShareCard();
       if (target === 'market') loadMyDirectory();
       if (target === 'community') {
         const box = document.getElementById('chatMessages');
@@ -1986,7 +1986,10 @@ log.innerHTML = hist.length
     }
 
     function openShareCard() {
-      switchTab('squad');
+      const rank = window.sxMain === 'Scouter';
+      switchTab('portfolio');
+      const style = document.getElementById('cardStyle');
+      if (style) { style.value = rank ? 'rank' : 'early'; renderShareCard(); }
       document.getElementById('shareCardBox').scrollIntoView({ behavior: 'smooth' });
     }
 
@@ -3665,7 +3668,7 @@ async function loadBoard(){
     rows.forEach(r=>r[k]=!r.on[k]?0:50*r.raw[k]/A+50*r.back[k]/Bk)});
   rows.forEach(r=>r.aura=pointsOf(r.p));
   D.rows=rows;draw();renderProfileList();renderTrade();
-  if(!$id('tab-squad').classList.contains('hidden'))renderShareCard();
+  if(!$id('tab-portfolio').classList.contains('hidden'))renderShareCard();
 }
 const TRAITS={
   'Xàm xàm':['🤪','Cây hài quốc dân'],'Đa năng':['🦸','Chiến binh đa năng'],'Tinh tế':['💎','Bậc thầy tinh tế'],
@@ -4413,6 +4416,75 @@ sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===last)return
   };
   update();
   setInterval(update,2000);
+})();
+</script>
+<script>
+// Danh hiệu ngách: bảng phụ, không ảnh hưởng giá
+(()=>{
+const squad=$id('tab-squad');if(!squad)return;
+const ACH=[['nckh','🔬','Bậc Thầy NCKH',t=>/nghiên cứu|nckh|khoa học|bài báo|scopus|research/.test(t)],
+  ['giai','🏆','Chiến Thần Săn Giải',t=>!/học bổng/.test(t)&&/giải|quán quân|á quân|quý quân|vô địch|top\s*\d/.test(t)],
+  ['hocbong','🎓','Trùm Học Bổng',t=>/học bổng|scholarship/.test(t)]];
+const VOTE=[['lamthem','💼','Chiến Binh Làm Thêm'],['kyluat','⏰','Thánh Kỷ Luật'],['event','🎪','Ông Hoàng Sự Kiện'],['clb','🚩','Thủ Lĩnh CLB'],['kol','📣','Ngôi Sao KOL']];
+const ALL=[...ACH,...VOTE];
+let data={},failed=false;const current=['nckh','lamthem'];
+async function load(){
+  const [a,v]=await Promise.all([sb.rpc('get_ach_points'),sb.rpc('get_niche')]);
+  failed=!!v.error;
+  data=Object.fromEntries(ALL.map(x=>[x[0],{}]));
+  (a.data||[]).forEach(x=>{
+    ACH.forEach(([k,,,match])=>{
+      // nhóm trong barem chỉ dùng thêm cho NCKH để không xếp nhầm giải / học bổng
+      const t=`${k==='nckh'?x.grp:''} ${x.title||''}`.normalize('NFC').toLowerCase();
+      if(!match(t))return;const r=data[k][x.code]??={n:0,pts:0};r.n++;r.pts+=+x.points||0});
+  });
+  (v.data||[]).forEach(x=>{if(data[x.title])data[x.title][x.code]={n:+x.votes,pts:0,mine:x.mine}});
+}
+const isVote=k=>VOTE.some(x=>x[0]===k),score=(k,r)=>isVote(k)?r.n:r.pts;
+const rank=k=>Object.entries(data[k]||{}).filter(([c])=>profiles.some(p=>p.code===c)).filter(([,r])=>score(k,r)>0).sort((a,b)=>score(k,b[1])-score(k,a[1])||b[1].n-a[1].n);
+const GROUPS=[[ACH,'🏅 Danh hiệu thành tích','Xếp theo điểm thành tích có minh chứng.','điểm'],[VOTE,'🗳️ Danh hiệu cộng đồng','Xếp theo lượt bình chọn. Vào hồ sơ để vote.','lượt']];
+const panel=document.createElement('div');panel.className='grid grid-cols-1 md:grid-cols-2 gap-4';
+squad.append(panel);
+function draw(){
+  panel.innerHTML='';
+  GROUPS.forEach(([items,head,note,unit],g)=>{
+    const card=document.createElement('div');card.className='bg-slate-900/60 border border-slate-800 rounded-2xl p-4';
+    card.innerHTML=`<h3 class="font-bold text-white">${head}</h3><p class="text-xs text-slate-400 mb-3">${note}</p><div class="flex flex-wrap gap-2 mb-3"></div><div class="space-y-1"></div>`;
+    const [chips,list]=card.querySelectorAll(':scope>div');
+    items.forEach(([k,icon,name])=>{const b=document.createElement('button');b.type='button';b.textContent=icon+' '+name;
+      b.className='text-xs px-3 py-1.5 rounded-lg border '+(k===current[g]?'border-emerald-400 text-emerald-300':'border-slate-700 text-slate-300');
+      b.onclick=()=>{current[g]=k;draw()};chips.append(b)});
+    const k=current[g],rows=rank(k).slice(0,3);
+    if(!rows.length)list.innerHTML='<div class="text-xs text-slate-400">'+(failed&&g?'Chưa tải được bình chọn.':'Chưa có ai.')+'</div>';
+    rows.forEach(([code,r],i)=>{const p=profiles.find(x=>x.code===code),b=document.createElement('button');b.type='button';
+      b.className='w-full flex justify-between gap-2 text-left text-sm rounded-xl border border-slate-800 px-3 py-2 text-white';
+      b.innerHTML=`<span class="min-w-0 break-words">${['🥇','🥈','🥉'][i]} ${esc(p.name||code)}</span><span class="font-bold">${score(k,r)} ${unit}</span>`;
+      b.onclick=()=>openProfile(p.owner_user_id,p);list.append(b)});
+    panel.append(card);
+  });
+}
+const refresh=async()=>{await load();draw()};
+document.querySelector('[data-tab="squad"]')?.addEventListener('click',refresh);
+
+// Huy hiệu (hạng 1) và nút bình chọn trên hồ sơ
+const baseTraits=renderTraits;
+renderTraits=async(code,seq)=>{
+  await baseTraits(code,seq);await load();draw();
+  const vote=$id('sxVote');if(!vote||seq!==profileSeq)return;
+  $id('sxNiche')?.remove();
+  const box=document.createElement('div');box.id='sxNiche';box.className='bg-slate-900/60 border border-slate-800 rounded-2xl p-4';
+  const badges=ALL.filter(([k])=>{const top=rank(k)[0];const r=data[k][code];return top&&r&&score(k,r)===score(k,top[1])});
+  box.innerHTML='<div class="font-bold text-white mb-2">🎖 Danh hiệu ngách</div><div class="mb-2 text-sm text-amber-200">'+(badges.map(x=>x[1]+' '+x[2]).join(' · ')||'Chưa có huy hiệu.')+'</div><div class="grid grid-cols-2 gap-2"></div>';
+  VOTE.forEach(([k,icon,name])=>{const r=data[k][code],max=Math.max(0,...Object.values(data[k]).map(x=>x.n)),b=document.createElement('button');b.type='button';
+    b.className='relative overflow-hidden flex justify-between gap-2 rounded-xl border px-3 py-2 text-sm text-white '+(r?.mine?'border-emerald-400':'border-slate-700');
+    b.innerHTML=`<span class="absolute inset-y-0 left-0 bg-fuchsia-500/25" style="width:${max?(r?.n||0)/max*100:0}%"></span><span class="relative">${icon} ${name}</span><span class="relative font-bold">${r?.n||0}</span>`;
+    b.onclick=async()=>{if(!session?.user)return openAuthModal();b.disabled=true;
+      const {error}=await sb.rpc('toggle_niche',{p_code:code,p_title:k});
+      if(error){b.disabled=false;return showToast(error.message,'err')}
+      renderTraits(code,seq)};
+    box.lastChild.append(b)});
+  vote.parentElement.after(box);
+};
 })();
 </script>
 </body>
