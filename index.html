@@ -3819,12 +3819,23 @@ function draw(){
   if(main==='Scouter'){
     title(list,'💰 Top 10 Scouter · lời nhiều nhất');scouters(list,10);
     const grid=h('','grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2');
-    [['🔁 Trade nhiều nhất',x=>+x.bought+ +x.sold],['📈 Mua nhiều nhất',x=>+x.bought],['📉 Bán nhiều nhất',x=>+x.sold]].forEach(([t,f])=>{
-      const col=h('','ux-list');grid.append(col);title(col,t+' · 7 ngày');
-      const a=D.stats.filter(x=>f(x)>0).sort((x,y)=>f(y)-f(x)).slice(0,3);
-      if(!a.length)empty(col,'Chưa có giao dịch.');
-      a.forEach((x,i)=>{const p=profiles.find(y=>y.code===x.code);row(col,i,{name:p?.name||x.code,sub:x.code,value:String(f(x)),pct:100*f(x)/f(a[0]),p})});
-    });
+  const topPnlCol=h('','ux-list');grid.append(topPnlCol);title(topPnlCol,'🏆 Top Scouter lời nhất · 7 ngày');
+(async()=>{
+  const {data:rows,error}=await sb.rpc('get_top_scouters_7d');
+  const top=(rows||[]).filter(x=>+x.pnl_7d>0).slice(0,3);
+  if(error||!top.length){empty(topPnlCol,'Chưa có Scouter lời trong 7 ngày.');return;}
+  top.forEach((x,i)=>{
+    const p=profiles.find(y=>y.code===x.profile_code);
+    const val=+x.pnl_7d;
+    row(topPnlCol,i,{name:p?.name||x.name||x.profile_code,sub:x.profile_code||'Scouter',value:'+'+val.toFixed(2)+' cr',pct:100*val/+top[0].pnl_7d,p});
+  });
+})();
+[['📈 Mua nhiều nhất',x=>+x.bought],['📉 Bán nhiều nhất',x=>+x.sold]].forEach(([t,f])=>{
+  const col=h('','ux-list');grid.append(col);title(col,t+' · 7 ngày');
+  const a=D.stats.filter(x=>f(x)>0).sort((x,y)=>f(y)-f(x)).slice(0,3);
+  if(!a.length)empty(col,'Chưa có giao dịch.');
+  a.forEach((x,i)=>{const p=profiles.find(y=>y.code===x.code);row(col,i,{name:p?.name||x.code,sub:x.code,value:String(f(x)),pct:100*f(x)/f(a[0]),p})});
+});
     list.append(grid);
     return;
   }
