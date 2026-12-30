@@ -2146,6 +2146,12 @@ log.innerHTML = hist.length
       `;
       summaryEl.classList.remove('hidden');
       formWrap.classList.toggle('hidden', data.status !== 'rejected');
+      if (typeof window.sxRenderDelistBox === 'function') {
+  const myListed = (typeof profiles !== 'undefined' && Array.isArray(profiles))
+    ? profiles.find(x => (session?.user?.id && x.owner_user_id === session.user.id) || (data.student_id && x.student_id === data.student_id))
+    : null;
+  window.sxRenderDelistBox(myListed || data);
+}
       return data;
     }
 
