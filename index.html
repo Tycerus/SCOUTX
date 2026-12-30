@@ -3477,7 +3477,7 @@ d.className='wheel-dlg';
 const pop=t=>{const e=$id('pop');e.textContent=t;e.style.display='block';setTimeout(()=>{e.style.display='none';busy=false},3000)};
 $id('go').onclick=async()=>{if(busy)return;busy=true;ac=ac||new AudioContext();ac.resume();
 const{data,error}=await sb.rpc('daily_spin');if(error)return pop(error.message);
-const l=data.label,isBonus=l.includes('x2 Lucky'),baseNum=isBonus?'+'+(parseInt(l.replace(/\D/g,''),10)/2):l.split(' ')[0],key=l.includes('may mắn')?'Hụt':(l.includes('Lucky')&&!isBonus)?'Lucky':baseNum;
+const l=data.label,isBonus=l.includes('x2 Lucky'),baseNum=isBonus?'+'+(parseInt(l.slice(1),10)/2):l.split(' ')[0],key=l.includes('may mắn')?'Hụt':(l.includes('Lucky')&&!isBonus)?'Lucky':baseNum;
 const hits=seg.flatMap((x,n)=>x[0]===key?[n]:[]);
 if(!hits.length){await refreshAll();return pop(l)}
 const i=hits[Math.floor(Math.random()*hits.length)],miss=key==='Hụt';
@@ -3487,9 +3487,10 @@ for(let k=0;k<36;k++)beep(700+(k%2)*200,4*Math.pow(k/36,1.8),.05,'square');
 if(!miss)[523,659,784,1047].forEach((f,n)=>beep(f,4.1+n*.14,.4,'triangle'));else[330,247].forEach((f,n)=>beep(f,4.1+n*.25,.4,'sawtooth'));
 setTimeout(async()=>{pop(miss?l:'🎉 '+l);
 if(seg[i][0][0]==='+'){await new Promise(r=>setTimeout(r,1600));if(d.open){const b=$id('go').getBoundingClientRect();fxFrom={x:b.left+b.width/2,y:b.top+b.height/2};d.close()}}
-await refreshAll();lucky()},4100)}};
+await refreshAll();lucky();window.sxNewbie?.()},4100)}};
 const lucky=async()=>{if(!session?.user)return;const{data}=await sb.from('spin_log').select('lucky_until').gt('lucky_until',new Date().toISOString()).limit(1);bar.textContent=data?.length?'🎡 Quay thưởng · 🍀 Lucky Scout':'🎡 Quay thưởng'};
 setTimeout(lucky,3000);
+window.sxOpenWheel=()=>bar.onclick();bar.style.display='none';
 const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.className='bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white';b.onclick=f;box.append(b)};
 
 box.style.flexWrap='wrap';})();
@@ -4488,6 +4489,54 @@ renderTraits=async(code,seq)=>{
     box.lastChild.append(b)});
   vote.parentElement.after(box);
 };
+})();
+</script>
+<script>
+// Nút nổi: vòng quay + nhiệm vụ tân thủ
+(()=>{
+const TASKS=['Quay thưởng 3 ngày liên tục','Quay thưởng 5 ngày liên tục','Quay thưởng 7 ngày liên tục','Bầu đủ Top Aura & Scouter trong tuần','Thêm thành tích / gửi niêm yết kèm certificate','Mua/bán ít nhất 5 mã hồ sơ'];
+const box=document.createElement('div');box.style.cssText='position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:45;display:none;flex-direction:column;gap:10px';document.body.append(box);
+const fab=(icon,label)=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  b.style.cssText='position:relative;width:48px;height:48px;border-radius:50%;background:#1e293b;border:1px solid #fbbf24;font-size:22px';
+  b.innerHTML=`<span>${icon}</span><i style="position:absolute;top:-4px;right:-4px;min-width:14px;height:14px;border-radius:9px;background:#e11d48;color:#fff;font:700 10px/14px system-ui;display:none"></i>`;box.append(b);return b};
+const wheel=fab('🎡','Vòng quay'),gift=fab('🎁','Nhiệm vụ tân thủ');
+const dot=(b,on,t='')=>{const i=b.querySelector('i');i.style.display=on?'block':'none';i.textContent=t};
+const dlg=document.createElement('dialog');dlg.className='bg-slate-900 text-white rounded-2xl p-4 w-full max-w-md text-sm border border-amber-400/50';document.body.append(dlg);
+let state=null,uidNow=null;
+function draw(){
+  const p=state?.pack;
+  dot(wheel,state?.spin);wheel.style.opacity=state?.spin?1:.55;
+  gift.style.display=p?'block':'none';if(p)dot(gift,true,p.claimed.filter(x=>!x).length);else if(dlg.open)dlg.close();
+  if(!p)return;
+  dlg.innerHTML=`<div class="flex justify-between gap-2"><b class="text-amber-300">🎁 Nhiệm vụ tân thủ · gói ${p.total} credit</b><button type="button" data-x>✕</button></div><p class="text-xs text-slate-400 mb-2">Còn ${p.days_left} ngày (kể cả hôm nay). Quá hạn chưa nhận thì mất.</p>`+
+    TASKS.map((t,i)=>`<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-800"><span class="min-w-0">${t}<br><b class="text-amber-200">+${p.rewards[i]}</b></span>${p.claimed[i]?'<span class="text-emerald-300">✓ Đã nhận</span>':p.done[i]?`<button type="button" data-i="${i+1}" class="rounded-lg px-3 py-1.5 bg-emerald-500 text-slate-950 font-bold">Nhận</button>`:'<span class="text-slate-500">Chưa xong</span>'}</div>`).join('');
+  dlg.querySelector('[data-x]').onclick=()=>dlg.close();
+  dlg.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+    const {data,error}=await sb.rpc('claim_newbie',{p_task:+b.dataset.i});
+    if(error)showToast(error.message,'err');else{showToast('+'+data+' credit','ok');await refreshAll()}
+    await load()});
+}
+async function load(){
+  const id=session?.user?.id;if(!id){box.style.display='none';return}
+  const {data,error}=await sb.rpc('get_newbie');
+  if(error||!data||session?.user?.id!==id)return;
+  state=data;box.style.display='flex';draw();
+}
+wheel.onclick=()=>window.sxOpenWheel?.();
+const openGift=async()=>{await load();if(state?.pack&&!dlg.open)dlg.showModal()};
+gift.onclick=openGift;
+function greet(){
+  const key='sx-greet-'+uidNow,day=new Date().toDateString();
+  try{if(localStorage.getItem(key)===day)return}catch{}
+  const p=state?.pack,spin=state?.spin;if(!p&&!spin)return;
+  try{localStorage.setItem(key,day)}catch{}
+  const t=document.createElement('button');t.type='button';t.textContent=p?'🎁 Bạn còn nhiệm vụ tân thủ. Bấm để xem.':'🎡 Hôm nay bạn chưa quay thưởng. Bấm để quay.';
+  t.style.cssText='position:fixed;right:70px;left:12px;max-width:340px;margin-left:auto;bottom:70px;z-index:61;padding:10px 14px;border-radius:12px;background:#7c2d12;border:1px solid #fbbf24;color:#fff;font-size:13px';
+  t.onclick=()=>{t.remove();p?openGift():window.sxOpenWheel?.()};document.body.append(t);setTimeout(()=>t.remove(),4500);
+}
+setInterval(async()=>{const id=session?.user?.id||null;if(id===uidNow)return;uidNow=id;state=null;box.style.display='none';if(dlg.open)dlg.close();if(id){await load();greet()}},1500);
+setInterval(()=>{if(!document.hidden)load()},30000);
+window.sxNewbie=load;
 })();
 </script>
 </body>
