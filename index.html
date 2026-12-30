@@ -3759,6 +3759,7 @@ function draw(){
         if(!fail(inp.value?await q.upsert({user_id:uid(),k,val,shown:lab.firstElementChild.checked}):await q.delete().eq('user_id',uid()).eq('k',k))){showToast('Đã lưu.','ok');loadBoard()}};
       box.append(line)})}
   title(c3,'💖 Tính cách · Top 5');top5(c3,by(r=>r.tr,r=>r.on.tr),r=>r.tr,null,'/100');
+  if(window.sxNiche)list.append(window.sxNiche());
   title(list,'👑 Quán quân 12 nhóm tính cách');
   const g2=h('','grid grid-cols-2 md:grid-cols-4 gap-2');list.append(g2);
   leaders().forEach(({n,top})=>{
@@ -4443,13 +4444,14 @@ async function load(){
 const isVote=k=>VOTE.some(x=>x[0]===k),score=(k,r)=>isVote(k)?r.n:r.pts;
 const rank=k=>Object.entries(data[k]||{}).filter(([c])=>profiles.some(p=>p.code===c)).filter(([,r])=>score(k,r)>0).sort((a,b)=>score(k,b[1])-score(k,a[1])||b[1].n-a[1].n);
 const GROUPS=[[ACH,'🏅 Danh hiệu thành tích','Xếp theo điểm thành tích có minh chứng.','điểm'],[VOTE,'🗳️ Danh hiệu cộng đồng','Xếp theo lượt bình chọn. Vào hồ sơ để vote.','lượt']];
-const panel=document.createElement('div');panel.className='grid grid-cols-1 md:grid-cols-2 gap-4';
-squad.append(panel);
+const panel=document.createElement('div');panel.className='grid grid-cols-1 md:grid-cols-2 gap-3 mt-3';
+let loaded=false;
+window.sxNiche=()=>{draw();if(!loaded){loaded=true;load().then(draw)}return panel};
 function draw(){
   panel.innerHTML='';
   GROUPS.forEach(([items,head,note,unit],g)=>{
-    const card=document.createElement('div');card.className='bg-slate-900/60 border border-slate-800 rounded-2xl p-4';
-    card.innerHTML=`<h3 class="font-bold text-white">${head}</h3><p class="text-xs text-slate-400 mb-3">${note}</p><div class="flex flex-wrap gap-2 mb-3"></div><div class="space-y-1"></div>`;
+    const card=document.createElement('div');card.className='bg-slate-900 border-2 border-amber-400/60 rounded-2xl p-4 shadow-lg shadow-amber-500/20';
+    card.innerHTML=`<h3 class="text-lg font-black text-amber-300">${head}</h3><p class="text-xs text-slate-400 mb-3">${note}</p><div class="flex flex-wrap gap-2 mb-3"></div><div class="space-y-1"></div>`;
     const [chips,list]=card.querySelectorAll(':scope>div');
     items.forEach(([k,icon,name])=>{const b=document.createElement('button');b.type='button';b.textContent=icon+' '+name;
       b.className='text-xs px-3 py-1.5 rounded-lg border '+(k===current[g]?'border-emerald-400 text-emerald-300':'border-slate-700 text-slate-300');
@@ -4464,6 +4466,7 @@ function draw(){
   });
 }
 const refresh=async()=>{await load();draw()};
+refresh();
 document.querySelector('[data-tab="squad"]')?.addEventListener('click',refresh);
 
 // Huy hiệu (hạng 1) và nút bình chọn trên hồ sơ
