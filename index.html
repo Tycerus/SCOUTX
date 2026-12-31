@@ -1965,7 +1965,7 @@ log.innerHTML = hist.length
     nameRow(668);txt(p.code,702,20,'#fde68a');
     panel(72,730,456,98);path([[300,744],[300,814]],null,col,2);
     big(honor.value,784,44,186,200);txt(honor.unit,812,18,'#cbd5e1',186);
-    big('TOP 10',792,44,414,200);
+    big('TOP 10',792,44,414,200); if(aura){const im=x.getImageData(0,0,600,900),d=im.data;for(let i=0;i<d.length;i+=4){const px=(i/4)%600,py=(i/2400)|0;if(d[i]>d[i+2]&&!(px>48&&px<126&&py>48&&py<126)){const r=d[i];d[i]=d[i+2];d[i+2]=d[i+1];d[i+1]=r}}x.putImageData(im,0,0)}
       }
 }
 
