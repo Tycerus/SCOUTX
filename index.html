@@ -610,7 +610,7 @@
       <div id="shareCardBox" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start scroll-mt-32">
       <div class="ux-panel space-y-4">
         <h3 class="font-bold text-base">Tạo Share Card — Early Believer</h3>
-        <p class="text-xs text-slate-400">Xuất ảnh khoe mắt nhìn người sớm kèm logo ScoutX và tên người chơi để chia sẻ lên Threads / Facebook.</p>
+        <p class="text-xs text-slate-400">Xuất ảnh vinh danh Top 10 của bạn kèm logo ScoutX và tên người chơi để chia sẻ lên Threads / Facebook.</p>
 
         <div class="space-y-2">
           <label class="text-xs text-slate-300">Chọn hồ sơ muốn xuất thẻ:</label>
@@ -1891,18 +1891,18 @@ log.innerHTML = hist.length
   const c=$id('shareCanvas'), x=c.getContext('2d'); c.width=600; c.height=900;
   c.style.cssText='width:100%;max-width:360px;height:auto;display:block;margin:auto';
   let sel=$id('cardStyle');
-  if(!sel){sel=document.createElement('select');sel.id='cardStyle';sel.className='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm mb-2';sel.innerHTML='<option value="early">Thẻ Early Believer</option><option value="rank">Thẻ ScoutX Rank</option>';sel.onchange=renderShareCard;c.before(sel)}
+  if(!sel){sel=document.createElement('select');sel.id='cardStyle';sel.className='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm mb-2';sel.innerHTML='<option value="early">Thẻ Top 10 Aura</option><option value="rank">Thẻ ScoutX Rank</option>';sel.onchange=renderShareCard;c.before(sel)}
   let p=profiles.find(a=>a.code===($id('cardProfileSelect').value||selectedCode))||profiles[0]; if(!p) return;
   
-      const gold=sel.value==='rank', col=gold?'#fbbf24':'#2ee6b8';
+      const gold=true, aura=sel.value==='early', col='#fbbf24';
   const box=$id('cardProfileSelect').parentElement;
   let pick=$id('cardHonor');
   if(!pick){pick=document.createElement('select');pick.id='cardHonor';pick.setAttribute('aria-label','Chọn danh hiệu của bạn');pick.className='w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white';pick.onchange=renderShareCard;box.after(pick)}
-  const honors=gold?(window.sxHonors?.()||[]).filter(h=>h.name==='WEEKLY SCOUTERS'):[], prev=pick.value;
+  const honors=(window.sxHonors?.()||[]).filter(h=>h.name===(aura?'AURA TỔNG HỢP':'WEEKLY SCOUTERS')), prev=pick.value;
   pick.innerHTML=honors.map((h,i)=>`<option value="${i}">${esc(h.name)} · hạng ${h.rank}</option>`).join('');
   if(honors[prev])pick.value=prev;
   box.style.display=gold?'none':'';pick.style.display=honors.length>1?'':'none';
-  box.parentElement.querySelector('h3').textContent='Tạo Share Card — '+(gold?'Top 10 của tôi':'Early Believer');
+  box.parentElement.querySelector('h3').textContent='Tạo Share Card — '+(aura?'Top 10 Aura của tôi':'Top Scouter của tôi');
   const txt=(s,y,size,color,xx=300,w=480,al='center')=>{x.font='italic 800 '+size+'px system-ui';x.fillStyle=color;x.textAlign=al;x.fillText(s,xx,y,w)};
   const line=(pts,color,w)=>{x.strokeStyle=color;x.lineWidth=w;x.beginPath();pts.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.stroke()};
   const lg=(y0,y1,...s)=>{const g=x.createLinearGradient(0,y0,0,y1);s.forEach((v,i)=>g.addColorStop(i/(s.length-1),v));return g};
@@ -1974,7 +1974,7 @@ log.innerHTML = hist.length
       if (!profiles.length) { showToast('Chưa có hồ sơ để tạo thẻ.', 'err'); return; }
       if (!document.getElementById('cardConsentCheck').checked) { showToast('Cần xác nhận quyền Opt-in trước khi tải thẻ.', 'err'); return; }
       renderShareCard();
-      if ($id('cardStyle').value === 'rank' && !window.sxHonors?.().length) { showToast('Bạn cần lọt Top 10 để tải thẻ này.', 'err'); return; }
+      if (!(window.sxHonors?.()||[]).some(h=>h.name===($id('cardStyle').value==='early'?'AURA TỔNG HỢP':'WEEKLY SCOUTERS'))) { showToast('Bạn cần lọt Top 10 để tải thẻ này.', 'err'); return; }
       const link = document.createElement('a');
       link.download = `scoutx-${document.getElementById('cardProfileSelect').value || 'card'}.png`;
       try {
